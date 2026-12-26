@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.5.3 · Microsoft Store packaging
+
+Build and validate a Windows x64 MSIX before creating each release draft. Keep the MSIX in GitHub Actions for manual Partner Center submission. Store installations receive updates through Microsoft Store.
+
 ## 3.5.1 · GitHub Actions builds and signing transition
 
 Build and verify all four packages on main. Introduce the signing key for subsequent releases, using the original Windows signer for 3.5.1. Later version bumps prepare a signed draft for approval.
