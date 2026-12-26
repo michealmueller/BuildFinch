@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { releaseLinks } from '../docs/assets/site.js';
+import { releaseLinks } from '../pages/assets/site.js';
 
-const home = new URL('../docs/index.html', import.meta.url);
+const home = new URL('../pages/index.html', import.meta.url);
 const privacy = new URL('privacy/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);

@@ -16,6 +16,8 @@ SDK. The app connects directly to Expo and needs no Docker service.
   and staging files live in `packaging/bin/`. Keep release output in `dist/`.
 - See [README](README.md) for user behavior, [roadmap](docs/ROADMAP.md) for plans
   and [contributing](CONTRIBUTING.md) for the normal branch and review process.
+- `pages/` contains the GitHub Pages site. Run `node --test tests/site.test.mjs`
+  for website changes. Keep project documentation in `docs/`.
 
 ## Privacy and user data
 
