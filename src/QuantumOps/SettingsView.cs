@@ -41,6 +41,7 @@ partial class MainWindow
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
+            $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}",
             TrayReport,
             $"Automatic refresh   {(preferences.Value.Seconds == 0 ? "Off" : preferences.Value.Seconds + " seconds")}",
             check == null ? "Connection check   Not run" :
@@ -221,14 +222,12 @@ partial class MainWindow
     {
         var settings = ActionButton("Back to settings");
         settings.Click += (_, _) => back();
-        var heading = LineUp("*,Auto", Label("About", 29, Ink, true), settings);
-        var mark = Glyph(LogoPath, "#68DFCE", 52);
-        var identity = Box(Stack(true, 22, mark, Stack(false, 6, Label("QuantumOps", 27, "White", true),
-            Label($"Version {AppPreferences.Version}   ·   Expo build explorer", 15, "#CBD9EF"))),
-            Palette.Header, new(30), 14);
+        var heading = LineUp("*,Auto", Stack(false, 3, Label("About", 29, Ink, true),
+            Description($"QuantumOps   ·   Version {AppPreferences.Version}   ·   Expo build explorer")), settings);
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
-        var history = Stack(false, 16, Label("What’s new in 3.3", 19, Ink, true),
+        var history = Stack(false, 16, Label("What’s new in 3.4", 19, Ink, true),
+            Note("3.4.0  ·  Automatic updates", "Check GitHub for new versions, review release notes and download signed updates in the background. You choose when to install."),
             Note("3.3.2  ·  Installer launch", "QuantumOps opens automatically after an interactive install or upgrade on Windows and macOS. This release also introduces the MIT License. See QuantumOps-LICENSE.txt for the terms."),
             Note("3.3.1  ·  Download filenames", "Downloads of .tar.gz archives now keep both parts of the extension so archive tools can recognize the files."),
             Note("Your Expo projects", "Discover projects when you connect. Open Settings to choose a default project or resume the last one you used. Download names now use the project slug."),
@@ -249,12 +248,13 @@ partial class MainWindow
             Note("2.1.0  ·  Build details", "Scan QR codes, filter environments and mark favorites."),
             Note("2.0.0  ·  Expo builds", "Browse builds, copy links and download archives."));
         var features = Box(history, "White", new(24), 12);
-        var system = Box(Stack(false, 18, UpdatePanel(), Label("Application", 19, Ink, true),
+        var system = Box(Stack(false, 18, Label("Application", 19, Ink, true),
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
             Note("Components", "Avalonia UI   ·   QRCoder   ·   .NET")), "White", new(24), 12);
-        features.VerticalAlignment = system.VerticalAlignment = VerticalAlignment.Top;
+        var app = Stack(false, 16, UpdatePanel(), system);
+        features.VerticalAlignment = app.VerticalAlignment = VerticalAlignment.Top;
         return new ScrollViewer { Content = new StackPanel { Spacing = 20, Margin = new(30, 20),
-            Children = { heading, identity, LineUp("*,*", features, system) } } };
+            Children = { heading, LineUp("*,*", app, features) } } };
     }
 }

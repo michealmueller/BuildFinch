@@ -1,5 +1,19 @@
 # QuantumOps roadmap
 
+## 3.4.0 · Automatic updates
+
+QuantumOps checks the public GitHub release feed on startup and daily or weekly.
+Manual checks, release notes, reminders, skipped versions, cancellable background
+downloads, SHA-256 checks, signed manifests, Update & Restart and recovery diagnostics
+are covered in the [update guide](../README.md#whats-new-in-34).
+See [release signing](../packaging/README.md#signed-github-updates) for maintainer setup.
+
+## 3.3.x · Project discovery, distribution and licensing
+
+Automatic project discovery, default project selection and safe filenames arrived in
+3.3.0. The standalone solution and archive extension fix followed in 3.3.1.
+Version 3.3.2 introduced the MIT license and interactive installer launch hooks.
+
 ## 3.2.0 · System tray and background reliability (evaluation build)
 
 - Use a stable Windows icon ID across upgrades in the same location.

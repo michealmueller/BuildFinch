@@ -12,6 +12,15 @@ class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (OperatingSystem.IsLinux() && args is ["--after-update", var parent] && int.TryParse(parent, out var pid) && pid > 0)
+        {
+            try
+            {
+                using var old = System.Diagnostics.Process.GetProcessById(pid);
+                old.WaitForExit(15000);
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        }
         SingleInstance? instance;
         try { instance = SingleInstance.StartOrActivate(SingleInstance.Name); }
         catch (TimeoutException) { return 1; }

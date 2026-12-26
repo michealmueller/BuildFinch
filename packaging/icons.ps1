@@ -1,5 +1,5 @@
 # Draw the same Q mark used by the Avalonia header at each native icon size.
-param([switch]$WindowsOnly)
+param([switch]$WindowsOnly, [switch]$SignatureOnly)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing,PresentationCore
 $source = Get-Content "$PSScriptRoot/../src/QuantumOps/MainWindow.cs" -Raw
@@ -11,6 +11,45 @@ if ($logo.Figures.Count -ne 1 -or !$figure.IsClosed -or $figure.Segments.Count -
     $figure.Segments[0] -isnot [Windows.Media.PolyLineSegment]) { throw 'Expected a single polygon for the Q.' }
 $points = foreach ($point in @($figure.StartPoint) + @($figure.Segments[0].Points)) {
     [Drawing.PointF]::new($point.X,$point.Y)
+}
+if ($SignatureOnly) {
+    # One high-resolution wordmark for Avalonia, Windows Installer and the Mac welcome page.
+    $bitmap = [Drawing.Bitmap]::new(1500,300,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [Drawing.Graphics]::FromImage($bitmap)
+    $mint = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#68DFCE'))
+    $fine = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#335969'),1)
+    $line = [Drawing.Pen]::new($mint,1.4)
+    $font = [Drawing.Font]::new('Segoe UI Semibold',25,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
+    try {
+        $g.SmoothingMode = 'AntiAlias'
+        $g.TextRenderingHint = 'AntiAliasGridFit'
+        $g.Clear([Drawing.ColorTranslator]::FromHtml('#15233B'))
+        $g.ScaleTransform(3,3)
+        for ($x=286; $x -le 500; $x+=18) {
+            for ($y=8; $y -lt 100; $y+=18) { $g.FillEllipse($fine.Brush,$x,$y,1.6,1.6) }
+        }
+        foreach ($y in -20,0,20,40,60,80,100,120) {
+            $offset = [Math]::Max(0,50-$y)
+            $g.DrawLines($fine,[Drawing.PointF[]]@(
+                [Drawing.PointF]::new((284+$offset),(56+$y-$offset*0.58)),
+                [Drawing.PointF]::new(350,(18+$y)), [Drawing.PointF]::new(393,(43+$y)),
+                [Drawing.PointF]::new(510,($y-25))))
+        }
+        $g.DrawLines($line,[Drawing.PointF[]]@([Drawing.PointF]::new(278,100),[Drawing.PointF]::new(350,58),
+            [Drawing.PointF]::new(393,83),[Drawing.PointF]::new(474,36)))
+        $g.FillEllipse($mint,347,55,6,6)
+        $g.FillEllipse($mint,390,80,6,6)
+        $g.FillEllipse($mint,471,33,6,6)
+        $g.DrawString('QuantumOps',$font,[Drawing.Brushes]::White,78,32)
+        $scale=44/$bounds.Height
+        $g.TranslateTransform((25-$bounds.X*$scale),(28-$bounds.Y*$scale))
+        $g.ScaleTransform($scale,$scale)
+        $g.FillPolygon($mint,[Drawing.PointF[]]$points)
+        $bitmap.Save("$PSScriptRoot/../src/QuantumOps/Updates/Signature.png",[Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        foreach ($item in $font,$line,$fine,$mint,$g,$bitmap) { $item.Dispose() }
+    }
+    return
 }
 $sizes = 16,20,24,30,32,36,40,48,60,64,72,80,96,128,256
 $renderSizes = if ($WindowsOnly) { $sizes } else { $sizes + @(512,1024) }

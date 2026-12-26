@@ -31,6 +31,14 @@ try {
         'tests/TraySmoke/TraySmoke.csproj'
     )
     Confirm-ReleaseCheck (!(Compare-Object $expectedProjects $projects)) 'standalone desktop solution and test projects'
+    $pin = [Convert]::FromBase64String((Get-Content -Raw src/QuantumOps/Updates/update-public-key.txt).Trim())
+    $verifier = [Security.Cryptography.ECDsa]::Create()
+    try {
+        $consumed = 0
+        $verifier.ImportSubjectPublicKeyInfo($pin, [ref]$consumed)
+        Confirm-ReleaseCheck ($consumed -eq $pin.Length -and $verifier.KeySize -eq 256 -and
+            (Get-Content src/QuantumOps/QuantumOps.csproj -Raw).Contains('LogicalName="UpdatePublicKey"')) 'embedded update verification key'
+    } finally { $verifier.Dispose() }
     $client = Get-Content -Raw src/QuantumOps/Expo/ExpoClient.cs
     Confirm-ReleaseCheck ($client -notmatch '(?i)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}' -and $client -notmatch 'const string ProjectId') 'no embedded Expo project'
     $fixtures = Get-Content -Raw tests/QuantumOps.Tests/ExpoSessionTests.cs

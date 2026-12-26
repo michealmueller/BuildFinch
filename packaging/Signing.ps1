@@ -1,3 +1,4 @@
+. "$PSScriptRoot/Presentation.ps1"
 # A failed signing, verification or notarization command aborts the release.
 function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
     & $Tool @Arguments
@@ -46,7 +47,12 @@ function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [
     if ($IsMacOS) { [IO.File]::SetUnixFileMode("$scripts/postinstall", [IO.UnixFileMode]493) }
     Invoke-ReleaseTool pkgbuild @('--component',$App,'--identifier','org.quantumops.desktop',
         '--version',$Version,'--install-location','/Applications','--scripts',$scripts,$component)
-    Invoke-ReleaseTool productbuild @('--package',$component,'--sign',$InstallerIdentity,'--timestamp',$Output)
+    $work = Split-Path $Output
+    $distribution = Join-Path $work 'Distribution.xml'
+    Invoke-ReleaseTool productbuild @('--synthesize','--package',$component,$distribution)
+    Set-MacPresentation $distribution $Version
+    Invoke-ReleaseTool productbuild @('--distribution',$distribution,'--package-path',$work,'--resources',"$work/Resources",
+        '--sign',$InstallerIdentity,'--timestamp',$Output)
     Invoke-ReleaseTool pkgutil @('--check-signature',$Output)
     $json = Invoke-ReleaseTool xcrun @('notarytool','submit',$Output,'--keychain-profile',$KeychainProfile,'--wait','--output-format','json')
     $receipt = ($json -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop

@@ -23,7 +23,6 @@ partial class MainWindow
 
     void FinishStartup()
     {
-        ScheduleUpdates(true);
         if (!hideOnLogin || lifetime.IsCancellationRequested) return;
         hideOnLogin = false;
         SendToTray();

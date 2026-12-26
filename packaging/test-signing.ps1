@@ -19,6 +19,9 @@ $failTool = ''
 function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
     $commands.Add("$Tool $($Arguments -join ' ')")
     if ($Tool -eq $failTool) { throw 'simulated tool failure' }
+    if ($Arguments[0] -eq '--synthesize') {
+        Set-Content -LiteralPath $Arguments[-1] -Value '<installer-gui-script><options hostArchitectures="arm64"/><pkg-ref id="org.quantumops.desktop">#component.pkg</pkg-ref></installer-gui-script>'
+    }
     if ($Arguments[0] -eq 'notarytool') { return $receipt }
 }
 $signer = '1' * 40
@@ -56,14 +59,19 @@ try {
     $scripts = Join-Path $staging.FullName 'scripts'
     Assert-Result ((Get-FileHash "$scripts/postinstall").Hash -eq (Get-FileHash "$PSScriptRoot/macos/postinstall").Hash) 'signed Mac package stages launch hook'
     Assert-Result ($commands[3] -like "pkgbuild *--identifier org.quantumops.desktop --version 3.0.0 --install-location /Applications --scripts $scripts *" -and
-        $commands[4] -like "productbuild *--sign $installer --timestamp *" -and
-        $commands[5] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
-    Assert-Result ($commands[6] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and
-        $commands[7] -eq "xcrun stapler staple $output" -and $commands[8] -eq "xcrun stapler validate $output" -and
-        $commands[9] -like 'spctl --assess --type install *') 'notarize, staple, validate and assess'
+        $commands[4] -like 'productbuild --synthesize --package *component.pkg *Distribution.xml' -and
+        $commands[5] -like "productbuild --distribution *Distribution.xml --package-path * --resources *Resources --sign $installer --timestamp *" -and
+        $commands[6] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
+    $presentation = ([xml](Get-Content "$($staging.FullName)/Distribution.xml" -Raw)).DocumentElement
+    Assert-Result ($presentation.welcome.file -eq 'Welcome.rtf' -and $presentation.title -eq 'QuantumOps 3.0.0' -and
+        $presentation.options.hostArchitectures -eq 'arm64' -and $presentation.'pkg-ref'.InnerText -eq '#component.pkg' -and
+        (Get-Content "$($staging.FullName)/Resources/Welcome.rtf" -Raw).Contains('Install QuantumOps 3.0.0')) 'signed Mac installer welcome and component reference'
+    Assert-Result ($commands[7] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and
+        $commands[8] -eq "xcrun stapler staple $output" -and $commands[9] -eq "xcrun stapler validate $output" -and
+        $commands[10] -like 'spctl --assess --type install *') 'notarize, staple, validate and assess'
     $receipt = '{"status":"Invalid","id":"test"}'
     Assert-Stopped { Test-MacRelease } 'Notarization failed'
-    Assert-Result ($commands.Count -eq 7) 'no staple after rejection'
+    Assert-Result ($commands.Count -eq 8) 'no staple after rejection'
     $failTool = 'codesign'
     Assert-Stopped { Test-MacRelease } 'simulated tool failure'
     Assert-Result ($commands.Count -eq 1) 'no packaging after signing error'

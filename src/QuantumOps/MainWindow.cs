@@ -87,13 +87,14 @@ partial class MainWindow : Window
         { ItemsSource = values, SelectedIndex = 0, Width = width, CornerRadius = new(7) };
 
     const string Columns = "1.4*,1.15*,1*,1.05*,352";
-    public MainWindow() : this(new ExpoClient(), vault: UpgradeProfile.Vault(), enableTray: true) { }
+    public MainWindow() : this(new ExpoClient(), vault: UpgradeProfile.Vault(), enableTray: true, updateClient: new UpdateClient()) { }
 
     internal MainWindow(BuildsClient client, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
         Favorites? store = null, string? historyFile = null, AlertPreferences? settings = null,
         Action<ActivityItem>? popup = null, AppPreferences? appSettings = null, ICredentialStore? vault = null,
         Func<Uri, Task<bool>>? browser = null, bool enableTray = false, ILoginStartup? login = null,
-        Func<Task<string?>>? backupPicker = null, ITrayHost? trayHost = null)
+        Func<Task<string?>>? backupPicker = null, ITrayHost? trayHost = null, UpdateClient? updateClient = null,
+        UpdateInstaller? installer = null)
     {
         api = client;
         openUri = browser ?? (uri => Launcher.LaunchUriAsync(uri));
@@ -101,10 +102,16 @@ partial class MainWindow : Window
         configuration = appSettings ?? new AppPreferences(historyFile == null ? null :
             Path.Combine(Path.GetDirectoryName(historyFile)!, "settings.json"));
         sourceFile = new(configuration.Folder, "update-source.json");
-        updateSource = sourceFile.Read() ?? (File.Exists(Path.Combine(AppContext.BaseDirectory, "updates.json"))
-            ? AppContext.BaseDirectory : "");
+        updates = updateClient ?? new UpdateClient();
+        updateInstaller = installer ?? new UpdateInstaller();
+        // Production supplies a GitHub client. Isolated window fixtures never contact a live service.
+        updateSource = sourceFile.Read() ?? (updateClient != null ? UpdateClient.GitHub : "");
+        updateHistoryFile = new(configuration.Folder, "update-history.json");
+        updateHistory = updateHistoryFile.Read() ?? new();
+        RecoverUpdates();
         openBackup = backupPicker ?? SelectBackup;
         updateTimer.Tick += async (_, _) => await CheckUpdates();
+        reminderTimer.Tick += async (_, _) => { reminderTimer.Stop(); await CheckUpdates(); };
         projects = new(configuration.Folder);
         budgets = new(configuration.Folder);
         if (api is ExpoClient) selected = projects.Startup;
@@ -117,6 +124,7 @@ partial class MainWindow : Window
         preferences = settings ?? new AlertPreferences();
         showPopup = popup ?? ShowPopup;
         downloads = new DownloadManager(client, historyFile);
+        downloads.Changed += () => displayUpdate?.Invoke();
         favorites = store ?? new Favorites();
         pickFile = picker ?? PickLocalFile;
         Title = $"QuantumOps {AppPreferences.Version}";
@@ -176,6 +184,7 @@ partial class MainWindow : Window
         RefreshTimer.Tick += async (_, _) => await AutoRefresh();
         Opened += async (_, _) =>
         {
+            ScheduleUpdates(true);
             if (client is ExpoClient || workspaceReady) return;
             ConfigureTimer();
             await Load(false);
@@ -183,6 +192,7 @@ partial class MainWindow : Window
         };
         Closing += (_, e) =>
         {
+            if (!quitting && update.State == UpdateState.Installing) { e.Cancel = true; return; }
             if (CanHideOnClose(e.CloseReason))
             {
                 e.Cancel = true;
@@ -202,6 +212,7 @@ partial class MainWindow : Window
             RefreshTimer.Stop();
             expiryTimer.Stop();
             updateTimer.Stop();
+            reminderTimer.Stop();
             lifetime.Cancel();
             updates.Dispose();
             popupWindow?.Close();

@@ -1,0 +1,124 @@
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO.Compression;
+
+namespace QuantumOps;
+
+sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string? linuxExecutable = null)
+{
+    // OS installers present their own consent UI and relaunch via the package hooks.
+    internal static ProcessStartInfo NativeInstaller(string platform, string path)
+    {
+        if (!Path.IsPathFullyQualified(path)) throw new InvalidDataException();
+        var start = new ProcessStartInfo { UseShellExecute = false };
+        switch (platform)
+        {
+            case "win-x64" when path.EndsWith(".msi", StringComparison.Ordinal):
+                start.FileName = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+                start.ArgumentList.Add("/i");
+                start.ArgumentList.Add(path);
+                start.ArgumentList.Add("/norestart");
+                break;
+            case "osx-arm64" or "osx-x64" when path.EndsWith(".pkg", StringComparison.Ordinal):
+                start.FileName = "/usr/bin/open";
+                start.ArgumentList.Add(path);
+                break;
+            default: throw new InvalidDataException();
+        }
+        return start;
+    }
+
+    bool Start(ProcessStartInfo start)
+    {
+        if (launch != null) return launch(start);
+        using var process = Process.Start(start);
+        return process != null;
+    }
+
+    public async Task<UpdateState> Install(UpdateAsset asset, string folder, CancellationToken ct)
+    {
+        var path = UpdateClient.PackagePath(folder, asset);
+        try
+        {
+            if (asset.Platform != UpdateClient.Platform) return UpdateState.Unsupported;
+            using var file = File.OpenRead(path);
+            if (!await UpdateClient.Matches(file, asset, ct).ConfigureAwait(false)) return UpdateState.IntegrityFailure;
+            ct.ThrowIfCancellationRequested();
+            if (OperatingSystem.IsLinux())
+                return await Task.Run(() => ReplaceLinux(file, linuxExecutable ?? Environment.ProcessPath!, ct), ct).ConfigureAwait(false);
+            return Start(NativeInstaller(asset.Platform, path)) ? UpdateState.Installing : UpdateState.InstallFailed;
+        }
+        catch (OperationCanceledException) { return UpdateState.Canceled; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
+            or InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException)
+        { return UpdateState.InstallFailed; }
+    }
+
+    static readonly string[] LinuxFiles = ["QuantumOps", "libSkiaSharp.so", "libHarfBuzzSharp.so", "QuantumOps-LICENSE.txt"];
+
+    internal static void ExtractLinux(Stream archive, string folder, CancellationToken ct)
+    {
+        using var gzip = new GZipStream(archive, CompressionMode.Decompress, leaveOpen: true);
+        using var reader = new TarReader(gzip);
+        var needed = new HashSet<string>(LinuxFiles);
+        long remaining = 1024L * 1024 * 1024;
+        while (reader.GetNextEntry() is { } entry)
+        {
+            ct.ThrowIfCancellationRequested();
+            var name = Path.GetFileName(entry.Name);
+            if (entry.Name != "QuantumOps/" + name || !needed.Remove(name) ||
+                entry.EntryType != TarEntryType.RegularFile || entry.DataStream == null ||
+                entry.Length <= 0 || (remaining -= entry.Length) < 0)
+                throw new InvalidDataException();
+            var target = Path.Combine(folder, name);
+            using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
+            entry.DataStream.CopyTo(output);
+            if (OperatingSystem.IsLinux() && name == "QuantumOps")
+                File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        if (needed.Count != 0) throw new InvalidDataException();
+    }
+
+    internal UpdateState ReplaceLinux(Stream file, string executable, CancellationToken ct)
+    {
+        var current = new DirectoryInfo(Path.GetDirectoryName(executable)!);
+        // Never replace a system directory, symlink or folder containing user files.
+        if (current.Name != "QuantumOps" || current.Parent == null || current.LinkTarget != null ||
+            Path.GetFileName(executable) != "QuantumOps" ||
+            !current.GetFileSystemInfos().Select(f => f.Name).Order().SequenceEqual(LinuxFiles.Order()) ||
+            current.GetFileSystemInfos().Any(f => f is not FileInfo || f.LinkTarget != null))
+            return UpdateState.InstallFailed;
+
+        var stage = current.FullName + ".new-" + Guid.NewGuid().ToString("N");
+        var backup = current.FullName + ".previous-" + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(stage);
+        try
+        {
+            ExtractLinux(file, stage, ct);
+            ct.ThrowIfCancellationRequested();
+            Directory.Move(current.FullName, backup);
+            bool started = false;
+            try
+            {
+                Directory.Move(stage, current.FullName);
+                var start = new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = current.FullName };
+                start.ArgumentList.Add("--after-update");
+                start.ArgumentList.Add(Environment.ProcessId.ToString());
+                started = Start(start);
+                return started ? UpdateState.Installing : UpdateState.InstallFailed;
+            }
+            finally
+            {
+                if (!started)
+                {
+                    if (Directory.Exists(current.FullName)) Directory.Move(current.FullName, stage);
+                    Directory.Move(backup, current.FullName);
+                }
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(stage)) Directory.Delete(stage, true);
+        }
+    }
+}

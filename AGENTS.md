@@ -19,9 +19,9 @@ SDK. The app connects directly to Expo and needs no Docker service.
 
 ## Privacy and user data
 
-The repository is private. QuantumOps uses the [MIT License](LICENSE) starting
+The [GitHub repository](https://github.com/michealmueller/qops) and all release files are public. QuantumOps uses the [MIT License](LICENSE) starting
 with 3.3.2. Preserve the copyright and permission notices in every distribution.
-Keep the repository private unless the maintainer requests a change. Keep real tokens,
+Review every diff for public exposure. Keep real tokens,
 project IDs, private upgrade profiles, signing keys and installers out of Git.
 Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
 credential store or a session-only token. Keep Expo authorization headers off
@@ -54,10 +54,19 @@ Launch manually with `dotnet run --project src/QuantumOps`. Automated tests
 need no Expo credentials. The live transfer test requires explicit opt-in and
 an independent checksum. The signing tests use simulations.
 
+## Branch rules
+
+Begin work on a feature branch. Direct pushes to `main`, force pushes and deletion
+are blocked. Open a PR and request code-owner review from @michealmueller.
+New code changes dismiss stale approvals. Only the owner has an exception at PR
+merge time, so they can merge their own PRs. Do not exercise that exception or
+change protections without explicit permission. Never run untrusted PR code in
+the Windows release account.
+
 ## Prepare a release
 
 1. Check `git status -sb`, the origin URL, GitHub visibility, current releases
-   and `git ls-remote --heads --tags origin`. The private repository is
+   and `git ls-remote --heads --tags origin`. The public repository is
    `michealmueller/qops`. Use a new numeric `X.Y.Z` tag without a leading `v`.
    Do not move a published tag or overwrite earlier packages.
 2. Set `Version` in `src/QuantumOps/QuantumOps.csproj`. Update README filenames,
@@ -76,26 +85,37 @@ an independent checksum. The signing tests use simulations.
 
 Run `./packaging/bootstrap.ps1` on a new Windows build host. For upgrades,
 place the previous release files in `dist/<previous version>/` and verify their
-SHA-256 digests against GitHub. The example uses the 3.3.1 to 3.3.2 upgrade.
+SHA-256 digests against GitHub. The 3.3.2 public release was built under `dist/releases/3.3.2/` locally. Earlier test packages with the same version differ. The example uses the 3.3.2 to 3.4.0 upgrade.
 Change `$previous` for the next release. Use a fresh staging directory so that
-only the six new files reach the release folder.
+only the seven new files reach the release folder.
 
 ```powershell
 $releaseSha = git rev-parse HEAD
 if (git status --porcelain) { throw "Use a clean checkout for release builds" }
-$previous = '3.3.1'
+$previous = '3.3.2'
+$prior = "dist/$previous"
+if (Test-Path "dist/releases/$previous") { $prior = "dist/releases/$previous" }
 $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
 $out = "dist/$version"
 if (Test-Path -LiteralPath $out) { throw "Release folder already exists" }
 $stage = (New-Item -ItemType Directory -Path "packaging/bin/release-$([guid]::NewGuid())").FullName
-Copy-Item -Path "dist/$previous/QuantumOps-$previous-*" -Destination $stage
+Copy-Item -Path "$prior/QuantumOps-$previous-*" -Destination $stage
 ./packaging/build.ps1 -OutputDirectory $stage
-./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom $previous
+./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom $previous -SignUpdates
 if ((git rev-parse HEAD) -ne $releaseSha -or (git status --porcelain)) { throw "Source changed during packaging" }
 New-Item -ItemType Directory -Path $out | Out-Null
-Copy-Item -Path "$stage/QuantumOps-$version-*","$stage/SHA256SUMS.txt","$stage/updates.json" -Destination $out
+Copy-Item -Path "$stage/QuantumOps-$version-*","$stage/SHA256SUMS.txt","$stage/updates.json","$stage/updates.json.sig" -Destination $out
 Get-FileHash -Path "$out/*" -Algorithm SHA256
+$env:QUANTUMOPS_TEST_RELEASE = (Resolve-Path $out).Path
+try { dotnet test QuantumOps.slnx --filter FullyQualifiedName~VerifyLocalSignedPackages }
+finally { Remove-Item Env:QUANTUMOPS_TEST_RELEASE }
 ```
+
+The Windows release profile holds a non-exportable ECDSA P-256 key. Only the
+public key in `src/QuantumOps/Updates/update-public-key.txt` belongs in Git.
+Use [the signing guide](packaging/README.md#signed-github-updates). Never generate
+a replacement key to make verification pass. Replacing the key without a trusted
+transition requires users to install a new version manually.
 
 Verification checks package contents, architectures and upgrade metadata.
 Report native installation, live Expo and upgrade trials separately. Default
@@ -115,14 +135,16 @@ guide for production signing and notarization.
    Credential Manager. Keep authorization in memory and use it only with
    GitHub's API and upload hosts. Never print credentials or store them in scripts.
 3. Upload the Windows x64 MSI, macOS arm64 and x64 PKGs, Linux x64 tar.gz,
-   `SHA256SUMS.txt` and `updates.json`. For the API, create the draft via
+   `SHA256SUMS.txt`, `updates.json` and `updates.json.sig`. For the API, create the draft via
    `POST /repos/{owner}/{repo}/releases`, then send each file as binary to
    the returned upload URL with its filename. Resume an interrupted draft by
    checking existing asset digests before uploading missing files.
-4. Compare all six GitHub asset names, sizes and SHA-256 digests against local
+4. Compare all seven GitHub asset names, sizes and SHA-256 digests against local
    files. Publish the verified draft as the latest stable release. Recheck
-   the release URL, tag, assets, repository privacy and clean Git status.
-5. A private GitHub release requires GitHub access. For users without accounts,
-   distribute the verified packages manually or use a trusted internal share.
-   For app updates, copy the packages first and `updates.json` last. The desktop
-   updater expects a directory with direct file access.
+   the release URL, tag, assets, public visibility and clean Git status.
+5. Test the public latest-release endpoint without credentials. By default,
+   QuantumOps 3.4+ checks GitHub on startup and daily, verifies the detached
+   signature and downloads the package automatically. It checks the hash and
+   waits for user approval to install. Preserve explicit source and download
+   preferences on upgrade. Older clients need a one-time manual upgrade.
+   Custom directory feeds remain manual. For a mirror, publish the listing last.

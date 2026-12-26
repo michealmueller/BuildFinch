@@ -7,7 +7,8 @@ namespace QuantumOps;
 // A portable allowlist. Device access, paths, update hosts, caches and project data
 // must never enter a backup, even as new settings are added to the application.
 record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTray,
-    bool SidebarCollapsed, bool AutoUpdates, AlertSettings Alerts, int ParallelDownloads, bool MinimizeToTaskbar = false)
+    bool SidebarCollapsed, bool AutoUpdates, AlertSettings Alerts, int ParallelDownloads, bool MinimizeToTaskbar = false,
+    bool WeeklyUpdates = false, bool DownloadUpdates = true)
 {
     const int MaxBytes = 65536;
     static readonly JsonSerializerOptions Options = new()
@@ -21,16 +22,17 @@ record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTr
             {
                 info =>
                 {
-                    // Backups through 3.1 have no destination preference.
+                    // Older backups omit the taskbar preference and the 3.4 update options.
                     foreach (var property in info.Properties)
-                        property.IsRequired = info.Type != typeof(SettingsBackup) || property.Name != nameof(MinimizeToTaskbar);
+                        property.IsRequired = info.Type != typeof(SettingsBackup) || property.Name is not (nameof(MinimizeToTaskbar) or nameof(WeeklyUpdates) or nameof(DownloadUpdates));
                 }
             }
         }
     };
 
     public static SettingsBackup Capture(AppOptions app, AlertSettings alerts, int limit) =>
-        new(1, app.Theme, app.StartPage, app.CloseToTray, app.SidebarCollapsed, app.AutoUpdates, alerts, limit, app.MinimizeToTaskbar);
+        new(1, app.Theme, app.StartPage, app.CloseToTray, app.SidebarCollapsed, app.AutoUpdates, alerts, limit,
+            app.MinimizeToTaskbar, app.WeeklyUpdates, app.DownloadUpdates);
 
     void Validate()
     {
@@ -74,7 +76,8 @@ record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTr
         var oldAlerts = alerts.Value;
         var oldLimit = downloads.Limit;
         app.Save(previous with { Theme = Theme, StartPage = StartPage, CloseToTray = CloseToTray,
-            MinimizeToTaskbar = MinimizeToTaskbar, SidebarCollapsed = SidebarCollapsed, AutoUpdates = AutoUpdates });
+            MinimizeToTaskbar = MinimizeToTaskbar, SidebarCollapsed = SidebarCollapsed, AutoUpdates = AutoUpdates,
+            WeeklyUpdates = WeeklyUpdates, DownloadUpdates = DownloadUpdates });
         if (app.Warning == null)
         {
             alerts.Save(Alerts);

@@ -1,5 +1,7 @@
 # Structural package tests on Windows. These never install the application.
-param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist')
+param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist', [switch]$SignUpdates)
+. "$PSScriptRoot/UpdateManifest.ps1"
+. "$PSScriptRoot/Presentation.ps1"
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
@@ -23,6 +25,21 @@ try {
         throw 'Missing MSI version, upgrade rule or Start menu entry.'
     }
     $package = $installer.Wix.Package
+    $progress = $installer.SelectSingleNode("//*[local-name()='Dialog' and @Id='SignatureProgress' and @Modeless='yes']")
+    $confirm = $installer.SelectSingleNode("//*[local-name()='Dialog' and @Id='ConfirmStop']")
+    $show = $installer.SelectSingleNode("//*[local-name()='InstallUISequence']/*[@Dialog='SignatureProgress']")
+    Export-SetupBanner "$work/expected.bmp"
+    if (!$progress -or !$confirm -or $show.Before -ne 'ExecuteAction' -or
+        !$progress.SelectSingleNode("*[@Type='Bitmap' and @Text='SignatureBanner']") -or
+        !$progress.SelectSingleNode("*[@Id='Heading' and contains(@Text,'[ProductVersion]')]") -or
+        !$progress.SelectSingleNode("*[@Id='Launch' and @HideCondition='QOPS_NO_LAUNCH']") -or
+        !$progress.SelectSingleNode("*[@Type='ProgressBar']/*[@Event='SetProgress' and @Attribute='Progress']") -or
+        !$progress.SelectSingleNode("*[@Cancel='yes']/*[@Event='SpawnDialog' and @Value='ConfirmStop']") -or
+        !$confirm.SelectSingleNode("*[@Default='yes' and @Cancel='yes']/*[@Event='EndDialog' and @Value='Return']") -or
+        !$confirm.SelectSingleNode("*[@Id='Stop']/*[@Event='EndDialog' and @Value='Exit']") -or
+        (Get-FileHash "$work/windows/Binary/SignatureBanner").Hash -ne (Get-FileHash "$work/expected.bmp").Hash) {
+        throw 'Invalid Signature artwork, installer progress or cancel confirmation.'
+    }
     # WiX 5 may report the wrong Schedule on decompile. Inspect the compiled action sequence.
     $windowsInstaller = New-Object -ComObject WindowsInstaller.Installer
     $database = $windowsInstaller.OpenDatabase((Resolve-Path "$base-win-x64.msi").Path, 0)
@@ -45,17 +62,22 @@ try {
         foreach ($property in 'Installed','REMOVE','REINSTALL','PATCH','QOPS_NO_LAUNCH') {
             $session.Property($property) = '1'
             if ($session.EvaluateCondition($launch.Condition) -ne 0) { throw "Launch should skip $property" }
+            if ($session.EvaluateCondition($show.Condition) -ne [int]($property -eq 'QOPS_NO_LAUNCH')) {
+                throw "Incorrect progress visibility for $property"
+            }
             $session.Property($property) = ''
         }
         $session.Property('WIX_UPGRADE_DETECTED') = 'previous'
         if ($session.EvaluateCondition($launch.Condition) -ne 1) { throw 'Expected launch after interactive upgrade.' }
+        if ($session.EvaluateCondition($show.Condition) -ne 1) { throw 'Missing interactive upgrade dialog.' }
         $session.Property('WIX_UPGRADE_DETECTED') = ''
         foreach ($level in 2,3,4,5) {
             $session.Property('UILevel') = "$level"
             if ($session.EvaluateCondition($launch.Condition) -ne [int]($level -eq 5)) { throw "Unexpected launch at UI level $level" }
+            if ($session.EvaluateCondition($show.Condition) -ne [int]($level -eq 5)) { throw "Incorrect progress at UI level $level" }
         }
     } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($session) }
-    Write-Output 'Windows installer launch and suppression conditions verified.'
+    Write-Output 'Windows Signature banner, progress, cancellation and launch conditions verified.'
     $view = $database.OpenView('SELECT `Action`, `Sequence` FROM `InstallExecuteSequence`')
     $sequence = @{}
     try {
@@ -101,6 +123,16 @@ try {
         $arch = if ($target -eq 'arm64') { 'arm64' } else { 'x86_64' }
         $cpu = if ($target -eq 'arm64') { 0x0100000c } else { 0x01000007 }
         $pkg = "$base-osx-$target.pkg"
+        & $mac expand --verify $pkg "$work/$target-product"
+        $presentation = ([xml](Get-Content "$work/$target-product/Distribution" -Raw)).DocumentElement
+        $welcome = Get-Content "$work/$target-product/Resources/Welcome.rtf" -Raw
+        if ($presentation.welcome.file -ne 'Welcome.rtf' -or $presentation.title -ne "QuantumOps $version" -or
+            $presentation.options.hostArchitectures -ne $arch -or
+            $presentation.'volume-check'.'allowed-os-versions'.'os-version'.min -ne '15.0' -or
+            !$welcome.Contains("Install QuantumOps $version") -or
+            !$welcome.Contains([Convert]::ToHexString([IO.File]::ReadAllBytes($signatureImage)))) {
+            throw "Invalid Signature welcome or system requirements for $arch."
+        }
         $info = (& $mac info $pkg) -join "`n"
         $list = (& $mac list -l $pkg) -join "`n"
         if ($UpgradeFrom) {
@@ -182,7 +214,7 @@ try {
     Get-FileHash "$base-win-x64.msi","$base-osx-arm64.pkg","$base-osx-x64.pkg",$linux |
         ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
-    [ordered]@{ product = 'QuantumOps'; version = $version; targets = @('win-x64','osx-arm64','osx-x64','linux-x64') } |
-        ConvertTo-Json | Set-Content -LiteralPath "$out/updates.json" -Encoding utf8NoBOM
+    Write-UpdateManifest -Directory $out -Version $version -SignUpdates:$SignUpdates
+    if ($SignUpdates) { Write-Output 'Signed and verified updates.json.sig.' }
     Write-Output "Local release feed and checksums created for $version."
 } finally { Pop-Location }

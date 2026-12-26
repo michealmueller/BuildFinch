@@ -3,9 +3,10 @@ using System.Text.Json;
 
 namespace QuantumOps;
 
-enum UpdateState { Unconfigured, Checking, Current, Available, Unsupported, Invalid, Offline, Timeout }
+enum UpdateState { Unconfigured, Checking, Current, Available, Unsupported, Invalid, Offline, Timeout, RateLimited, Untrusted, Downloading, Ready, Canceled, Interrupted, IntegrityFailure, Installing, InstallFailed, Skipped, Deferred, Installed }
 
-record UpdateResult(UpdateState State, string? Version = null, Uri? Package = null, string? Folder = null)
+record UpdateResult(UpdateState State, string? Version = null, Uri? Package = null, string? Folder = null,
+    UpdateAsset? Asset = null, string? Notes = null)
 {
     public string Message => State switch
     {
@@ -16,11 +17,23 @@ record UpdateResult(UpdateState State, string? Version = null, Uri? Package = nu
         UpdateState.Unsupported => "This release has no package for your platform.",
         UpdateState.Invalid => "Invalid release listing. Check the source.",
         UpdateState.Timeout => "Check timed out. Try again later.",
+        UpdateState.Untrusted => "Update blocked. The release signature or package metadata could not be verified.",
+        UpdateState.RateLimited => "GitHub rate limit reached. Try again later.",
+        UpdateState.Downloading => $"Downloading QuantumOps {Version}…",
+        UpdateState.Ready => $"QuantumOps {Version} verified and ready to install.",
+        UpdateState.Canceled => "Download canceled. You can retry.",
+        UpdateState.Interrupted => "Download interrupted. Check your connection and available disk space, then retry.",
+        UpdateState.IntegrityFailure => "Update blocked. The file did not match its signed SHA-256 or size. Download it again.",
+        UpdateState.Installing => "Starting the verified update…",
+        UpdateState.InstallFailed => "Update did not finish. Check installer permissions and retry, or install manually from GitHub.",
+        UpdateState.Skipped => $"Skipping {Version}. Check manually to see it again.",
+        UpdateState.Deferred => $"Reminder set for QuantumOps {Version}.",
+        UpdateState.Installed => "Update installed.",
         _ => "Cannot reach the release source. Check the address and connection."
     };
 }
 
-sealed class UpdateClient(HttpMessageHandler? handler = null) : IDisposable
+sealed partial class UpdateClient(HttpMessageHandler? handler = null, byte[]? trustedKey = null) : IDisposable
 {
     record Release(string Product, string Version, string[] Targets);
     const int MaxBytes = 16384;
@@ -38,7 +51,7 @@ sealed class UpdateClient(HttpMessageHandler? handler = null) : IDisposable
 
     public static bool Valid(string source) =>
         !string.IsNullOrWhiteSpace(source) && source.Length <= 2048 && !source.Any(char.IsControl) &&
-        (Path.IsPathFullyQualified(source) && source.IndexOfAny(Path.GetInvalidPathChars()) < 0 ||
+        (source == GitHub || Path.IsPathFullyQualified(source) && source.IndexOfAny(Path.GetInvalidPathChars()) < 0 ||
          Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
          uri.UserInfo == "" && uri.Query == "" && uri.Fragment == "" && !source.Contains('\\'));
 
@@ -49,6 +62,7 @@ sealed class UpdateClient(HttpMessageHandler? handler = null) : IDisposable
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
+            if (source == GitHub) return await GitHubRelease(platform, timeout.Token).ConfigureAwait(false);
             Uri? listing = null;
             string? folder = null;
             byte[] data;
@@ -84,6 +98,8 @@ sealed class UpdateClient(HttpMessageHandler? handler = null) : IDisposable
                 .WaitAsync(timeout.Token)) return new(UpdateState.Invalid);
             return new(UpdateState.Available, latest.ToString(), listing == null ? null : new Uri(listing, name), folder);
         }
+        catch (UpdateRateLimitException) { return new(UpdateState.RateLimited); }
+        catch (System.Security.Cryptography.CryptographicException) { return new(UpdateState.Untrusted); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new(UpdateState.Timeout); }
         catch (Exception e) when (e is JsonException or InvalidDataException or ArgumentException or UriFormatException)
         { return new(UpdateState.Invalid); }
