@@ -20,6 +20,7 @@ Thumbs.db
 
 # Local installer artifacts
 /dist/
+/output/playwright/
 
 # Private deployment and migration material
 /internal/

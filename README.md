@@ -1,5 +1,7 @@
 # QuantumOps 3.5.2
 
+[Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/#downloads) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/#signing)
+
 QuantumOps connects directly to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
 ## Working with the source

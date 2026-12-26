@@ -1,0 +1,46 @@
+// Run with Node.js 22.7+ using node --test tests/site.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { releaseLinks } from '../docs/assets/site.js';
+
+const home = new URL('../docs/index.html', import.meta.url);
+const privacy = new URL('privacy/index.html', home);
+const html = readFileSync(home, 'utf8');
+const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
+const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
+const names = [...expected.map(file => 'QuantumOps-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
+const assets = names.map(name => ({ name, size: 123, state: 'uploaded', browser_download_url: 'https://example.org' }));
+const release = { tag_name: '4.0.1', assets };
+
+test('four desktop downloads follow the stable release on the project origin', () => {
+  assert.deepEqual(files, expected);
+  assert.deepEqual(releaseLinks(release, files), expected.map(file =>
+    'https://github.com/michealmueller/qops/releases/download/4.0.1/QuantumOps-4.0.1-' + file));
+});
+
+test('keep the HTML fallback for invalid, incomplete or unpublished releases', () => {
+  for (const patch of [
+    { prerelease: true }, { draft: true }, { tag_name: '../bad' },
+    { assets: assets.slice(1) }, { assets: assets.slice(0, -1) },
+    { assets: [{ ...assets[0], size: 0 }, ...assets.slice(1)] },
+    { assets: [{ ...assets[0], state: 'open' }, ...assets.slice(1)] }
+  ]) assert.equal(releaseLinks({ ...release, ...patch }, files), undefined);
+  assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/qops\/releases\/latest"/g).length, 4);
+});
+
+test('public routes, fragments and assets resolve under the GitHub project path', () => {
+  assert.match(html, /href="privacy\/">Privacy policy/);
+  assert.match(readFileSync(privacy, 'utf8'), /<h1>Privacy policy<\/h1>/);
+  for (const page of [home, privacy]) {
+    for (const [, link] of readFileSync(page, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (link.startsWith('https://')) continue;
+      const path = new URL(link, page);
+      const id = path.hash.slice(1);
+      path.hash = '';
+      const file = path.pathname.endsWith('/') ? new URL('index.html', path) : path;
+      assert.ok(file.href.startsWith(new URL('./', home).href) && existsSync(file), link);
+      if (id) assert.ok(readFileSync(file, 'utf8').includes('id="' + id + '"'), link);
+    }
+  }
+});
