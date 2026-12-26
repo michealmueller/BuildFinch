@@ -230,7 +230,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.5", 19, Ink, true),
-            Note("3.5.2  ·  Automated release signing", "GitHub Actions now signs the update manifest. You can roll back to 3.5.1 from About."),
+            Note("3.5.3  ·  Microsoft Store packaging", "Microsoft Store installations receive updates through the Store. Standalone installations use the signed GitHub update feed and can roll back to 3.5.2."),
+            Note("3.5.2  ·  Automated release signing", "GitHub Actions began signing the update manifest with this release."),
             Note("3.5.1  ·  Update signing", "This release adds the verification key for future GitHub updates and keeps the previous key for recovery."),
             Note("3.5.0  ·  Update security", "Check installer signatures, require a trusted publisher, review update history and roll back to the previous release. Desktop alerts tell you when an update is ready."),
             Label("What’s new in 3.4", 18, Ink, true),
