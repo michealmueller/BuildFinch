@@ -1,0 +1,19 @@
+name: quantumops-tests
+services:
+  tests:
+    image: mcr.microsoft.com/dotnet/sdk:10.0-noble
+    working_dir: /src
+    volumes:
+      - ./api:/src/api:ro
+      - ./desktop:/src/desktop:ro
+      - ./tests:/src/tests:ro
+      - nuget:/root/.nuget
+    command:
+      - sh
+      - -ec
+      - |
+        dotnet test tests/QuantumOps.Tests --artifacts-path /tmp/out --results-directory /tmp/results --collect:"XPlat Code Coverage"
+        grep -E '<(coverage |package name=)' /tmp/results/*/coverage.cobertura.xml
+        dotnet run --project tests/Transfer --artifacts-path /tmp/out
+volumes:
+  nuget:

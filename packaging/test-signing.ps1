@@ -1,0 +1,72 @@
+# Offline workflow tests. No keys, signing tools or network calls.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Signing.ps1"
+function Assert-Result([bool]$Condition, [string]$Name) {
+    if (!$Condition) { throw "Failed $Name" }
+    Write-Output "Passed $Name"
+}
+function Assert-Stopped([scriptblock]$Operation, [string]$Message) {
+    try { & $Operation } catch {
+        if ($_.Exception.Message -notlike "*$Message*") { throw }
+        Write-Output "Passed rejection of $Message"
+        return
+    }
+    throw "Expected signing to stop for $Message"
+}
+$commands = [Collections.Generic.List[string]]::new()
+$receipt = '{"status":"Accepted","id":"test"}'
+$failTool = ''
+function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
+    $commands.Add("$Tool $($Arguments -join ' ')")
+    if ($Tool -eq $failTool) { throw 'simulated tool failure' }
+    if ($Arguments[0] -eq 'notarytool') { return $receipt }
+}
+$signer = '1' * 40
+$config = @{ Tool = 'signtool'; Thumbprint = $signer }
+function Get-AuthenticodeSignature([string]$LiteralPath) {
+    return @{ Status = 'Valid'; TimeStamperCertificate = 'timestamp'; SignerCertificate = @{ Thumbprint = $signer } }
+}
+foreach ($name in 'QuantumOps.dll','QuantumOps.exe','QuantumOps.msi') {
+    $commands.Clear()
+    Set-WindowsSignature $name $config
+    Assert-Result ($commands.Count -eq 2 -and $commands[0] -like "signtool sign /sha1 $signer /fd SHA256 /tr * /td SHA256 $name" -and
+        $commands[1] -eq "signtool verify /pa /all /tw $name") "timestamp and verify $name"
+}
+$signer = '2' * 40
+Assert-Stopped { Set-WindowsSignature 'QuantumOps.exe' $config } 'unexpected Windows signature'
+$failTool = 'signtool'
+Assert-Stopped { Set-WindowsSignature 'QuantumOps.msi' $config } 'simulated tool failure'
+$failTool = ''
+$application = 'Developer ID Application: Example (A123456789)'
+$installer = 'Developer ID Installer: Example (A123456789)'
+$staging = [IO.Directory]::CreateTempSubdirectory()
+try {
+    $app = "$($staging.FullName)/QuantumOps.app"
+    $output = "$($staging.FullName)/QuantumOps.pkg"
+    New-Item -ItemType Directory -Force "$app/Contents/MacOS" | Out-Null
+    New-Item -ItemType File "$app/Contents/MacOS/libTest.dylib" | Out-Null
+    function Test-MacRelease {
+        $commands.Clear()
+        New-SignedMacPackage $app '3.0.0' $output $application $installer 'example'
+    }
+    Test-MacRelease
+    Assert-Result ($commands[0] -like 'codesign *--timestamp --options runtime *libTest.dylib' -and
+        $commands[1] -like "codesign *--entitlements *Entitlements.plist $app" -and
+        $commands[2] -like 'codesign --verify --deep --strict *') 'nested signing before app verification'
+    Assert-Result ($commands[3] -like 'pkgbuild *--identifier org.quantumops.desktop --version 3.0.0 --install-location /Applications *' -and
+        $commands[4] -like "productbuild *--sign $installer --timestamp *" -and
+        $commands[5] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
+    Assert-Result ($commands[6] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and
+        $commands[7] -eq "xcrun stapler staple $output" -and $commands[8] -eq "xcrun stapler validate $output" -and
+        $commands[9] -like 'spctl --assess --type install *') 'notarize, staple, validate and assess'
+    $receipt = '{"status":"Invalid","id":"test"}'
+    Assert-Stopped { Test-MacRelease } 'Notarization failed'
+    Assert-Result ($commands.Count -eq 7) 'no staple after rejection'
+    $failTool = 'codesign'
+    Assert-Stopped { Test-MacRelease } 'simulated tool failure'
+    Assert-Result ($commands.Count -eq 1) 'no packaging after signing error'
+    $installer = 'Developer ID Installer: Other (B123456789)'
+    Assert-Stopped { Test-MacRelease } 'matching Developer ID'
+} finally {
+    $staging.Delete($true)
+}

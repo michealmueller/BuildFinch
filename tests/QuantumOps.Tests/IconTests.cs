@@ -1,0 +1,42 @@
+using Avalonia.Headless.XUnit;
+using Avalonia.Platform;
+using SkiaSharp;
+
+namespace QuantumOps.Tests;
+
+public class IconTests
+{
+    [AvaloniaFact]
+    public void WindowAndTrayAssetContainsFullColorIconsAtNativeWindowsSizes()
+    {
+        using var asset = AssetLoader.Open(new Uri("avares://QuantumOps/QuantumOps.ico"));
+        using var data = new MemoryStream();
+        asset.CopyTo(data);
+        data.Position = 0;
+        using var reader = new BinaryReader(data);
+        Assert.Equal(0, reader.ReadUInt16());
+        Assert.Equal(1, reader.ReadUInt16());
+        int count = reader.ReadUInt16();
+        var sizes = new HashSet<int>();
+        for (int i = 0; i < count; i++)
+        {
+            data.Position = 6 + 16 * i;
+            byte width = reader.ReadByte();
+            Assert.Equal(width, reader.ReadByte());
+            int size = width == 0 ? 256 : width;
+            Assert.True(sizes.Add(size));
+            data.Position += 4; // Palette, reserved byte and planes.
+            Assert.Equal(32, reader.ReadUInt16());
+            int length = reader.ReadInt32();
+            data.Position = reader.ReadUInt32();
+            using var bitmap = SKBitmap.Decode(reader.ReadBytes(length));
+            Assert.NotNull(bitmap);
+            Assert.Equal((size, size), (bitmap.Width, bitmap.Height));
+            Assert.Equal(0, bitmap.GetPixel(0, 0).Alpha);
+            Assert.Equal(new SKColor(0x15, 0x23, 0x3B), bitmap.GetPixel(size / 2, size / 2));
+            Assert.Equal(new SKColor(0x68, 0xDF, 0xCE), bitmap.GetPixel(size / 4, size / 2));
+        }
+        int[] required = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
+        Assert.Subset(sizes, required.ToHashSet());
+    }
+}

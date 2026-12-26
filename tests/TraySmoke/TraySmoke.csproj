@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>../../desktop/QuantumOps.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../desktop/WindowsTrayHost.cs;../../desktop/TrayRegistration.cs" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+  </ItemGroup>
+</Project>

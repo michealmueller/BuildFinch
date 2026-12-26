@@ -1,0 +1,92 @@
+# QuantumOps roadmap
+
+## 3.2.0 · System tray and background reliability (evaluation build)
+
+- Use a stable Windows icon ID across upgrades in the same location.
+- Explain how to keep the Q visible on first use.
+- Open Windows taskbar settings from the app.
+- Check registration periodically and recover automatically after a failure.
+- Re-register the icon when Windows Explorer restarts.
+- Confirm the first close that would leave the app running.
+- Offer taskbar minimization and keep the app reachable during tray outages.
+- Include registration, last check, recoveries and close behavior in diagnostics.
+
+See [Background activity](README.md#whats-new-in-32) for the settings and platform differences.
+
+## 3.1.0 · Permission-aware navigation
+
+- Detect effective account permissions with the first page of builds.
+- Disable unavailable pages in the sidebar and guard shortcuts, Quick search and startup navigation.
+- Show the token’s effective Expo role in Settings.
+- Include an access overview in diagnostics and the redacted support report.
+- Recheck permissions on project changes and refreshes.
+- Distinguish explicit denials from connection failures and unavailable data.
+- Skip restricted usage, budget and payment queries and clear stale financial details.
+
+See the [permissions guide](README.md#whats-new-in-31) for access requirements and recovery steps.
+
+## 3.0.0 · Application management
+
+QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](README.md#whats-new-in-30).
+
+| Feature | What users can expect |
+| --- | --- |
+| Automatic update checks | See when a newer QuantumOps version is available and choose when to upgrade. |
+| In-app changelog | Read what changed in each release from About. |
+| Settings backup and restore | Export and restore preferences without copying Expo credentials. |
+| Improved logging and diagnostics | Troubleshoot connection, update and download failures with a report that omits secrets. |
+| Installer upgrades | Preserve local settings, favorites, history and credential access when upgrading from 2.11.0. |
+| Code signing and notarization | Sign Windows releases and sign and notarize macOS releases for distribution. |
+
+Automated checks cover local and simulated HTTPS updates, the changelog, settings backups, report redaction, profile compatibility and signing workflow behavior. Production signing, notarization and native upgrade trials require the corresponding release environments. Follow the [packaging checklist](packaging/README.md#validation-and-release-checklist) for platform-specific upgrade and signing checks.
+
+## 2.9.0 · Build analytics
+
+- Explore outcomes, failure rates and build times for the active project.
+- Compare 7, 30 and 90 days by platform, environment and build profile.
+- Open failed builds from the report and review Expo error codes.
+
+## 2.10.0 · Build costs and budgets (implemented)
+
+Help teams answer two questions. How much are we spending on builds, and which projects or repeated failures are driving that spend?
+
+### Cost breakdown
+
+- Show current billing period, month-to-date spend, available credits and the change from the same point in the previous period.
+- Break down costs by account, project, platform, build profile and worker type when the source supports that detail.
+- Show total attributable spend divided by successful builds. Show failed and retried build spend separately, with links to the affected builds. Count each charge only once.
+- Highlight the projects and profiles with the largest increases and allow a CSV export with currency, period, source and coverage.
+
+### Budget alerts
+
+- Let users set monthly account and project budgets and choose warning thresholds. Offer 80% and 100% as defaults.
+- Show a month-end forecast when enough data is available. Separate forecast warnings from thresholds already reached.
+- Use the existing notification history and desktop pop-ups. Deduplicate each alert by budget, billing period and threshold.
+
+### Data quality and permissions
+
+1. Verify what Expo exposes for each account role, plan and billing period. Evaluate a user-supplied billing export for accounts without programmatic access.
+2. Show verified charges, estimates and forecasts separately. Include the currency, source, last update and any missing coverage. Never present unavailable costs as zero or infer charges from duration alone.
+3. Keep account-wide costs and unallocated credits separate from per-project totals. Avoid combining different currencies. Require appropriate access before showing billing data.
+4. Test partial data, missing permissions, credits, retries, canceled builds, duplicate records, no successes, calendar boundaries and alert resets.
+
+### 2.10.0 delivery notes
+
+The [Costs page](README.md#features-introduced-in-210) uses authorized Expo usage queries. Monthly budgets use estimated pre-credit spend in UTC calendar months. Expo cycles, credit balances, estimated overage and account payment status stay separate. Confirm billed amounts in the original Expo receipt.
+
+Expo documents [invoice and receipt downloads](https://docs.expo.dev/billing/invoices-and-receipts/) as PDFs for owners and admins. Those account documents do not provide a reliable per-build data contract. No PDF or billing CSV import is included. Revisit import if a structured export provides build IDs, currencies, credits and billing dates.
+
+## 2.11.0 · Navigation and usability (implemented)
+
+- A collapsible sidebar with grouped pages, vector icons, active highlights and saved preferences.
+- A dedicated Favorites page with independent filters and the same build actions as Builds.
+- A project switcher, unread and download badges, and connection status in the sidebar.
+- A searchable command palette for pages and actions. A compact drawer keeps navigation available on narrower windows.
+
+See the [navigation guide](README.md#features-introduced-in-211) for shortcuts and responsive behavior.
+
+## Backlog · Unscheduled
+
+**Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
+
+**Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination, role-based permissions and optional Azure DevOps integration.

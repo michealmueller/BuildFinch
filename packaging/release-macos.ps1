@@ -1,0 +1,27 @@
+# Run on a Mac with Xcode tools and identities in the signing user's keychain.
+param(
+    [Parameter(Mandatory)][string]$ApplicationIdentity,
+    [Parameter(Mandatory)][string]$InstallerIdentity,
+    [Parameter(Mandatory)][string]$KeychainProfile,
+    [ValidateSet('osx-arm64','osx-x64')][string[]]$Targets = @('osx-arm64','osx-x64')
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+if (!$IsMacOS) { throw 'A Mac is required to sign and notarize the installer.' }
+. "$PSScriptRoot/Signing.ps1"
+$root = Split-Path $PSScriptRoot
+$version = ([xml](Get-Content "$root/desktop/QuantumOps.csproj" -Raw)).Project.PropertyGroup.Version
+$out = (New-Item -ItemType Directory -Force "$root/dist/signed").FullName
+foreach ($rid in $Targets) {
+    $work = (New-Item -ItemType Directory -Force "$PSScriptRoot/bin/$([guid]::NewGuid())").FullName
+    $app = "$work/QuantumOps.app"
+    dotnet publish "$root/desktop" -c Release -r $rid --self-contained -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o "$app/Contents/MacOS"
+    New-Item -ItemType Directory "$app/Contents/Resources" | Out-Null
+    Copy-Item "$PSScriptRoot/QuantumOps.icns" "$app/Contents/Resources/"
+    (Get-Content "$PSScriptRoot/Info.plist" -Raw).Replace('@VERSION@',$version) |
+        Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
+    $pkg = "$work/QuantumOps-$version-$rid.pkg"
+    New-SignedMacPackage $app $version $pkg $ApplicationIdentity $InstallerIdentity $KeychainProfile
+    Copy-Item -LiteralPath $pkg -Destination $out
+    Get-FileHash "$out/QuantumOps-$version-$rid.pkg"
+}

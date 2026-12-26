@@ -1,0 +1,30 @@
+# Local credentials and Docker Compose overrides
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.p12
+*.key
+
+# .NET build output and IDE settings
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+*.user
+*.suo
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
+
+# Local installer artifacts
+/dist/
+
+# Private deployment and migration material
+/internal/
+/private/
+*.bundle
+upgrade-profile.json
+legacy-project.json

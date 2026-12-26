@@ -1,0 +1,69 @@
+# Run from PowerShell 7 on Windows after bootstrap.ps1.
+param([ValidateSet('win-x64','osx-arm64','osx-x64','linux-x64')][string[]]$Targets = @('win-x64','osx-arm64','osx-x64','linux-x64'),
+      [switch]$SignWindows)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$env:DOTNET_ROLL_FORWARD='Major'
+$env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
+$env:Path="$env:DOTNET_ROOT;$env:Path"
+. "$PSScriptRoot/Signing.ps1"
+if ($SignWindows) {
+    if ($Targets.Count -ne 1 -or $Targets[0] -ne 'win-x64') { throw 'Use -SignWindows with -Targets win-x64.' }
+    $config = Get-WindowsSigningConfig
+}
+$tools = Join-Path $PSScriptRoot 'bin'
+$mac = "$tools/mac/macospkg.exe"
+$sign = "$tools/sign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe"
+Push-Location (Split-Path $PSScriptRoot)
+try {
+    $version = ([xml](Get-Content desktop/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
+    $out = (New-Item -ItemType Directory -Force dist).FullName
+    $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
+    foreach ($rid in $Targets) {
+        $root = "$work/$rid"
+        $app = "$root/QuantumOps.app"
+        $publish = if ($rid -notlike 'osx-*') { "$root/publish" } else { "$app/Contents/MacOS" }
+        $single = if ($rid -eq 'win-x64') { 'false' } else { 'true' }
+        dotnet publish desktop -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
+        if ($rid -eq 'win-x64') {
+            $source = (Resolve-Path $publish).Path
+            if ($SignWindows) {
+                Set-WindowsSignature "$source/QuantumOps.dll" $config
+                Set-WindowsSignature "$source/QuantumOps.exe" $config
+            }
+            $msi = "$work/QuantumOps-$version-win-x64.msi"
+            & "$tools/wix.exe" build packaging/QuantumOps.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -pdbtype none -out $msi
+            if ($SignWindows) {
+                Set-WindowsSignature $msi $config
+                $out = (New-Item -ItemType Directory -Force "$out/signed").FullName
+            }
+            Copy-Item -LiteralPath $msi -Destination $out
+            Get-FileHash "$out/QuantumOps-$version-win-x64.msi"
+            continue
+        }
+        if ($rid -eq 'linux-x64') {
+            $file = [IO.File]::Create("$out/QuantumOps-$version-linux-x64.tar.gz")
+            $gzip = [IO.Compression.GZipStream]::new($file, [IO.Compression.CompressionLevel]::Optimal)
+            $writer = [System.Formats.Tar.TarWriter]::new($gzip)
+            try {
+                foreach ($item in Get-ChildItem -LiteralPath $publish -File -Recurse) {
+                    $name = [IO.Path]::GetRelativePath($publish, $item.FullName).Replace('\','/')
+                    $entry = [System.Formats.Tar.PaxTarEntry]::new([System.Formats.Tar.TarEntryType]::RegularFile, "QuantumOps/$name")
+                    # Keep the Linux executable bit even when packaging on Windows.
+                    $entry.Mode = if ($name -in 'QuantumOps','createdump') { [IO.UnixFileMode]493 } else { [IO.UnixFileMode]420 }
+                    $entry.DataStream = $item.OpenRead()
+                    try { $writer.WriteEntry($entry) } finally { $entry.DataStream.Dispose() }
+                }
+            } finally { $writer.Dispose() }
+            continue
+        }
+        $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
+        New-Item -ItemType Directory -Force "$app/Contents/Resources" | Out-Null
+        Copy-Item packaging/QuantumOps.icns "$app/Contents/Resources/"
+        (Get-Content packaging/Info.plist -Raw).Replace('@VERSION@',$version) | Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
+        & $sign sign $app
+        $component = "$work/QuantumOps-$arch.pkg"
+        & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
+        & $mac product "$out/QuantumOps-$version-$rid.pkg" --package $component --host-architectures $arch --title "QuantumOps $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
+    }
+} finally { Pop-Location }

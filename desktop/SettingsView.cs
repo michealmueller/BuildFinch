@@ -1,0 +1,258 @@
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+
+namespace QuantumOps;
+
+partial class MainWindow
+{
+    readonly AppPreferences configuration;
+    readonly TextBlock preferencesStatus = Label("", 13, Muted);
+    readonly TextBlock diagnosticsStatus = Label("", 13, Muted);
+    readonly SelectableTextBlock diagnostics = new() { TextWrapping = TextWrapping.Wrap,
+        FontSize = 14, Foreground = Color(Ink), LineHeight = 25 };
+    ConnectionCheck? check;
+
+    void ApplyAppearance()
+    {
+        RequestedThemeVariant = configuration.Value.Theme switch
+        {
+            "Dark" => ThemeVariant.Dark, "Light" => ThemeVariant.Light, _ => ThemeVariant.Default
+        };
+        Palette.Apply(ActualThemeVariant);
+    }
+
+    string Report(bool includePermissions = false)
+    {
+        // Only include explicitly safe fields. Never copy server payloads, URLs,
+        // exceptions, usernames, local paths, project names or credentials.
+        return string.Join(Environment.NewLine,
+            $"QuantumOps {AppPreferences.Version}",
+            $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}",
+            RuntimeInformation.FrameworkDescription,
+            $"Theme   {configuration.Value.Theme} ({ActualThemeVariant})",
+            $"Build source   {dataSource}",
+            (includePermissions && api is ExpoClient ? access.Overview + Environment.NewLine : "") +
+            $"Last refresh   {(ProjectDenied ? "Access denied" : offline ? "Failed" : lastRefresh == null ? "Pending" : "Successful")}",
+            $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
+            $"Builds loaded   {builds.Count}",
+            $"Downloads in queue   {downloads.Jobs.Count}",
+            TrayReport,
+            $"Automatic refresh   {(preferences.Value.Seconds == 0 ? "Off" : preferences.Value.Seconds + " seconds")}",
+            check == null ? "Connection check   Not run" :
+                $"{check.Result}   ·   {check.Milliseconds} ms{Environment.NewLine}Checked   {check.Time:u}",
+            "Recent activity  ·  UTC", sessionLog.Report());
+    }
+
+    void UpdateDiagnostics()
+    {
+        diagnostics.Text = Report();
+    }
+
+    Control SetupSettings(Action<Section> navigate)
+    {
+        var panel = new DockPanel { Margin = new(30, 20, 30, 20) };
+        var about = ActionButton("About QuantumOps");
+        about.Click += (_, _) => navigate(Section.About);
+        var heading = LineUp("*,Auto", Label("Settings", 29, Ink, true), about);
+        heading.Margin = new(0, 0, 0, 18);
+        DockPanel.SetDock(heading, Dock.Top);
+        panel.Children.Add(heading);
+        TextBlock Tip(string text) => new() { Text = text, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 19 };
+        var theme = Filter(164, AppPreferences.Themes);
+        theme.SelectedItem = configuration.Value.Theme;
+        var start = Filter(164, AppPreferences.Pages);
+        start.SelectedItem = configuration.Value.StartPage;
+        var appSettings = Stack(false, 14, Label("Preferences", 19, Ink, true),
+            LineUp("*,Auto", Label("Appearance"), theme), LineUp("*,Auto", Label("Open on startup"), start));
+        void Store(AppOptions next, string message)
+        {
+            if (restoring) return;
+            configuration.Save(next);
+            ApplyAppearance();
+            preferencesStatus.Text = configuration.Warning ?? message;
+            UpdateDiagnostics();
+        }
+        theme.SelectionChanged += (_, _) =>
+        {
+            if (theme.SelectedItem is string value) Store(configuration.Value with { Theme = value }, "Appearance updated.");
+        };
+        start.SelectionChanged += (_, _) =>
+        {
+            if (start.SelectedItem is string value) Store(configuration.Value with { StartPage = value }, "Startup page updated.");
+        };
+        var background = new CheckBox { Content = "Keep running when I close the window",
+            IsChecked = configuration.Value.CloseToTray };
+        var destination = Filter(145, TrayLocation, MinimizedLocation);
+        void SyncBackground()
+        {
+            destination.SelectedIndex = configuration.Value.MinimizeToTaskbar ? 1 : 0;
+            destination.IsEnabled = configuration.Value.CloseToTray;
+            UpdateBackgroundInfo();
+        }
+        SyncBackground();
+        background.IsCheckedChanged += (_, _) =>
+        {
+            Store(configuration.Value with { CloseToTray = background.IsChecked == true }, "Background preference updated.");
+            SyncBackground();
+        };
+        destination.SelectionChanged += (_, _) =>
+        {
+            Store(configuration.Value with { MinimizeToTaskbar = destination.SelectedIndex == 1 }, "Background preference updated.");
+            UpdateBackgroundInfo();
+        };
+        var backup = BackupPanel(() =>
+        {
+            theme.SelectedItem = configuration.Value.Theme;
+            start.SelectedItem = configuration.Value.StartPage;
+            background.IsChecked = configuration.Value.CloseToTray;
+            SyncBackground();
+            preferencesStatus.Text = "";
+        });
+        var startup = ActionButton("Startup & offline");
+        startup.Click += (_, _) => ShowStartupOptions(startup);
+        appSettings.Children.Add(startup);
+        var notificationOptions = ActionButton("Notifications & refresh");
+        notificationOptions.Click += (_, _) => navigate(Section.Notifications);
+        var transferOptions = ActionButton("Download settings");
+        transferOptions.Click += (_, _) => navigate(Section.Downloads);
+        preferencesStatus.Text = configuration.Warning ?? "";
+        preferencesStatus.TextWrapping = TextWrapping.Wrap;
+        var forget = ActionButton("Forget token");
+        forget.Click += async (_, _) =>
+        {
+            if (downloads.Jobs.Count > 0)
+            {
+                preferencesStatus.Text = "Finish or cancel downloads before disconnecting.";
+                return;
+            }
+            IsEnabled = false;
+            if (await ForgetToken())
+            {
+                if (!lifetime.IsCancellationRequested) Quit();
+            }
+            else
+            {
+                preferencesStatus.Text = "Could not remove the token. Unlock your credential store and try again.";
+                IsEnabled = true;
+            }
+        };
+        permissionsCard.IsVisible = api is ExpoClient;
+        DrawPermissions();
+        var connection = Stack(false, 12, Label("Expo connection", 18, Ink, true),
+            credentialInfo, Tip("Forget token removes the credential and offline catalog, then closes QuantumOps. Local history and favorites stay on this device."),
+            forget, preferencesStatus);
+        var left = new StackPanel { Spacing = 14, Children =
+            { Box(appSettings, "White", new(20), 12), DefaultProjectPanel(), BackgroundPanel(background, destination),
+                Box(backup, "White", new(20), 12),
+                Box(connection, "White", new(20), 12),
+                Box(Stack(false, 12, Label("More settings", 16, Ink, true),
+                    Stack(true, 10, notificationOptions, transferOptions)), "White", new(20), 12) } };
+        var run = ActionButton("Run diagnostics", primary: true);
+        var copy = ActionButton("Copy report");
+        run.Click += async (_, _) =>
+        {
+            run.IsEnabled = false;
+            diagnosticsStatus.Text = "Checking Expo access and build list…";
+            try
+            {
+                var scope = path;
+                var before = access;
+                var result = await api.Check(lifetime.Token);
+                if (scope != path || lifetime.IsCancellationRequested) return;
+                if (!busy && before == access && result.Access is { } verified && api is ExpoClient)
+                {
+                    if (verified.Blocked)
+                    {
+                        offline = true;
+                        ApplyAccess(verified);
+                        UpdateConnection();
+                        UpdateSidebarStatus();
+                        Render(true);
+                        if (current == Section.Dashboard) DrawDashboard();
+                    }
+                    else if (offline)
+                    {
+                        await Load(false);
+                        if (scope != path) return;
+                    }
+                    else if (access.Account != verified.Account)
+                        ApplyAccess(verified);
+                }
+                check = result;
+                UpdateDiagnostics();
+                diagnosticsStatus.Text = check.Result;
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+            finally { run.IsEnabled = true; }
+        };
+        copy.Click += async (_, _) =>
+        {
+            try
+            {
+                UpdateDiagnostics();
+                if (Clipboard == null) throw new InvalidOperationException();
+                await Clipboard.SetTextAsync(Report(includePermissions: true));
+                diagnosticsStatus.Text = "Report copied.";
+            }
+            catch { diagnosticsStatus.Text = "Cannot access clipboard."; }
+        };
+        var right = Box(Stack(false, 14, Label("Diagnostics", 19, Ink, true),
+            Tip("Check the active connection and copy a support report. Addresses, paths and project data are excluded."),
+            Stack(true, 10, run, copy), diagnosticsStatus, diagnostics), "White", new(20), 12);
+        right.VerticalAlignment = VerticalAlignment.Top;
+        var shortcuts = Box(Stack(false, 10, Label("Keyboard shortcuts", 17, Ink, true),
+            Tip($"{ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
+            Tip($"{ModKey}+F   Find builds     ·     {ModKey}+R or F5   Refresh"),
+            Tip($"{ModKey}+D   Downloads     ·     {ModKey}+,   Settings"),
+            Tip($"{ModKey}+1–5   Dashboard, Builds, Downloads, Notifications, Settings"),
+            Tip($"{ModKey}+6   Analytics     ·     {ModKey}+7   Costs"),
+            Tip($"{ModKey}+8   Favorites     ·     {ModKey}+9   About     ·     Esc   Close")), "White", new(20), 12);
+        panel.Children.Add(new ScrollViewer { Content = LineUp("1.1*,*", left,
+            new StackPanel { Spacing = 14, Children = { permissionsCard, right, shortcuts } }) });
+        return panel;
+    }
+
+    Control SetupAbout(Action back)
+    {
+        var settings = ActionButton("Back to settings");
+        settings.Click += (_, _) => back();
+        var heading = LineUp("*,Auto", Label("About", 29, Ink, true), settings);
+        var mark = Glyph(LogoPath, "#68DFCE", 52);
+        var identity = Box(Stack(true, 22, mark, Stack(false, 6, Label("QuantumOps", 27, "White", true),
+            Label($"Version {AppPreferences.Version}   ·   Expo build explorer", 15, "#CBD9EF"))),
+            Palette.Header, new(30), 14);
+        Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
+            new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
+        var history = Stack(false, 16, Label("What’s new in 3.3", 19, Ink, true),
+            Note("Your Expo projects", "Discover projects when you connect. Open Settings to choose a default project or resume the last one you used. Download names now use the project slug."),
+            Label("Release history", 18, Ink, true),
+            Note("3.2.0  ·  Tray and background activity", "Choose what happens on close, check the tray registration and open Windows taskbar settings. QuantumOps restores its tray icon after an Explorer restart."),
+            Note("3.1.0  ·  Permission-aware navigation", "Settings shows your token’s effective Expo role and access for this project. Unavailable pages are disabled. Refresh to check again after a permission change."),
+            Note("3.0.0  ·  Application management", "Check for updates here. Use Settings to back up preferences, restore them on another device or copy a diagnostic report with recent activity."),
+            Note("2.11.0  ·  Navigation", $"Explore the sidebar and Favorites page. Press {ModKey}+K to search for a page or action."),
+            Note("2.10.0  ·  Costs", "Track build spend, credits and monthly budgets."),
+            Note("2.9.0  ·  Analytics", "Compare build outcomes, failures and duration."),
+            Note("2.8.0  ·  Projects", "Switch Expo projects with separate favorites, filters and activity."),
+            Note("2.7.0  ·  Productivity", "Save filters, browse offline and get expiration warnings. Launch at login and use tray shortcuts."),
+            Note("2.6.0  ·  Build tools", "Compare builds, filter installable files, open Expo and customize alerts. Reopen the running app from the tray."),
+            Note("2.5.0  ·  Direct connection", "Connect to Expo and remember a token in the system credential store."),
+            Note("2.4.0  ·  Personalization", "Use dark mode, settings, diagnostics and desktop installers."),
+            Note("2.3.0  ·  Dashboard", "See current builds, receive notifications and refresh automatically."),
+            Note("2.2.0  ·  Downloads", "Manage transfers, review history and check file integrity."),
+            Note("2.1.0  ·  Build details", "Scan QR codes, filter environments and mark favorites."),
+            Note("2.0.0  ·  Expo builds", "Browse builds, copy links and download archives."));
+        var features = Box(history, "White", new(24), 12);
+        var system = Box(Stack(false, 18, UpdatePanel(), Label("Application", 19, Ink, true),
+            Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
+            Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
+            Note("Components", "Avalonia UI   ·   QRCoder   ·   .NET")), "White", new(24), 12);
+        features.VerticalAlignment = system.VerticalAlignment = VerticalAlignment.Top;
+        return new ScrollViewer { Content = new StackPanel { Spacing = 20, Margin = new(30, 20),
+            Children = { heading, identity, LineUp("*,*", features, system) } } };
+    }
+}

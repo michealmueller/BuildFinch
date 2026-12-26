@@ -1,0 +1,27 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="QuantumOps" Manufacturer="QuantumOps" Version="$(var.Version)"
+           UpgradeCode="54E54DFB-69A8-44BB-9D3F-E00FA44B831C" Scope="perMachine">
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of QuantumOps is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="QuantumOps.ico" SourceFile="desktop\QuantumOps.ico" />
+    <Property Id="ARPPRODUCTICON" Value="QuantumOps.ico" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="QuantumOps" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Main" Title="QuantumOps" Level="1">
+      <ComponentGroupRef Id="PublishedFiles" />
+    </Feature>
+    <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
+      <Component Id="Application" Guid="492CB21C-B537-4144-BB41-7877D4AB0FA2">
+        <File Id="QuantumOpsExe" KeyPath="yes" Source="$(var.Publish)\QuantumOps.exe">
+          <Shortcut Id="LaunchApp" Directory="ProgramMenuFolder" Name="QuantumOps"
+                    Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="QuantumOps.ico" />
+        </File>
+      </Component>
+      <Files Include="$(var.Publish)\**">
+        <Exclude Files="$(var.Publish)\QuantumOps.exe" />
+      </Files>
+    </ComponentGroup>
+  </Package>
+</Wix>
