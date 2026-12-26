@@ -69,13 +69,13 @@ static class ServiceProbe
     }
 }
 
-// All state changes run on the window dispatcher. Each check owns its original service record.
+// All state changes run on the window dispatcher. The URL stays stable across renames.
 sealed class ServiceMonitor
 {
     readonly LocalFile<MonitorOptions> file;
     readonly Func<Uri, CancellationToken, Task<ServiceReading>> probe;
     readonly CancellationToken stop;
-    readonly Dictionary<MonitoredService, CancellationTokenSource> pending = new(ReferenceEqualityComparer.Instance);
+    readonly Dictionary<string, CancellationTokenSource> pending = new(StringComparer.Ordinal);
     readonly SemaphoreSlim slots = new(4);
     public MonitorOptions Options { get; private set; } = new([]);
     public string? Warning => file.Warning;
@@ -109,10 +109,26 @@ sealed class ServiceMonitor
         Save(Options with { Minutes = minutes, Alerts = alerts });
     }
 
+    static string? NameError(string name) => name.Length is 0 or > 48 || name.Any(char.IsControl)
+        ? "Enter a service name up to 48 characters." : null;
+
+    // A check or edit may have replaced the row since the caller captured it.
+    MonitoredService? Current(string url) => Options.Services.FirstOrDefault(s => s.Url == url);
+
+    public string? Rename(MonitoredService service, string name)
+    {
+        name = name.Trim();
+        if (NameError(name) is { } error) return error;
+        if (Current(service.Url) is not { } current)
+            return "This service is no longer monitored.";
+        if (current.Name != name) Replace(current, current with { Name = name });
+        return null;
+    }
+
     public string? Add(string name, string url)
     {
         name = name.Trim();
-        if (name.Length is 0 or > 48 || name.Any(char.IsControl)) return "Enter a service name up to 48 characters.";
+        if (NameError(name) is { } error) return error;
         if (ServiceProbe.Endpoint(url.Trim()) is not { } uri)
             return "Use an HTTP or HTTPS URL without credentials, query parameters or a fragment.";
         if (Options.Services.Length >= 32) return "You can monitor up to 32 services.";
@@ -125,10 +141,9 @@ sealed class ServiceMonitor
 
     public void Change(MonitoredService service, bool remove)
     {
-        // A result may have arrived between rendering this row and clicking its action.
-        if (Options.Services.FirstOrDefault(s => s.Url == service.Url) is not { } current) return;
+        if (Current(service.Url) is not { } current) return;
         service = current;
-        if (pending.Remove(service, out var cancel)) cancel.Cancel();
+        if (pending.Remove(service.Url, out var cancel)) cancel.Cancel();
         if (remove) Save(Options with { Services = Options.Services.Where(s => s != service).ToArray() });
         else
         {
@@ -145,21 +160,31 @@ sealed class ServiceMonitor
 
     async Task Check(MonitoredService service)
     {
-        if (stop.IsCancellationRequested || service.Paused || pending.ContainsKey(service)) return;
+        if (stop.IsCancellationRequested || service.Paused || pending.ContainsKey(service.Url)) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        pending.Add(service, cancel);
+        pending.Add(service.Url, cancel);
         if (pending.Count == 1) Changed?.Invoke();
         ServiceReading result;
         try
         {
             await slots.WaitAsync(cancel.Token);
-            try { result = await probe(new Uri(service.Url), cancel.Token); }
+            try
+            {
+                // A slot can be granted just before a queued service is paused or removed.
+                cancel.Token.ThrowIfCancellationRequested();
+                result = await probe(new Uri(service.Url), cancel.Token);
+            }
             finally { slots.Release(); }
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { return; }
         catch (Exception) { result = new(DateTimeOffset.UtcNow, "Check failed", null, 0, null); }
-        finally { pending.Remove(service); }
-        if (cancel.IsCancellationRequested || !Options.Services.Contains(service)) return;
+        finally
+        {
+            // A resumed or re-added endpoint may already own a new check.
+            if (pending.GetValueOrDefault(service.Url) == cancel) pending.Remove(service.Url);
+        }
+        if (cancel.IsCancellationRequested || Current(service.Url) is not { } current) return;
+        service = current;
         Replace(service, service with { History = [.. service.History.TakeLast(59), result] });
         if (!Options.Alerts) return;
         var previous = service.Latest;

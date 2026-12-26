@@ -38,6 +38,38 @@ partial class MainWindow
         return bars;
     }
 
+    void ShowServiceRename(MonitoredService service, Button from)
+    {
+        var input = new TextBox { Text = service.Name, MaxLength = 48 };
+        AutomationProperties.SetName(input, "New service name");
+        var warning = Description("");
+        warning.Foreground = Color("#AC3041");
+        warning.IsVisible = false;
+        var cancel = ActionButton("Cancel");
+        var save = ActionButton("Save name", primary: true);
+        save.IsDefault = true;
+        cancel.Click += (_, _) => HideDetails();
+        save.Click += (_, _) =>
+        {
+            if (monitor.Rename(service, input.Text ?? "") is { } error)
+            {
+                warning.Text = error;
+                warning.IsVisible = true;
+                input.Focus();
+                return;
+            }
+            HideDetails();
+        };
+        var endpoint = Label(service.Url, 13, Muted);
+        ToolTip.SetTip(endpoint, service.Url);
+        var actions = Stack(true, 10, cancel, save);
+        actions.HorizontalAlignment = HorizontalAlignment.Right;
+        ShowOverlay(Stack(false, 12, Label("Rename service", 22, Ink, true), endpoint,
+            Label("Service name", 14, Ink, true), input, warning, actions), cancel, from, 480);
+        input.Focus();
+        input.SelectAll();
+    }
+
     Control ServiceMonitorView(Action home)
     {
         var back = ActionButton("Back to Home");
@@ -90,6 +122,8 @@ partial class MainWindow
                 badge.VerticalAlignment = VerticalAlignment.Center;
                 var identity = Stack(false, 4, Label(service.Name, 16, Ink, true), Label(service.Url, 13, Muted));
                 ToolTip.SetTip(identity, service.Url);
+                var rename = ActionButton("Rename");
+                rename.Click += (_, _) => ShowServiceRename(service, rename);
                 var pause = ActionButton(service.Paused ? "Resume" : "Pause");
                 pause.Click += (_, _) => { removing = null; monitor.Change(service, remove: false); };
                 var remove = ActionButton("Remove");
@@ -97,7 +131,7 @@ partial class MainWindow
                 var history = ActionButton(expanded == service.Url ? "Hide history" : "History");
                 history.IsEnabled = last != null;
                 history.Click += (_, _) => { expanded = expanded == service.Url ? null : service.Url; Draw(); };
-                var body = Stack(false, 13, LineUp("Auto,*,Auto,Auto,Auto", badge, identity, history, pause, remove));
+                var body = Stack(false, 13, LineUp("Auto,*,Auto,Auto,Auto,Auto", badge, identity, history, rename, pause, remove));
                 if (last != null)
                 {
                     var cert = last.Expires is { } end ? $"TLS expires {end:yyyy-MM-dd}" :

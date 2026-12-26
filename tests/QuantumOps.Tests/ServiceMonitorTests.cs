@@ -7,6 +7,7 @@ using System.Text;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 
 namespace QuantumOps.Tests;
 
@@ -100,21 +101,37 @@ public sealed class ServiceMonitorTests : IDisposable
     public async Task QueuedChecksRespectConcurrencyPauseAndShutdown()
     {
         using var stop = new CancellationTokenSource();
+        var services = Enumerable.Range(0, 6).Select(i =>
+            new MonitoredService($"Demo {i}", $"https://demo{i}.test/", false, [])).ToArray();
+        Assert.True(new LocalFile<MonitorOptions>(folder.FullName, "service-monitor.json").Save(new(services)));
+        var first = new TaskCompletionSource<ServiceReading>();
+        var queuedStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var gate = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = new List<string>();
         var session = new ServiceMonitor(folder.FullName, stop.Token, (url, ct) =>
         {
             calls.Add(url.Host);
+            if (url.Host == "demo0.test") return first.Task;
+            if (url.Host == "demo5.test") queuedStarted.TrySetResult();
             return gate.Task.WaitAsync(ct);
         });
-        for (var i = 0; i < 6; i++) Assert.Null(session.Add($"Demo {i}", $"https://demo{i}.test"));
-        Assert.Equal(4, calls.Count);
-        session.Change(session.Options.Services[4], remove: false);
-        session.Change(session.Options.Services[0], remove: true);
-        await WindowTests.Until(() => calls.Count == 5);
-        Assert.DoesNotContain("demo4.test", calls);
-        stop.Cancel();
-        await WindowTests.Until(() => !session.Checking);
+        var batch = session.CheckAll();
+        try
+        {
+            Assert.Equal(4, calls.Count);
+            // Release a slot, then pause its next waiter before yielding the dispatcher.
+            session.Change(services[0], remove: true);
+            first.SetResult(new(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, null));
+            session.Change(services[4], remove: false);
+            await queuedStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            stop.Cancel();
+            await batch.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        Assert.Equal(["demo0.test", "demo1.test", "demo2.test", "demo3.test", "demo5.test"], calls);
+        Assert.False(session.Checking);
         Assert.All(session.Options.Services, s => Assert.Empty(s.History));
     }
 
@@ -204,6 +221,70 @@ public sealed class ServiceMonitorTests : IDisposable
         Assert.Equal(1, restored.Options.Minutes);
         restored.Change(saved, remove: true);
         Assert.Empty(new ServiceMonitor(folder.FullName, default).Options.Services);
+    }
+
+    [Fact]
+    public async Task RenameKeepsAnActiveCheckAndUsesTheNewNameForAlerts()
+    {
+        var original = new MonitoredService("Demo", "https://demo.test/", false, []);
+        Assert.True(new LocalFile<MonitorOptions>(folder.FullName, "service-monitor.json").Save(new([original], Alerts: true)));
+        var response = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) => { calls++; return response.Task; });
+        var alerts = new List<ActivityItem>();
+        session.Alert += alerts.Add;
+        var batch = session.CheckAll();
+        Assert.Null(session.Rename(original, "  Checkout  "));
+        var duplicate = session.CheckAll();
+        Assert.Equal(1, calls);
+        response.SetResult(new(DateTimeOffset.UtcNow, "HTTP 503", 503, 7, null));
+        await Task.WhenAll(batch, duplicate);
+        Assert.StartsWith("Checkout · ", Assert.Single(alerts).Description);
+        Assert.False(session.Checking);
+
+        // The edit dialog may still hold a row from before the result arrived.
+        Assert.Null(session.Rename(original, "Store"));
+        var saved = Assert.Single(new ServiceMonitor(folder.FullName, default).Options.Services);
+        Assert.Equal("Store", saved.Name);
+        Assert.Equal(original.Url, saved.Url);
+        Assert.Equal(503, Assert.Single(saved.History).Status);
+    }
+
+    [Fact]
+    public void InvalidRenameLeavesTheExistingServiceUnchanged()
+    {
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) =>
+            Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, null)));
+        Assert.Null(session.Add("Demo", "https://example.test"));
+        var original = Assert.Single(session.Options.Services);
+        foreach (var invalid in new[] { "   ", "Invalid\nname", new string('x', 49) })
+            Assert.NotNull(session.Rename(original, invalid));
+        Assert.Same(original, Assert.Single(session.Options.Services));
+        session.Change(original, remove: true);
+        Assert.NotNull(session.Rename(original, "Gone"));
+        Assert.Empty(session.Options.Services);
+    }
+
+    [Fact]
+    public async Task CanceledCheckCannotClearOrOverwriteAReplacementAtTheSameUrl()
+    {
+        var original = new MonitoredService("Demo", "https://demo.test/", false, []);
+        Assert.True(new LocalFile<MonitorOptions>(folder.FullName, "service-monitor.json").Save(new([original])));
+        using var stop = new CancellationTokenSource();
+        var old = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var next = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        var session = new ServiceMonitor(folder.FullName, stop.Token, (_, ct) =>
+            ++calls == 1 ? old.Task : next.Task.WaitAsync(ct));
+        var batch = session.CheckAll();
+        session.Change(original, remove: true);
+        Assert.Null(session.Add("Replacement", original.Url));
+        old.SetResult(new(DateTimeOffset.UtcNow, "HTTP 503", 503, 10, null));
+        await batch;
+        Assert.True(session.Checking);
+        Assert.Empty(Assert.Single(session.Options.Services).History);
+        Assert.Equal(2, calls);
+        stop.Cancel();
     }
 
     [Fact]
@@ -309,6 +390,22 @@ public partial class WindowTests
             Assert.True(Has(w, "Hide history"));
             Press(w, "Pause");
             await Until(() => !Buttons(w, "Check now").Single().IsEnabled);
+            Press(w, "Rename");
+            Assert.Equal("Demo", Field("New service name").Text);
+            Field("New service name").Text = "Discard this";
+            Press(w, "Cancel");
+            Press(w, "Rename");
+            Assert.Equal("Demo", Field("New service name").Text);
+            Field("New service name").Text = "   ";
+            Press(w, "Save name");
+            Assert.True(Has(w, "Enter a service name"));
+            Field("New service name").Text = "Checkout API";
+            NavKey(w, Key.Enter, false);
+            await Until(() => Has(w, "Checkout API"));
+            Assert.True(Has(w, "Hide history"));
+            Assert.True(Has(w, "2 checks"));
+            Assert.False(w.ServiceTimer.IsEnabled);
+            Assert.Equal(2, calls);
             Press(w, "Resume");
             Assert.Equal(3, calls);
             Check(w, "Keep running on close").IsChecked = true;
@@ -319,6 +416,7 @@ public partial class WindowTests
             await Until(() => calls == 4);
             Assert.False(w.RefreshTimer.IsEnabled);
             Press(w, "Open Service Monitor");
+            Assert.True(Has(w, "Checkout API"));
             Assert.True(Has(w, "4 checks"));
             Press(w, "Remove");
             Press(w, "Confirm removal");

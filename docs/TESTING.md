@@ -43,6 +43,8 @@ NavigationTests checks that System stays docked across Home, local tools and Exp
 
 Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
 
+The queue test pauses a waiting service as a check slot opens and verifies that only the next active service starts. Rename tests cover validation, cancellation, persistence, paused services and checks that finish during an edit.
+
 ## 3.5.1 pipeline
 
 Run `./packaging/test-artifact.ps1` for the version, transition, signing and draft tests. These use an ephemeral key, sample packages and a simulated GitHub API. Check that changing the manifest, replacing a package, failing the secret scan or selecting the wrong key stops release preparation. The .NET suite checks both embedded keys across the transition boundary. See the [release procedure](../packaging/README.md#signed-github-updates) before testing a real artifact.
