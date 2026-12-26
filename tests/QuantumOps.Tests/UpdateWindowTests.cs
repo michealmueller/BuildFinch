@@ -14,6 +14,33 @@ public partial class WindowTests
 {
     static bool Verified(Window w) => Find<TextBlock>(w).Single(t => t.Text == "Verified download").IsEffectivelyVisible;
 
+    [AvaloniaFact]
+    public async Task StoreInstallUsesOnlyStoreUpdates()
+    {
+        using var f = new UpdateFixture();
+        var original = AppPreferences.StoreBuild;
+        AppContext.SetSwitch("QuantumOps.Store", true);
+        MainWindow? w = null;
+        try
+        {
+            w = OpenUpdates(f);
+            await Until(() => Has(w, "Microsoft Store manages this installation"));
+            Assert.Empty(Buttons(w, "Check for updates"));
+            Assert.Empty(Buttons(w, "Update & Restart"));
+            Assert.Empty(Buttons(w, $"Roll back to {UpdateClient.PreviousRelease}"));
+            Press(w, "Settings");
+            await Until(() => Has(w, "Software updates   Microsoft Store"));
+            Assert.False(Has(w, "Recovery target"));
+            Assert.Equal(0, f.Checks);
+            Assert.Equal(0, f.Downloads);
+        }
+        finally
+        {
+            AppContext.SetSwitch("QuantumOps.Store", original);
+            w?.Quit();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData("Light", 1040)]
     [InlineData("Dark", 1280)]

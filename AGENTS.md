@@ -49,6 +49,7 @@ dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 ./packaging/test-signing.ps1
 ./packaging/test-security.ps1
 ./packaging/test-artifact.ps1
+./packaging/test-msix.ps1
 sh packaging/test-postinstall.sh  # Git for Windows provides sh
 ```
 
@@ -93,6 +94,12 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
 
 - Ordinary merges produce a seven-day Actions artifact with four packages,
   checksums and an unsigned manifest. Do not publish this artifact as an update.
+- The Store job builds and validates a separate x64 MSIX from the same commit.
+  Keep the three public Store identity values in repository variables. Version
+  bumps require the Store job before drafting. Download the MSIX from the run
+  summary within 30 days for manual Partner Center upload. Keep the MSIX out
+  of the standalone update feed and the seven GitHub release assets. Never
+  resubmit an unchanged version from an ordinary validation build.
 - For 3.5.1 only, confirm the hosted key check passed, download the exact
   main artifact, then follow the [transition procedure](packaging/README.md#signed-github-updates).
   The existing Windows profile signs this release once. Do not replace its key.

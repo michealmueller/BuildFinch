@@ -17,6 +17,9 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 
 ## 3.5.2 automated release signing
 
+Microsoft Store installations receive updates through the Store. The GitHub
+update and rollback instructions below apply to standalone installations.
+
 3.5.2 is the first release with an update manifest signed by GitHub Actions. If you have 3.5.1, use **About → Check for updates**. If you missed 3.5.1, install the latest version manually from [GitHub Releases](https://github.com/michealmueller/qops/releases) once to resume automatic updates.
 
 Maintainers can review the [installer pipeline and draft process](packaging/README.md#signed-github-updates).

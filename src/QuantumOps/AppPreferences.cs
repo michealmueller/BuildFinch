@@ -42,6 +42,7 @@ record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool 
 
 sealed class AppPreferences
 {
+    internal static bool StoreBuild => AppContext.TryGetSwitch("QuantumOps.Store", out var store) && store;
     public static readonly string Version = typeof(AppPreferences).Assembly.GetName().Version!.ToString(3);
     public static readonly string[] Themes = ["System", "Light", "Dark"];
     public static readonly string[] Pages = ["Builds", "Dashboard", "Downloads", "Notifications", "Settings", "Analytics", "Costs", "Favorites", "About"];

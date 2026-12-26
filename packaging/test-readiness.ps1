@@ -9,11 +9,11 @@ try {
         Write-Output "Passed $Description"
     }
     function Test-PrivatePath([string]$Name) {
-        return $Name -match '(^|/)(private|internal|secrets|dist|bin|obj|TestResults)/|(^|/)(\.env(?!\.example$)(\.|$)|upgrade-profile\.json$|legacy-project\.json$)|\.(key|pem|p12|pfx|bundle|msi|pkg|tar\.gz)$'
+        return $Name -match '(^|/)(private|internal|secrets|dist|bin|obj|TestResults)/|(^|/)(\.env(?!\.example$)(\.|$)|upgrade-profile\.json$|legacy-project\.json$)|\.(key|pem|p12|pfx|bundle|msi|msix|pkg|tar\.gz)$'
     }
     $tracked = @(git ls-files)
     Confirm-ReleaseCheck ($tracked.Count -gt 0 -and !($tracked | Where-Object {Test-PrivatePath $_})) 'exclude private files and historical packages'
-    foreach ($sample in '.env','.env.local','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi') {
+    foreach ($sample in '.env','.env.local','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi','QuantumOps.msix') {
         if (!(Test-PrivatePath $sample)) { throw 'Sensitive path rule regression' }
         git check-ignore --no-index --quiet -- $sample
     }
