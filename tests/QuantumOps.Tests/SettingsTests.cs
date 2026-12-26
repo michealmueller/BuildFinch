@@ -128,6 +128,6 @@ public partial class WindowTests
             "denied" => throw new UnauthorizedAccessException(),
             _ => new Page(mode, "test", [])
         });
-        Assert.Equal(expected, (await api.Check(default)).Result);
+        Assert.Equal(expected, (await api.Check(TestContext.Current.CancellationToken)).Result);
     }
 }

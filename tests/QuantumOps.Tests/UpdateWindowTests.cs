@@ -414,7 +414,7 @@ public class AutomaticUpdateReleaseTests
         foreach (var asset in files)
         {
             using var stream = File.OpenRead(Path.Combine(dir, asset.Name));
-            Assert.True(await UpdateClient.Matches(stream, asset, default));
+            Assert.True(await UpdateClient.Matches(stream, asset, TestContext.Current.CancellationToken));
         }
         signature[0] ^= 1;
         Assert.Throws<CryptographicException>(() => client.Authenticate(manifest, signature, AppPreferences.Version));
@@ -425,9 +425,9 @@ public class AutomaticUpdateReleaseTests
     {
         if (Environment.GetEnvironmentVariable("QUANTUMOPS_TEST_PUBLIC_UPDATES") != "1") return;
         using var client = new UpdateClient();
-        var latest = await client.Check(UpdateClient.GitHub, UpdateClient.Platform, default);
+        var latest = await client.Check(UpdateClient.GitHub, UpdateClient.Platform, TestContext.Current.CancellationToken);
         Assert.True(latest.State is UpdateState.Available or UpdateState.Current, latest.Message);
-        var previous = await client.RecoveryPackage(false, default);
+        var previous = await client.RecoveryPackage(false, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateClient.PreviousRelease, previous.Version);
         Assert.Equal(UpdateClient.Platform, previous.Asset!.Platform);
     }

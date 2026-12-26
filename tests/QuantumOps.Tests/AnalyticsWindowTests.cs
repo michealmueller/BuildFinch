@@ -75,7 +75,7 @@ public partial class WindowTests
                 } }
             } } } });
         });
-        var row = Assert.Single((await client.Connect(Secret, default, TestProject.Id)).Builds);
+        var row = Assert.Single((await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id)).Builds);
         Assert.Equal("BUILD_ERROR", row.ErrorCode);
         Assert.Equal(90000, row.BuildDurationMs);
         Assert.Equal(2000, row.QueueDurationMs);

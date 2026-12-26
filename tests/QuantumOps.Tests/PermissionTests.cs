@@ -58,7 +58,7 @@ public partial class WindowTests
             Assert.DoesNotContain("usageMetrics", query);
             return GrantPage("VIEW", "PUBLISH");
         });
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         Assert.Equal(1, calls);
         Assert.Equal("Developer", page.Access!.Role);
         Assert.False(page.Access.CanReadPayments);
@@ -77,7 +77,7 @@ public partial class WindowTests
                     path = new[] { "app", "byId", "ownerAccount", "viewerUserPermission2" } } } });
             return ExpoPage();
         });
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         Assert.Single(page.Builds);
         Assert.Null(page.Access);
         Assert.Equal(2, calls);
@@ -91,7 +91,8 @@ public partial class WindowTests
     public async Task GraphAccessFailuresAreClassifiedWithoutEchoingPrivateMessages(string code)
     {
         using var client = Direct(_ => GraphDenied(code));
-        var failure = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.Connect(Secret, default, TestProject.Id));
+        var failure = await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id));
         Assert.DoesNotContain(Secret, failure.Message);
         Assert.False(ExpoFailure.Network(failure));
     }
@@ -371,9 +372,9 @@ public partial class WindowTests
     {
         var server = new CostServer();
         using var client = Direct(server.Respond);
-        await client.Connect(Secret, default, TestProject.Id);
+        await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            client.ReadCosts(TestProject.Key, server.Now, default, "another-account"));
+            client.ReadCosts(TestProject.Key, server.Now, TestContext.Current.CancellationToken, "another-account"));
         Assert.Equal(0, server.HistoryCalls);
         Assert.Equal(0, server.PaymentCalls);
     }

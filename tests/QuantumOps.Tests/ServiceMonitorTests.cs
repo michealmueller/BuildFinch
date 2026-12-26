@@ -44,7 +44,7 @@ public sealed class ServiceMonitorTests : IDisposable
             if (error == null) throw new TaskCanceledException("sensitive timeout details");
             throw new HttpRequestException(error.Value, "sensitive network details");
         }));
-        var result = await ServiceProbe.Request(client, new Uri("https://example.test"), default);
+        var result = await ServiceProbe.Request(client, new Uri("https://example.test"), TestContext.Current.CancellationToken);
         Assert.Null(result.Status);
         Assert.Equal(expected, result.Result);
     }

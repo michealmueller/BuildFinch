@@ -67,7 +67,8 @@ public class AutomaticUpdateSecurityTests
     {
         using var f = new UpdateFixture { Platform = platform, BeforeSigning = a => a with { Publisher = "invalid" } };
         using var client = f.Client();
-        Assert.Equal(UpdateState.Untrusted, (await client.Check("GitHub", platform, default)).State);
+        Assert.Equal(UpdateState.Untrusted,
+            (await client.Check("GitHub", platform, TestContext.Current.CancellationToken)).State);
         Assert.Equal(0, f.Downloads);
     }
 
@@ -108,10 +109,12 @@ public class AutomaticUpdateSecurityTests
     {
         using var f = new UpdateFixture { RecoveryRequests = true, ChangeSignature = _ => new byte[64] };
         using var client = f.Client();
-        await Assert.ThrowsAsync<CryptographicException>(() => client.RecoveryPackage(false, default));
+        await Assert.ThrowsAsync<CryptographicException>(() =>
+            client.RecoveryPackage(false, TestContext.Current.CancellationToken));
         f.ChangeSignature = null;
         f.BeforeSigning = a => a with { Name = f.FileName };
-        await Assert.ThrowsAsync<CryptographicException>(() => client.RecoveryPackage(true, default));
+        await Assert.ThrowsAsync<CryptographicException>(() =>
+            client.RecoveryPackage(true, TestContext.Current.CancellationToken));
         Assert.Equal(0, f.Downloads);
     }
 
@@ -124,7 +127,7 @@ public class AutomaticUpdateSecurityTests
             File.ReadAllBytes(Path.Combine(dir, "updates.json.sig")), AppPreferences.Version);
         var file = signed.Files.Single(f => f.Platform == UpdateClient.Platform);
         using var locked = File.OpenRead(Path.Combine(dir, file.Name));
-        var status = await PublisherCheck.Inspect(file, locked.Name, default);
+        var status = await PublisherCheck.Inspect(file, locked.Name, TestContext.Current.CancellationToken);
         Assert.Equal(file.Platform == "linux-x64" ? PublisherStatus.NotApplicable :
             file.Publisher == null ? PublisherStatus.Unsigned : PublisherStatus.Verified, status);
     }

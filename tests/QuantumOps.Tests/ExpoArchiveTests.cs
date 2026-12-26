@@ -27,8 +27,8 @@ public partial class WindowTests
     {
         using var client = Direct(req => Variables(req).TryGetProperty("appId", out _) ? ExpoPage() :
             ArchiveLookup(ArchiveRow($"https://expo.dev/file.{extension}?signature=private")));
-        await client.Connect(Secret, default, TestProject.Id);
-        var row = await client.Favorite(TestProject.Key, BuildId, default);
+        await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
+        var row = await client.Favorite(TestProject.Key, BuildId, TestContext.Current.CancellationToken);
         Assert.NotNull(row);
         Assert.Equal(extension, row.FileType);
         Assert.EndsWith("." + extension, row.FileName);
@@ -54,8 +54,8 @@ public partial class WindowTests
             "wrong build" => ArchiveLookup(ArchiveRow(id: OtherBuild)),
             _ => new(HttpStatusCode.Forbidden)
         });
-        await client.Connect(Secret, default, TestProject.Id);
-        Assert.Null(await client.Favorite(TestProject.Key, BuildId, default));
+        await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
+        Assert.Null(await client.Favorite(TestProject.Key, BuildId, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -75,9 +75,10 @@ public partial class WindowTests
             _ => ArchiveRow(mode)
         };
         using var client = Direct(req => Variables(req).TryGetProperty("appId", out _) ? ExpoPage() : ArchiveLookup(row));
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         var failure = await Assert.ThrowsAsync<HttpRequestException>(() =>
-            client.Download(TestProject.Key, page.Builds.Single(), "unused.apk", new Progress<TransferProgress>(), default));
+            client.Download(TestProject.Key, page.Builds.Single(), "unused.apk",
+                new Progress<TransferProgress>(), TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.Gone, failure.StatusCode);
     }
 
@@ -95,14 +96,15 @@ public partial class WindowTests
                 Assert.Null(req.Headers.Authorization);
                 return new((HttpStatusCode)code) { Content = new StringContent(body, System.Text.Encoding.UTF8, media) };
             });
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         var dir = Directory.CreateTempSubdirectory();
         var file = Path.Combine(dir.FullName, "existing.apk");
         try
         {
             File.WriteAllText(file, "original");
-            var error = await Record.ExceptionAsync(() => client.Download(TestProject.Key, page.Builds.Single(),
-                file, new Progress<TransferProgress>(), default));
+            var error = await Record.ExceptionAsync(() =>
+                client.Download(TestProject.Key, page.Builds.Single(), file,
+                    new Progress<TransferProgress>(), TestContext.Current.CancellationToken));
             if (code == 403) Assert.IsType<HttpRequestException>(error);
             else Assert.IsType<InvalidDataException>(error);
             Assert.Equal("original", File.ReadAllText(file));
@@ -120,7 +122,7 @@ public partial class WindowTests
             {
                 Content = new ByteArrayContent([(byte)Interlocked.Increment(ref number), 2, 3])
             });
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         var dir = Directory.CreateTempSubdirectory();
         try
         {
