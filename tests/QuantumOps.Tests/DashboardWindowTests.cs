@@ -50,7 +50,7 @@ public partial class WindowTests
             Assert.False(preview.ShowInTaskbar);
             Assert.True(Has(preview, "Test notification"));
         }
-        finally { w.Close(); dir.Delete(); }
+        finally { w.Close(); File.Delete(Path.Combine(dir.FullName, "update-journal.json")); dir.Delete(); }
         Assert.False(preview.IsVisible);
     }
 
@@ -270,6 +270,6 @@ public partial class WindowTests
             await Until(() => Has(w, "1 of 1 loaded"));
             Assert.Equal(1, started);
         }
-        finally { w.Close(); dir.Delete(); }
+        finally { w.Close(); File.Delete(Path.Combine(dir.FullName, "update-journal.json")); dir.Delete(); }
     }
 }

@@ -40,7 +40,15 @@ public partial class WindowTests
             Click(Assert.Single(Buttons(w, "Builds")));
             Assert.True(Has(w, "1 of 1 loaded"));
         }
-        finally { w.Close(); File.Delete(dest); File.Delete(log); File.Delete(Path.Combine(dir.FullName, "activity.json")); dir.Delete(); }
+        finally
+        {
+            w.Close();
+            File.Delete(dest);
+            File.Delete(log);
+            File.Delete(Path.Combine(dir.FullName, "activity.json"));
+            File.Delete(Path.Combine(dir.FullName, "update-journal.json"));
+            dir.Delete();
+        }
     }
 
     [AvaloniaFact]

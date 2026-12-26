@@ -108,6 +108,8 @@ partial class MainWindow : Window
         updateSource = sourceFile.Read() ?? (updateClient != null ? UpdateClient.GitHub : "");
         updateHistoryFile = new(configuration.Folder, "update-history.json");
         updateHistory = updateHistoryFile.Read() ?? new();
+        journal = new(configuration.Folder);
+        journal.Observe(AppPreferences.Version, updateHistory, configuration.Folder);
         RecoverUpdates();
         openBackup = backupPicker ?? SelectBackup;
         updateTimer.Tick += async (_, _) => await CheckUpdates();

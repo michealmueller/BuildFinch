@@ -23,7 +23,16 @@ Close QuantumOps before continuing. The app will reopen after installation.\par}
     [IO.File]::WriteAllText("$resources/Welcome.rtf",$welcome)
     $xml = [xml](Get-Content -LiteralPath $Distribution -Raw)
     $root = $xml.DocumentElement
-    if ($Architecture) { $root.options.SetAttribute('hostArchitectures',$Architecture) }
+    if ($Architecture) {
+        $options = $root.SelectSingleNode('options')
+        if (!$options) { $options = $root.PrependChild($xml.CreateElement('options')) }
+        $options.SetAttribute('hostArchitectures',$Architecture)
+        if (!$root.SelectSingleNode('volume-check')) {
+            $volume = $root.AppendChild($xml.CreateElement('volume-check'))
+            $allowed = $volume.AppendChild($xml.CreateElement('allowed-os-versions'))
+            $allowed.AppendChild($xml.CreateElement('os-version')).SetAttribute('min','15.0')
+        }
+    }
     $title = $root.SelectSingleNode('title')
     if (!$title) { $title = $root.PrependChild($xml.CreateElement('title')) }
     $title.InnerText = "QuantumOps $Version"

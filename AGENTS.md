@@ -47,6 +47,7 @@ dotnet test QuantumOps.slnx --no-build --collect:"XPlat Code Coverage"
 dotnet run --no-build --project tests/Transfer
 dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 ./packaging/test-signing.ps1
+./packaging/test-security.ps1
 sh packaging/test-postinstall.sh  # Git for Windows provides sh
 ```
 
@@ -69,7 +70,8 @@ the Windows release account.
    and `git ls-remote --heads --tags origin`. The public repository is
    `michealmueller/qops`. Use a new numeric `X.Y.Z` tag without a leading `v`.
    Do not move a published tag or overwrite earlier packages.
-2. Set `Version` in `src/QuantumOps/QuantumOps.csproj`. Update README filenames,
+2. Set `Version` and pin `PreviousRelease` to the previous signed stable release
+   in `src/QuantumOps/QuantumOps.csproj`. Update README filenames,
    the About notes in `SettingsView.cs`, update fixtures in `ManagementTests.cs`
    and any affected navigation tests. Check the previous version in the
    [packaging guide](packaging/README.md). Run the build and tests above.
@@ -85,14 +87,19 @@ the Windows release account.
 
 Run `./packaging/bootstrap.ps1` on a new Windows build host. For upgrades,
 place the previous release files in `dist/releases/<previous version>/` and verify their
-SHA-256 digests against GitHub. Use the public release files, since earlier test packages with the same version differ. The example uses the 3.4.0 to 3.4.1 upgrade.
-Change `$previous` for the next release. Use a fresh staging directory so that
+SHA-256 digests against GitHub. Use the public release files, since earlier test packages with the same version differ. The example uses the 3.4.1 to 3.5.0 upgrade.
+Change `$previous` for the next release. The example explicitly permits unsigned
+installers pending publisher certificates. For signed builds set `$policy = @{}`
+and follow the [publisher steps](packaging/README.md#signing-readiness-and-release-validation)
+before verification. Use a fresh staging directory so that
 only the seven new files reach the release folder.
 
 ```powershell
 $releaseSha = git rev-parse HEAD
 if (git status --porcelain) { throw "Use a clean checkout for release builds" }
-$previous = '3.4.0'
+$previous = '3.4.1'
+$policy = @{ AllowUnsignedInstallers = $true }
+./packaging/check-signing.ps1 @policy
 $prior = "dist/$previous"
 if (Test-Path "dist/releases/$previous") { $prior = "dist/releases/$previous" }
 $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
@@ -101,13 +108,13 @@ if (Test-Path -LiteralPath $out) { throw "Release folder already exists" }
 $stage = (New-Item -ItemType Directory -Path "packaging/bin/release-$([guid]::NewGuid())").FullName
 Copy-Item -Path "$prior/QuantumOps-$previous-*" -Destination $stage
 ./packaging/build.ps1 -OutputDirectory $stage
-./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom $previous -SignUpdates
+./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom $previous -SignUpdates @policy
 if ((git rev-parse HEAD) -ne $releaseSha -or (git status --porcelain)) { throw "Source changed during packaging" }
 New-Item -ItemType Directory -Path $out | Out-Null
 Copy-Item -Path "$stage/QuantumOps-$version-*","$stage/SHA256SUMS.txt","$stage/updates.json","$stage/updates.json.sig" -Destination $out
-Get-FileHash -Path "$out/*" -Algorithm SHA256
+./packaging/test-release.ps1 -Directory $out @policy
 $env:QUANTUMOPS_TEST_RELEASE = (Resolve-Path $out).Path
-try { dotnet test QuantumOps.slnx --filter FullyQualifiedName~VerifyLocalSignedPackages }
+try { dotnet test QuantumOps.slnx --filter "FullyQualifiedName~VerifyLocalSignedPackages|FullyQualifiedName~ReleaseInstallerHasExpectedNativePublisherStatus" }
 finally { Remove-Item Env:QUANTUMOPS_TEST_RELEASE }
 ```
 
@@ -139,8 +146,10 @@ guide for production signing and notarization.
    `POST /repos/{owner}/{repo}/releases`, then send each file as binary to
    the returned upload URL with its filename. Resume an interrupted draft by
    checking existing asset digests before uploading missing files.
-4. Compare all seven GitHub asset names, sizes and SHA-256 digests against local
-   files. Publish the verified draft as the latest stable release. Recheck
+4. Run `./packaging/test-release.ps1 -Directory $out -DraftId $draftId @policy`
+   to verify the commit, tag, local files and all seven remote asset digests.
+   Only with explicit publication authorization, repeat that command with
+   `-Publish` to recheck and publish as the latest stable release. Recheck
    the release URL, tag, assets, public visibility and clean Git status.
 5. Test the public latest-release endpoint without credentials. By default,
    QuantumOps 3.4+ checks GitHub on startup and daily, verifies the detached

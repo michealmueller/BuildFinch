@@ -170,13 +170,17 @@ public partial class WindowTests
         finally { w.Quit(); }
     }
 
-    static MainWindow OpenUpdates(UpdateFixture f, UpdateInstaller? installer = null)
+    static Task<PublisherStatus> UnsignedFixture(UpdateAsset asset, string path, CancellationToken ct) =>
+        Task.FromResult(asset.Platform == "linux-x64" ? PublisherStatus.NotApplicable : PublisherStatus.Unsigned);
+
+    static MainWindow OpenUpdates(UpdateFixture f, UpdateInstaller? installer = null, Action<ActivityItem>? popup = null)
     {
         var folder = f.Dir.FullName;
         var w = new MainWindow(new FixtureClient(_ => new("test", "mobile", [Item()])),
             historyFile: Path.Combine(folder, "downloads.json"), store: new Favorites(folder),
             settings: new AlertPreferences(Path.Combine(folder, "notifications.json")),
-            updateClient: f.Client(), installer: installer ?? new UpdateInstaller(_ => throw new Exception("Unexpected install")));
+            popup: popup ?? (_ => { }), updateClient: f.Client(),
+            installer: installer ?? new UpdateInstaller(_ => throw new Exception("Unexpected install"), inspect: UnsignedFixture));
         w.Show();
         Press(w, "About");
         return w;
@@ -303,7 +307,7 @@ public partial class WindowTests
         if (OperatingSystem.IsLinux()) f.Bytes = UpdateFixture.Archive();
         int starts = 0;
         bool closed = false;
-        var installer = new UpdateInstaller(_ => ++starts > 1, f.LinuxApp());
+        var installer = new UpdateInstaller(_ => ++starts > 1, f.LinuxApp(), UnsignedFixture);
         var w = OpenUpdates(f, installer);
         w.Closed += (_, _) => closed = true;
         try
@@ -386,5 +390,8 @@ public class AutomaticUpdateReleaseTests
         using var client = new UpdateClient();
         var latest = await client.Check(UpdateClient.GitHub, UpdateClient.Platform, default);
         Assert.True(latest.State is UpdateState.Available or UpdateState.Current, latest.Message);
+        var previous = await client.RecoveryPackage(false, default);
+        Assert.Equal(UpdateClient.PreviousRelease, previous.Version);
+        Assert.Equal(UpdateClient.Platform, previous.Asset!.Platform);
     }
 }

@@ -81,7 +81,7 @@ sealed partial class UpdateClient
 }
 
 record UpdateHistory(string? Skip = null, string? RemindVersion = null, DateTimeOffset? Until = null,
-    string? Pending = null, string? Incomplete = null)
+    string? Pending = null, string? Incomplete = null, string? RollbackFrom = null)
 {
     public UpdateState Decision(string version, DateTimeOffset now) =>
         version == Skip ? UpdateState.Skipped :
@@ -89,7 +89,7 @@ record UpdateHistory(string? Skip = null, string? RemindVersion = null, DateTime
 
     public UpdateState Recovery(Version current) =>
         Version.TryParse(Pending, out var installing)
-            ? current >= installing ? UpdateState.Installed : UpdateState.InstallFailed
+            ? (RollbackFrom == null ? current >= installing : current == installing) ? UpdateState.Installed : UpdateState.InstallFailed
             : Incomplete != null ? UpdateState.Interrupted : UpdateState.Unconfigured;
 
     public static TimeSpan Interval(AppOptions options) =>

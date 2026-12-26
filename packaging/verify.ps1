@@ -1,5 +1,6 @@
 # Structural package tests on Windows. These never install the application.
-param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist', [switch]$SignUpdates)
+param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist', [switch]$SignUpdates, [switch]$AllowUnsignedInstallers)
+. "$PSScriptRoot/ReleaseChecks.ps1"
 . "$PSScriptRoot/UpdateManifest.ps1"
 . "$PSScriptRoot/Presentation.ps1"
 $ErrorActionPreference = 'Stop'
@@ -214,7 +215,17 @@ try {
     Get-FileHash "$base-win-x64.msi","$base-osx-arm64.pkg","$base-osx-x64.pkg",$linux |
         ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
-    Write-UpdateManifest -Directory $out -Version $version -SignUpdates:$SignUpdates
+    $pins = $null
+    if ($SignUpdates) {
+        $previous = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.PreviousRelease
+        if ($UpgradeFrom -ne $previous) { throw 'Verify upgrades from the configured rollback release before signing.' }
+        $pins = Get-ReleasePublishers $out $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
+        foreach ($item in $files | Where-Object { $_.Name -in 'QuantumOps.exe','QuantumOps.dll' }) {
+            $publisher = Get-WindowsPublisher "$work/windows/File/$($item.Id)" -AllowUnsignedInstallers:$AllowUnsignedInstallers
+            if ($publisher -ne $pins['win-x64']) { throw 'Application and MSI publishers must match.' }
+        }
+    }
+    Write-UpdateManifest -Directory $out -Version $version -SignUpdates:$SignUpdates -Pins $pins
     if ($SignUpdates) { Write-Output 'Signed and verified updates.json.sig.' }
     Write-Output "Local release feed and checksums created for $version."
 } finally { Pop-Location }

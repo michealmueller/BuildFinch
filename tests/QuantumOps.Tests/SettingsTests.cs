@@ -88,7 +88,7 @@ public partial class WindowTests
             Find<ComboBox>(w).Single(c => c.Items.Contains("Dark")).SelectedItem = "System";
             Assert.Equal(ThemeVariant.Default, w.RequestedThemeVariant);
         }
-        finally { w.Close(); File.Delete(settings); dir.Delete(); }
+        finally { w.Close(); File.Delete(settings); File.Delete(Path.Combine(dir.FullName, "update-journal.json")); dir.Delete(); }
     }
 
     [AvaloniaFact]

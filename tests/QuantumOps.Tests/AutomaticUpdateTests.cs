@@ -25,6 +25,7 @@ sealed class UpdateFixture : IDisposable
     public string Platform = UpdateClient.Platform;
     public string Notes = "Fixes for project switching";
     public bool Draft, Preview;
+    public bool RecoveryRequests;
     public string? Redirect, Omit;
     public int Checks, Downloads;
     public Func<HttpResponseMessage>? Payload;
@@ -50,15 +51,18 @@ sealed class UpdateFixture : IDisposable
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(new
                 { tag_name = Version, draft = Draft, prerelease = Preview, body = Notes, assets }) };
         }
+        var requested = RecoveryRequests ? uri.Segments[^2].TrimEnd('/') : Version;
+        if (RecoveryRequests) Assert.Contains(requested, new[] { UpdateClient.PreviousRelease, AppPreferences.Version });
+        var asset = Asset with { Name = FileName.Replace(Version, requested) };
         if (uri.Host == "github.com")
         {
-            Assert.StartsWith(UpdateClient.Downloads + Version + "/", uri.AbsoluteUri);
+            Assert.StartsWith(UpdateClient.Downloads + requested + "/", uri.AbsoluteUri);
             if (Redirect != null)
                 return new(HttpStatusCode.Redirect) { Headers = { Location = new Uri(Redirect + uri.AbsolutePath) } };
         }
         else Assert.Equal("release-assets.githubusercontent.com", uri.Host);
-        var signed = JsonSerializer.SerializeToUtf8Bytes(new { product = "QuantumOps", version = Version,
-            targets = new[] { Platform }, files = new[] { BeforeSigning?.Invoke(Asset) ?? Asset } }, JsonSerializerOptions.Web);
+        var signed = JsonSerializer.SerializeToUtf8Bytes(new { product = "QuantumOps", version = requested,
+            targets = new[] { Platform }, files = new[] { BeforeSigning?.Invoke(asset) ?? asset } }, JsonSerializerOptions.Web);
         static HttpResponseMessage Binary(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
         var name = Path.GetFileName(uri.AbsolutePath);
         if (name == "updates.json") return Binary(ChangeManifest?.Invoke(signed) ?? signed);
@@ -67,7 +71,7 @@ sealed class UpdateFixture : IDisposable
             var signature = Signer.SignData(signed, HashAlgorithmName.SHA256);
             return Binary(ChangeSignature?.Invoke(signature) ?? signature);
         }
-        Assert.Equal(FileName, name);
+        Assert.Equal(asset.Name, name);
         Downloads++;
         return Payload?.Invoke() ?? Binary(Bytes);
     }

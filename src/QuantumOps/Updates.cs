@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace QuantumOps;
 
-enum UpdateState { Unconfigured, Checking, Current, Available, Unsupported, Invalid, Offline, Timeout, RateLimited, Untrusted, Downloading, Ready, Canceled, Interrupted, IntegrityFailure, Installing, InstallFailed, Skipped, Deferred, Installed }
+enum UpdateState { Unconfigured, Checking, Current, Available, Unsupported, Invalid, Offline, Timeout, RateLimited, Untrusted, Downloading, Ready, Canceled, Interrupted, IntegrityFailure, Installing, InstallFailed, Skipped, Deferred, Installed, PublisherBlocked }
 
 record UpdateResult(UpdateState State, string? Version = null, Uri? Package = null, string? Folder = null,
     UpdateAsset? Asset = null, string? Notes = null)
@@ -18,6 +18,7 @@ record UpdateResult(UpdateState State, string? Version = null, Uri? Package = nu
         UpdateState.Invalid => "Invalid release listing. Check the source.",
         UpdateState.Timeout => "Check timed out. Try again later.",
         UpdateState.Untrusted => "Update blocked. The release signature or package metadata could not be verified.",
+        UpdateState.PublisherBlocked => "Update blocked. The installer does not meet the publisher verification policy.",
         UpdateState.RateLimited => "GitHub rate limit reached. Try again later.",
         UpdateState.Downloading => $"Downloading QuantumOps {Version}…",
         UpdateState.Ready => $"QuantumOps {Version} verified and ready to install.",

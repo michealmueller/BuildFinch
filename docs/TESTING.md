@@ -14,6 +14,12 @@ Both commands work without Expo credentials. The transfer harness uses a tempora
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
 - Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
 
+## 3.5 security and recovery
+
+Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `QUANTUMOPS_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
+
+In disposable OS test environments, compare the installed app with Settings diagnostics. Try rollback with an unavailable package and then with both versions published. Confirm the older version opens once, preferences survive, and automatic checks skip the version just left. On Windows, cancel the older installer after uninstall and verify the fallback reinstalls the current version. Check strict mode with unsigned and publisher-signed packages separately.
+
 ## 3.4 update checks
 
 The Signature tests render the About card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
