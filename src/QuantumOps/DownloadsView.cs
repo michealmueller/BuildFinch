@@ -173,8 +173,7 @@ partial class MainWindow
         if (entry.Result is { } result)
         {
             bool exists = File.Exists(entry.Destination);
-            var statusText = !exists ? "File missing" : checks.GetValueOrDefault(entry) ??
-                (result.ServerChecked ? "API and file matched at download" : "Local checksum recorded");
+            var statusText = !exists ? "File missing" : checks.GetValueOrDefault(entry) ?? "Local checksum recorded";
             var verified = Label($"{TransferProgress.Size(result.Bytes)}   ·   {statusText}", 13,
                 !exists || statusText is "Checksum mismatch" or "Cannot read file" ? "#AC3041" : "#087253", true);
             info.Children.Add(verified);

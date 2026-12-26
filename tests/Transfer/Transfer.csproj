@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../GatewayClient.cs;../../api/Expo.cs;../../desktop/ExpoClient.cs;../../desktop/Permissions.cs;../../desktop/Builds.cs;../../desktop/Transfer.cs" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/QuantumOps/QuantumOps.csproj" />
   </ItemGroup>
 </Project>

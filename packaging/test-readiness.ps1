@@ -13,16 +13,29 @@ try {
     }
     $tracked = @(git ls-files)
     Confirm-ReleaseCheck ($tracked.Count -gt 0 -and !($tracked | Where-Object {Test-PrivatePath $_})) 'exclude private files and historical packages'
-    foreach ($sample in '.env','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi') {
+    foreach ($sample in '.env','.env.local','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi') {
         if (!(Test-PrivatePath $sample)) { throw 'Sensitive path rule regression' }
         git check-ignore --no-index --quiet -- $sample
     }
-    Confirm-ReleaseCheck ($tracked -contains '.env.example' -and !(Select-String -Path .env.example -Pattern '^\s*EXPO_(TOKEN|PROJECT_ID)\s*=\s*\S+')) 'blank Expo configuration template'
-    $client = Get-Content -Raw desktop/ExpoClient.cs
+    $solution = [xml](Get-Content QuantumOps.slnx -Raw)
+    $projects = @($solution.SelectNodes('//Project') | ForEach-Object { $_.Path })
+    foreach ($project in $projects) {
+        if (!(Test-Path -LiteralPath $project) -or (Get-Content $project -Raw) -match 'Microsoft.AspNetCore|Microsoft.NET.Sdk.Web') {
+            throw "Unexpected project or server dependency in $project"
+        }
+    }
+    $expectedProjects = @(
+        'src/QuantumOps/QuantumOps.csproj'
+        'tests/QuantumOps.Tests/QuantumOps.Tests.csproj'
+        'tests/Transfer/Transfer.csproj'
+        'tests/TraySmoke/TraySmoke.csproj'
+    )
+    Confirm-ReleaseCheck (!(Compare-Object $expectedProjects $projects)) 'standalone desktop solution and test projects'
+    $client = Get-Content -Raw src/QuantumOps/Expo/ExpoClient.cs
     Confirm-ReleaseCheck ($client -notmatch '(?i)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}' -and $client -notmatch 'const string ProjectId') 'no embedded Expo project'
     $fixtures = Get-Content -Raw tests/QuantumOps.Tests/ExpoSessionTests.cs
     Confirm-ReleaseCheck ($fixtures.Contains('11111111-2222-4333-8444-555555555555') -and $fixtures.Contains('sample-mobile')) 'fictional Expo fixtures'
-    foreach ($file in 'desktop/LoginStartup.cs','desktop/CredentialStore.cs','desktop/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
+    foreach ($file in 'src/QuantumOps/LoginStartup.cs','src/QuantumOps/CredentialStore.cs','src/QuantumOps/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
         if (!(Get-Content $file -Raw).Contains('org.quantumops.desktop')) { throw "Unexpected identifier in $file" }
     }
     Confirm-ReleaseCheck ((Get-Content LICENSE -Raw) -match 'All rights reserved' -and (Get-Content CONTRIBUTING.md -Raw) -match 'authorized collaborators') 'proprietary license and contribution policy'

@@ -11,7 +11,7 @@
 - Offer taskbar minimization and keep the app reachable during tray outages.
 - Include registration, last check, recoveries and close behavior in diagnostics.
 
-See [Background activity](README.md#whats-new-in-32) for the settings and platform differences.
+See [Background activity](../README.md#whats-new-in-32) for the settings and platform differences.
 
 ## 3.1.0 · Permission-aware navigation
 
@@ -23,11 +23,11 @@ See [Background activity](README.md#whats-new-in-32) for the settings and platfo
 - Distinguish explicit denials from connection failures and unavailable data.
 - Skip restricted usage, budget and payment queries and clear stale financial details.
 
-See the [permissions guide](README.md#whats-new-in-31) for access requirements and recovery steps.
+See the [permissions guide](../README.md#whats-new-in-31) for access requirements and recovery steps.
 
 ## 3.0.0 · Application management
 
-QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](README.md#whats-new-in-30).
+QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](../README.md#whats-new-in-30).
 
 | Feature | What users can expect |
 | --- | --- |
@@ -38,7 +38,7 @@ QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues 
 | Installer upgrades | Preserve local settings, favorites, history and credential access when upgrading from 2.11.0. |
 | Code signing and notarization | Sign Windows releases and sign and notarize macOS releases for distribution. |
 
-Automated checks cover local and simulated HTTPS updates, the changelog, settings backups, report redaction, profile compatibility and signing workflow behavior. Production signing, notarization and native upgrade trials require the corresponding release environments. Follow the [packaging checklist](packaging/README.md#validation-and-release-checklist) for platform-specific upgrade and signing checks.
+Automated checks cover local and simulated HTTPS updates, the changelog, settings backups, report redaction, profile compatibility and signing workflow behavior. Production signing, notarization and native upgrade trials require the corresponding release environments. Follow the [packaging checklist](../packaging/README.md#validation-and-release-checklist) for platform-specific upgrade and signing checks.
 
 ## 2.9.0 · Build analytics
 
@@ -72,7 +72,7 @@ Help teams answer two questions. How much are we spending on builds, and which p
 
 ### 2.10.0 delivery notes
 
-The [Costs page](README.md#features-introduced-in-210) uses authorized Expo usage queries. Monthly budgets use estimated pre-credit spend in UTC calendar months. Expo cycles, credit balances, estimated overage and account payment status stay separate. Confirm billed amounts in the original Expo receipt.
+The [Costs page](../README.md#features-introduced-in-210) uses authorized Expo usage queries. Monthly budgets use estimated pre-credit spend in UTC calendar months. Expo cycles, credit balances, estimated overage and account payment status stay separate. Confirm billed amounts in the original Expo receipt.
 
 Expo documents [invoice and receipt downloads](https://docs.expo.dev/billing/invoices-and-receipts/) as PDFs for owners and admins. Those account documents do not provide a reliable per-build data contract. No PDF or billing CSV import is included. Revisit import if a structured export provides build IDs, currencies, credits and billing dates.
 
@@ -83,7 +83,7 @@ Expo documents [invoice and receipt downloads](https://docs.expo.dev/billing/inv
 - A project switcher, unread and download badges, and connection status in the sidebar.
 - A searchable command palette for pages and actions. A compact drawer keeps navigation available on narrower windows.
 
-See the [navigation guide](README.md#features-introduced-in-211) for shortcuts and responsive behavior.
+See the [navigation guide](../README.md#features-introduced-in-211) for shortcuts and responsive behavior.
 
 ## Backlog · Unscheduled
 

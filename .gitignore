@@ -1,7 +1,6 @@
-# Local credentials and Docker Compose overrides
+# Local credentials
 .env
 .env.*
-!.env.example
 secrets/
 *.pfx
 *.p12

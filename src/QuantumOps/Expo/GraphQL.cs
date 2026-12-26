@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace QuantumOps.Expo;
 
 static class Queries
@@ -20,7 +18,6 @@ static class Queries
         $"https://expo.dev/accounts/{Uri.EscapeDataString(owner)}/projects/{Uri.EscapeDataString(slug)}/builds/";
 }
 
-record ExpoResponse(ExpoData? Data, JsonElement[]? Errors);
 record ExpoData(Lookup<Project>? App, Lookup<Build>? Builds, ActorAccounts? MeActor = null, AccountLookup? Account = null);
 record ActorAccounts(Account[]? Accounts);
 record AccountLookup(Account? ByName);
@@ -52,11 +49,4 @@ record Build(string Id, string Platform, string Status, string? BuildProfile,
             ".apk" => "apk", ".aab" => "aab", ".ipa" => "ipa",
             ".gz" when url.AbsolutePath.EndsWith(".tar.gz") => "tar.gz", ".zip" => "zip", _ => null
         } : null;
-    public object Summary(string? prefix) => new
-    {
-        Id, Platform, Status, BuildProfile, AppVersion, AppBuildVersion, CreatedAt,
-        Expired, FileType, PageUrl = prefix is null ? null : prefix + Id,
-        GitCommitHash, GitCommitMessage, Channel, Distribution, CompletedAt, ExpirationDate,
-        InitiatedBy = InitiatingActor?.DisplayName
-    };
 }

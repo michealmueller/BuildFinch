@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input.Platform;
@@ -123,13 +122,11 @@ public partial class WindowTests
     [InlineData("denied", "Expo access denied")]
     public async Task DiagnosticsCheckBuildAccess(string mode, string expected)
     {
-        using var api = Client(req =>
+        using var api = new FixtureClient(_ => mode switch
         {
-            if (mode == "offline") throw new HttpRequestException("private");
-            if (req.RequestUri!.AbsolutePath == "/projects")
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([new("test")])) };
-            if (mode == "denied") return new(HttpStatusCode.Forbidden);
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Page(mode, "test", [])) };
+            "offline" => throw new HttpRequestException("private"),
+            "denied" => throw new UnauthorizedAccessException(),
+            _ => new Page(mode, "test", [])
         });
         Assert.Equal(expected, (await api.Check(default)).Result);
     }

@@ -7,12 +7,9 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../GatewayClient.cs" />
-    <ProjectReference Include="../../api/QuantumOps.Api.csproj" />
-    <ProjectReference Include="../../desktop/QuantumOps.csproj" />
+    <ProjectReference Include="../../src/QuantumOps/QuantumOps.csproj" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.24" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />

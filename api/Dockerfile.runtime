@@ -1,7 +1,0 @@
-# Use the output of a local framework-dependent dotnet publish as the build context.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble
-WORKDIR /app
-COPY QuantumOps.Api.dll QuantumOps.Api.deps.json QuantumOps.Api.runtimeconfig.json ./
-USER $APP_UID
-EXPOSE 8080
-ENTRYPOINT ["dotnet", "QuantumOps.Api.dll"]

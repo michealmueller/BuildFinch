@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 namespace QuantumOps;
 
-record DownloadResult(long Bytes, string Sha256, bool ServerChecked);
+record DownloadResult(long Bytes, string Sha256);
 record TransferProgress(long Bytes, long? Total, double Rate, bool Checking = false)
 {
     public double? Percent => Total > 0 ? Bytes * 100d / Total : null;
@@ -90,12 +90,11 @@ partial class BuildsClient
             if (gate != null) await gate.Wait(ct).ConfigureAwait(false);
             progress.Report(new(total, length, 0, true));
             var expected = Convert.ToHexString(hash.GetHashAndReset());
-            var serverChecked = await CheckReceipt(response, path, build, expected, ct).ConfigureAwait(false);
             if (await HashFile(temp, ct).ConfigureAwait(false) != expected)
                 throw new InvalidDataException("Saved file checksum mismatch.");
             ct.ThrowIfCancellationRequested();
             File.Move(temp, destination, true);
-            return new(total, expected, serverChecked);
+            return new(total, expected);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }

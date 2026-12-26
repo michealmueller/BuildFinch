@@ -1,0 +1,49 @@
+# Testing QuantumOps
+
+Run locally from the project root with the .NET 10 SDK. With only .NET 11 installed, set `$env:DOTNET_ROLL_FORWARD='Major'` for the PowerShell session to allow the .NET 10 tests to run on runtime 11. If the machine has no package source configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to each command.
+
+```sh
+dotnet test QuantumOps.slnx --collect:"XPlat Code Coverage"
+dotnet run --project tests/Transfer
+```
+
+Both commands work without Expo credentials. The transfer harness uses a temporary loopback listener bound to an OS-assigned port.
+
+- Direct Expo client tests use simulated GraphQL responses and archive streams to cover pagination, access control, public links, file types, credential isolation and download errors.
+- Desktop tests cover labels, filenames, file integrity and cleanup. Headless Avalonia tests use the real window with a test clipboard and a simulated save location to exercise filters, refresh, paging, copy, progress and cancellation.
+- The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
+- Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
+
+Release 3.3 tests cover automatic discovery, manual fallback, default selection, sign-out, safe filenames, migration and storage isolation. Run **pwsh ./packaging/test-readiness.ps1** for distribution and repository checks. The Secret scan workflow uses a checksum-pinned Gitleaks CLI on pushes and pull requests.
+
+Release 3.2 tests cover icon identity, first-run guidance, the taskbar shortcut, timer retries, Explorer recovery, close confirmation, login and taskbar fallback, settings migration and diagnostic redaction. In an interactive Windows session run `dotnet run --project tests/TraySmoke` for a native integration check. It registers and removes its own icon, checks the menu and keyboard callback, and sends a simulated Explorer restart only to its own window.
+
+Release 3.1 tests use simulated Expo responses to exercise effective roles, limited tokens, missing permissions, navigation and startup restrictions, offline analytics, project switches, revoked permissions, diagnostic redaction and skipped billing calls.
+
+Release 3.0 tests cover local and simulated HTTPS feeds, offline and malformed responses, update preferences, changelog display, backup validation and restore, diagnostic redaction and loading a 2.11.0 profile with a test credential. Run `./packaging/test-signing.ps1` for offline signing workflow tests. Use `./packaging/verify.ps1 -UpgradeFrom 3.2.0` to compare installers in `dist`.
+
+Release 2.11 tests cover navigation groups, icons, active highlights, collapse and restore, minimum window size, compact project switching, independent favorite filters, offline access, download and unread counts, connection changes, the command palette and keyboard navigation. Tests use synthetic data and temporary preferences.
+
+Release 2.10 tests cover account access, price and credit calculations, project isolation, paging, UTC calendar boundaries, partial data, missing historical rates, retries, cancellations, CSV formatting, background checks, budget persistence and reset, navigation, export, payment history and permission changes. The regular test suite uses simulated Expo responses and temporary storage.
+
+Release 2.9 tests cover outcome denominators, time aggregation, local date boundaries, missing values, history pagination, chart controls, filters, failed build details, offline behavior and project changes.
+
+Release 2.8 tests cover project discovery and pagination, selection at sign-in, switching and cancellation, missing access, empty projects, direct UUID entry, project-specific links and downloads, tray updates, saved state, isolation of alerts and history, and offline restart. These use simulated Expo responses.
+
+Release 2.7 tests cover native tray actions and rendered QR content, startup preferences and launch entries, expiration and deduplication, saved filters, persistent alerts, clipboard summaries, cached startup and recovery, and keyboard navigation. Headless tests use temporary files, a fake login registration and simulated Expo responses.
+
+Release 2.6 tests cover simultaneous launches, restoring the existing window, relaunch after quit, tray lifecycle and sign-out, timer-driven refresh and pop-ups while hidden, muted and excluded events, comparison selectors and differing fields, format filters, Expo link validation and browser failure, rule matching and persistence, and About navigation. The QR regression test decodes rendered Avalonia windows across multiple builds.
+
+Release 2.5 tests cover direct Expo requests, archive isolation, token entry and restore, revoked credentials, storage failures, forget, diagnostics privacy and migration away from old server addresses. A native credential test uses a random temporary key and dummy values on Windows. Set QUANTUMOPS_TEST_VAULT=1 on a Mac or Linux desktop with an unlocked keyring to run it there.
+
+Release 2.4 tests cover theme switching, persistence, startup navigation, diagnostic outcomes and clipboard privacy. Run packaging/verify.ps1 separately for installer checks.
+
+Release 2.3 tests cover dashboard counts and file selection, alerts, filters, settings persistence, pop-up previews, deduplication, polling, page retention and failure recovery.
+
+Release 2.2 tests cover the queue, pause/resume, duplicate prevention, cancellation, retry, saved settings, SHA-256 verification, missing and changed files, and history across sessions. To opt into a full live transfer, set EXPO_TOKEN for the test process only and supply a project UUID, build UUID and a separately obtained SHA-256 hex digest. This downloads the entire archive to a temporary directory and removes the test copy afterward.
+
+```sh
+dotnet run --project tests/Transfer -- --live <project-uuid> <build-uuid> <expected-sha256>
+```
+
+Before shipping on each OS, check the native file picker, clipboard interoperability, and a complete download against Expo. These integrations are outside the simulated tests.

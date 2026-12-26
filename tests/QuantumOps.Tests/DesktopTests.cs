@@ -9,8 +9,8 @@ public class DesktopTests
         new(id, "ANDROID", "FINISHED", "production", "1.2.3", "42", DateTimeOffset.UnixEpoch,
             false, "apk", $"https://expo.dev/accounts/team/projects/mobile/builds/{id}");
 
-    internal static BuildsClient Client(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
-        new GatewayClient(new HttpClient(new Handler(respond)) { BaseAddress = new Uri("http://local.test/") });
+    internal static BuildsClient Client(Func<Build, HttpResponseMessage> respond) =>
+        new FixtureClient(archive: respond);
 
     [Theory]
     [InlineData("FINISHED", "Finished")]
@@ -30,10 +30,10 @@ public class DesktopTests
     }
 
     [Fact]
-    public async Task EmptyCatalogFailsClearly()
+    public async Task UnconnectedClientHasNoProject()
     {
-        using var client = Client(_ => new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([])) });
-        await Assert.ThrowsAsync<InvalidDataException>(() => client.ProjectPath(default));
+        using var client = new ExpoClient();
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.ProjectPath(default));
     }
 
     [Theory]
@@ -55,9 +55,9 @@ public class DesktopTests
         await File.WriteAllBytesAsync(target, original);
         using var cancel = new CancellationTokenSource();
         var item = Item();
-        using var client = Client(req =>
+        using var client = Client(build =>
         {
-            Assert.Equal($"/builds/{item.Id}/download", req.RequestUri?.AbsolutePath);
+            Assert.Equal(item.Id, build.Id);
             HttpContent content = mode switch
             {
                 "empty" => new ByteArrayContent([]),

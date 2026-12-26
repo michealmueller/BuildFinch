@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -167,21 +166,19 @@ public partial class WindowTests
         store.Set("projects/test/builds",OtherBuild,true);
         int lookups=0;
         bool offline=false;
-        var w=Open(url=>
-        {
-            if (offline) throw new HttpRequestException();
-            if (url.EndsWith(OtherBuild))
+        var w=Open(_ => offline ? throw new HttpRequestException() : new("expo","mobile",[Item(BuildId)]),
+            store:store, favorite:id =>
             {
-                if (++lookups==1) throw new HttpRequestException();
+                Assert.Equal(OtherBuild, id);
+                if (++lookups == 1) return null; // Expo returns null for a missing build on refresh.
                 throw new InvalidDataException();
-            }
-            return new("expo","mobile",[Item(BuildId)]);
-        },store:store);
+            });
         try
         {
             await Until(()=>Has(w,"1 of 1 loaded"));
             Press(w,"Favorites");
             await Until(()=>Has(w,"Could not load older favorites"));
+            Assert.Equal(2, lookups);
             Assert.True(Has(w,"1 of 2 favorites"));
             Assert.True(Assert.Single(Buttons(w,"Refresh")).IsEnabled);
             Assert.True(Assert.Single(Buttons(w,"Download")).IsEnabled);
@@ -325,26 +322,18 @@ public partial class WindowTests
         finally {w.Quit();dir.Delete(true);}
     }
 
-    sealed class ReconnectHandler : HttpMessageHandler
-    {
-        public bool Fail;
-        public TaskCompletionSource? Hold;
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
-        {
-            if (Fail) throw new HttpRequestException();
-            if (Hold != null) await Hold.Task.WaitAsync(ct);
-            object data=req.RequestUri!.AbsolutePath=="/projects" ? new Catalog([new("test")]) :
-                new Page("expo","mobile",[Item()]);
-            return new(HttpStatusCode.OK){Content=JsonContent.Create(data)};
-        }
-    }
-
     [AvaloniaFact]
     public async Task StatusTransitionsThroughOfflineAndReconnectingWhileOnAnotherPage()
     {
         var dir=Directory.CreateTempSubdirectory();
-        var handler=new ReconnectHandler();
-        using var api=new GatewayClient(new HttpClient(handler){BaseAddress=new Uri("http://test/")});
+        bool fail = false;
+        TaskCompletionSource? hold = null;
+        using var api = new FixtureClient(load: async ct =>
+        {
+            if (fail) throw new HttpRequestException();
+            if (hold != null) await hold.Task.WaitAsync(ct);
+            return new Page("expo", "mobile", [Item()]);
+        });
         var w=new MainWindow(api,store:new Favorites(dir.FullName), historyFile:Path.Combine(dir.FullName,"history.json"),
             settings:new AlertPreferences(Path.Combine(dir.FullName,"alerts.json")));
         try
@@ -352,14 +341,14 @@ public partial class WindowTests
             w.Show();
             await Until(()=>Connection(w)=="Connected to Expo");
             Press(w,"About");
-            handler.Fail=true;
+            fail=true;
             await w.AutoRefresh();
             Assert.Equal("Offline",Connection(w));
-            handler.Fail=false;
-            handler.Hold=new(TaskCreationOptions.RunContinuationsAsynchronously);
+            fail=false;
+            hold=new(TaskCreationOptions.RunContinuationsAsynchronously);
             var retry=w.AutoRefresh();
             Assert.Equal("Reconnecting…",Connection(w));
-            handler.Hold.SetResult();
+            hold.SetResult();
             await retry;
             Assert.Equal("Connected to Expo",Connection(w));
             Assert.Equal("Current page",NavHelp(w,"About"));

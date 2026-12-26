@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Avalonia.Headless.XUnit;
 using static QuantumOps.Tests.DesktopTests;
@@ -22,6 +21,27 @@ public sealed class DownloadManagerTests : IDisposable
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (!done()) await Task.Delay(10, timeout.Token);
+    }
+
+    sealed class CorruptOnVerification(DirectoryInfo folder) : IProgress<TransferProgress>
+    {
+        public void Report(TransferProgress value)
+        {
+            if (value.Checking) File.WriteAllBytes(folder.GetFiles("*.part").Single().FullName, [9, 8, 7]);
+        }
+    }
+
+    [Fact]
+    public async Task ChecksumMismatchPreservesDestinationAndRemovesPartialFile()
+    {
+        var target = FileAt("app.apk");
+        File.WriteAllText(target, "previous build");
+        using var client = Client(_ => new(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            client.Download(Project, Item(), target, new CorruptOnVerification(dir), default));
+        Assert.Equal("Saved file checksum mismatch.", error.Message);
+        Assert.Equal("previous build", File.ReadAllText(target));
+        Assert.Empty(dir.GetFiles("*.part"));
     }
 
     // Let the test release exactly one chunk. No network or timing assumptions.
@@ -130,7 +150,6 @@ public sealed class DownloadManagerTests : IDisposable
         Assert.Equal(3, reopened.Limit);
         Assert.Equal(dir.FullName, reopened.Folder);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes)), record.Result!.Sha256);
-        Assert.False(record.Result.ServerChecked);
         Assert.DoesNotContain("private metadata", File.ReadAllText(Log));
         Assert.DoesNotContain("expo.dev", File.ReadAllText(Log));
         Assert.Equal("SHA-256 matches", await record.Verify(default));
@@ -143,32 +162,19 @@ public sealed class DownloadManagerTests : IDisposable
         Assert.Equal("File missing", await record.Verify(default));
     }
 
-    [Theory]
-    [InlineData("mismatch")]
-    [InlineData("expired")]
-    [InlineData("invalid")]
-    public async Task FailedReceiptsCannotOverwriteExistingFiles(string mode)
+    [Fact]
+    public async Task PriorHistoryStillVerifiesUsingTheSavedDigest()
     {
-        var receipt = Guid.NewGuid().ToString();
-        using var client = Client(req =>
-        {
-            if (req.RequestUri!.AbsolutePath.EndsWith("/download"))
-            {
-                var res = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1,2,3]) };
-                res.Headers.Add("X-QuantumOps-Receipt", mode == "invalid" ? "../other" : receipt);
-                return res;
-            }
-            Assert.EndsWith("/checksums/" + receipt, req.RequestUri.AbsolutePath);
-            return mode == "expired" ? new(HttpStatusCode.NotFound) :
-                new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sha256 = new string('A', 64) }) };
-        });
-        var path = FileAt("existing.apk");
-        File.WriteAllText(path, "keep");
-        var ex = await Record.ExceptionAsync(() => client.Download(Project, Item(), path, new Progress<TransferProgress>(), default));
-        if (mode == "expired") Assert.IsType<HttpRequestException>(ex);
-        else Assert.IsType<InvalidDataException>(ex);
-        Assert.Equal("keep", File.ReadAllText(path));
-        Assert.Empty(dir.GetFiles("*.part"));
+        var path = FileAt("legacy.apk");
+        File.WriteAllBytes(path, [1, 2, 3]);
+        var digest = await BuildsClient.HashFile(path, default);
+        File.WriteAllText(Log, System.Text.Json.JsonSerializer.Serialize(new {
+            Limit = 2, History = new[] { new { Project, BuildId = Item().Id, FileType = "apk", Destination = path,
+                State = DownloadState.Completed, Result = new { Bytes = 3, Sha256 = digest, ServerChecked = true } } }
+        }));
+        using var client = new FixtureClient();
+        var record = Assert.Single(new DownloadManager(client, Log).History);
+        Assert.Equal("SHA-256 matches", await record.Verify(default));
     }
 
     [Fact]

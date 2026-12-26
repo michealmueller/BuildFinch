@@ -1,6 +1,7 @@
 # Run from PowerShell 7 on Windows after bootstrap.ps1.
 param([ValidateSet('win-x64','osx-arm64','osx-x64','linux-x64')][string[]]$Targets = @('win-x64','osx-arm64','osx-x64','linux-x64'),
-      [switch]$SignWindows)
+      [switch]$SignWindows,
+      [string]$OutputDirectory = 'dist')
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $env:DOTNET_ROLL_FORWARD='Major'
@@ -16,15 +17,15 @@ $mac = "$tools/mac/macospkg.exe"
 $sign = "$tools/sign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe"
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $version = ([xml](Get-Content desktop/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
-    $out = (New-Item -ItemType Directory -Force dist).FullName
+    $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
+    $out = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
     $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
     foreach ($rid in $Targets) {
         $root = "$work/$rid"
         $app = "$root/QuantumOps.app"
         $publish = if ($rid -notlike 'osx-*') { "$root/publish" } else { "$app/Contents/MacOS" }
         $single = if ($rid -eq 'win-x64') { 'false' } else { 'true' }
-        dotnet publish desktop -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
+        dotnet publish src/QuantumOps/QuantumOps.csproj -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
         if ($rid -eq 'win-x64') {
             $source = (Resolve-Path $publish).Path
             if ($SignWindows) {

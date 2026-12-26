@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -31,9 +30,7 @@ public partial class WindowTests
     public async Task DesktopPopupIsNonActivatingAndClosesWithOwner()
     {
         var dir = Directory.CreateTempSubdirectory();
-        var api = Client(req => req.RequestUri!.AbsolutePath == "/projects"
-            ? new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([new("test")])) }
-            : new(HttpStatusCode.OK) { Content = JsonContent.Create(new Page("expo", "mobile", [])) });
+        var api = new FixtureClient(_ => new Page("expo", "mobile", []));
         var w = new MainWindow(api, store: new Favorites(dir.FullName), historyFile: Path.Combine(dir.FullName, "log.json"),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "settings.json")));
         Window? preview = null;
@@ -172,9 +169,9 @@ public partial class WindowTests
     public async Task FailedRefreshRetainsAllPagesAndRecoversWithoutLosingFilters()
     {
         var offline = false;
-        var w = Open(url =>
+        var w = Open(offset =>
         {
-            if (url.Contains("offset=20"))
+            if (offset == 20)
             {
                 if (offline) throw new HttpRequestException();
                 return new("expo", "mobile", [Item("last") with { Platform = "IOS", BuildProfile = "preview" }]);
@@ -248,25 +245,17 @@ public partial class WindowTests
         finally { w.Close(); File.Delete(dest); dir.Delete(); }
     }
 
-    sealed class SlowHandler : HttpMessageHandler
-    {
-        public int Started;
-        public readonly TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
-        {
-            Started++;
-            await Release.Task.WaitAsync(ct);
-            if (req.RequestUri!.AbsolutePath == "/projects")
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([new("test")])) };
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Page("expo", "mobile", [Item()])) };
-        }
-    }
-
     [AvaloniaFact]
     public async Task SlowFetchDoesNotOverlapAnotherPoll()
     {
-        var handler = new SlowHandler();
-        var client = new GatewayClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
+        int started = 0;
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new FixtureClient(load: async ct =>
+        {
+            started++;
+            await release.Task.WaitAsync(ct);
+            return new Page("expo", "mobile", [Item()]);
+        });
         var dir = Directory.CreateTempSubdirectory();
         var w = new MainWindow(client, store: new Favorites(dir.FullName), historyFile: Path.Combine(dir.FullName, "log.json"),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "settings.json")), popup: _ => { });
@@ -274,12 +263,12 @@ public partial class WindowTests
         {
             w.Show();
             Click(Assert.Single(Buttons(w, "Builds")));
-            await Until(() => handler.Started == 1);
+            await Until(() => started == 1);
             await w.AutoRefresh();
-            Assert.Equal(1, handler.Started);
-            handler.Release.SetResult();
+            Assert.Equal(1, started);
+            release.SetResult();
             await Until(() => Has(w, "1 of 1 loaded"));
-            Assert.Equal(2, handler.Started);
+            Assert.Equal(1, started);
         }
         finally { w.Close(); dir.Delete(); }
     }

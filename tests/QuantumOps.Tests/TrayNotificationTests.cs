@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -23,14 +21,12 @@ public partial class WindowTests
         config.Save(new(CloseToTray: true, BackgroundConfirmed: true));
         int polls = 0;
         bool finished = false;
-        var api = Client(req =>
+        var api = new FixtureClient(_ =>
         {
-            if (req.RequestUri!.AbsolutePath == "/projects")
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([new("test")])) };
             polls++;
             var build = Item() with { Status = finished ? status : "IN_PROGRESS",
                 FileType = finished && status == "FINISHED" ? "apk" : null };
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Page("expo", "mobile", [build])) };
+            return new Page("expo", "mobile", [build]);
         });
         var w = new MainWindow(api, store: new Favorites(dir.FullName),
             historyFile: Path.Combine(dir.FullName, "downloads.json"), settings: settings,

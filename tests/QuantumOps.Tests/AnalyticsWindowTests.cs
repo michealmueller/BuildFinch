@@ -127,9 +127,9 @@ public partial class WindowTests
         var fail = true;
         var calls = 0;
         var popups = new List<ActivityItem>();
-        var w = Open(url =>
+        var w = Open(offset =>
         {
-            if (!url.Contains("offset=20"))
+            if (offset != 20)
                 return new("expo", "p", Enumerable.Range(0, 20).Select(i => Recent($"new-{i}", 2)).ToArray());
             calls++;
             if (fail) throw new HttpRequestException();

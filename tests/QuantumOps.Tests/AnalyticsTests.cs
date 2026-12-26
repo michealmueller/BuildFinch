@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using static QuantumOps.Tests.DesktopTests;
 
 namespace QuantumOps.Tests;
@@ -109,14 +107,13 @@ public class AnalyticsTests
     {
         var start = DateOnly.FromDateTime(Now.LocalDateTime).AddDays(-59);
         var offsets = new List<int>();
-        using var client = Client(req =>
+        using var client = new FixtureClient(offset =>
         {
-            var offset = int.Parse(req.RequestUri!.Query.Split('&')[0].Split('=')[1]);
             offsets.Add(offset);
             var page = Enumerable.Range(offset, 20).Select(i => BuildAt(i.ToString(), -1)).ToArray();
             if (offset == 20) page[0] = BuildAt("existing", 0);
             if (offset == 120) page[19] = BuildAt("older", -60);
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Page("expo", "project", page)) };
+            return new Page("expo", "project", page);
         });
         var history = new AnalyticsHistory([BuildAt("existing", 0)], 20, true);
         var partial = await history.Extend(client, "projects/test/builds", start, default);
@@ -135,8 +132,7 @@ public class AnalyticsTests
     {
         var existing = BuildAt("same", 0);
         var history = new AnalyticsHistory([existing], 20, true);
-        using var client = Client(_ => new(HttpStatusCode.OK)
-            { Content = JsonContent.Create(new Page("expo", "project", [existing])) });
+        using var client = new FixtureClient(_ => new Page("expo", "project", [existing]));
         var day = DateOnly.FromDateTime(Now.LocalDateTime).AddDays(-7);
         await Assert.ThrowsAsync<InvalidDataException>(() => history.Extend(client, "builds", day, default));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>

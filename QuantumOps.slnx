@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/QuantumOps/QuantumOps.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/QuantumOps.Tests/QuantumOps.Tests.csproj" />
+    <Project Path="tests/Transfer/Transfer.csproj" />
+    <Project Path="tests/TraySmoke/TraySmoke.csproj" />
+  </Folder>
+</Solution>

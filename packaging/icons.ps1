@@ -2,7 +2,7 @@
 param([switch]$WindowsOnly)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing,PresentationCore
-$source = Get-Content "$PSScriptRoot/../desktop/MainWindow.cs" -Raw
+$source = Get-Content "$PSScriptRoot/../src/QuantumOps/MainWindow.cs" -Raw
 if ($source -notmatch 'const string LogoPath\s*=\s*"([^"]+)"') { throw 'Missing desktop LogoPath.' }
 $logo = [Windows.Media.Geometry]::Parse($Matches[1]).GetFlattenedPathGeometry()
 $bounds = $logo.Bounds
@@ -47,7 +47,7 @@ foreach ($size in $renderSizes) {
     $images[$size]=$stream.ToArray()
     foreach ($resource in $stream,$g,$rect,$navy,$mint,$bitmap) { $resource.Dispose() }
 }
-$ico = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/../desktop/QuantumOps.ico"))
+$ico = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/../src/QuantumOps/QuantumOps.ico"))
 $ico.Write([byte[]](0,0,1,0,$sizes.Count,0))
 $offset = 6 + 16 * $sizes.Count
 foreach ($s in $sizes) {

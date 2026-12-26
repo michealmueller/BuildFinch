@@ -1,9 +1,21 @@
-# QuantumOps 3.3.0
+# QuantumOps 3.3.1
 
 QuantumOps connects directly to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
+## Working with the source
+
+Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository root. Start the app with `dotnet run --project src/QuantumOps`. Use the .NET 10 SDK or see [SDK compatibility](docs/TESTING.md).
+
+| Directory | Contents |
+| --- | --- |
+| [src/QuantumOps](src/QuantumOps/) | The Avalonia desktop app and its direct [Expo integration](src/QuantumOps/Expo/) |
+| [tests](tests/) | Automated tests, the transfer harness and Windows tray smoke checks |
+| [packaging](packaging/README.md) | Cross-platform packaging, signing and verification scripts |
+| [docs](docs/) | [Roadmap](docs/ROADMAP.md) and [testing guide](docs/TESTING.md) |
+
 ## What's new in 3.3
 
+- **3.3.1** keeps the full `.tar.gz` extension on downloaded archives. The source tree now contains only the standalone desktop application, its tests and supporting files.
 - Connect to list accessible Expo projects. A single result opens automatically. Choose from the list for multiple results, or use **Choose project** and enter a project UUID if listing is unavailable.
 - In **Settings → Default project**, choose **Make default** to pin the current project for future launches. **Use last opened** resumes your most recent project. Switching projects leaves the pin intact. Forgetting the token removes the pin.
 - Download names use the selected build’s project slug, platform, version, build number and short ID. Older records without a slug use the prefix **Expo**.
@@ -38,7 +50,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 ## What's new in 3.0
 
 - **About → Software updates** checks a trusted HTTPS directory or a local or shared folder at startup and daily while running. The About badge indicates a newer compatible build. **Get update** opens the package in your browser or the release folder in your file manager. You choose when to run the installer. The update client never uses your Expo token.
-- **About → Release history** includes offline notes for 2.0.0 through 3.3.0.
+- **About → Release history** includes offline notes for 2.0.0 through 3.3.1.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -46,7 +58,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 
 ### Trying the local update feed
 
-The Windows portable evaluation copy includes a local snapshot of `updates.json` beside the executable. It reports 3.3.0 as current. For a live test directory, open **About → Browse**, select the project's `dist` folder and choose **Save & check**. Packaged installations without a configured source can use the same steps. Use a trusted folder or HTTPS directory containing `updates.json` and matching package filenames. Leave the source blank and choose **Save & check** to clear it. Uncheck **Check at startup and daily** to keep only manual checks.
+For a local update check, copy the matching release's `updates.json` beside the portable executable. For a live test directory, open **About → Browse**, select a folder containing the release files and choose **Save & check**. Packaged installations without a configured source can use the same steps. Use a trusted folder or HTTPS directory containing `updates.json` and matching package filenames. Leave the source blank and choose **Save & check** to clear it. Uncheck **Check at startup and daily** to keep only manual checks.
 
 ## Features introduced in 2.11
 
@@ -138,18 +150,18 @@ Click the Q to restore the window. Right-click it for **Show QuantumOps**, **Ref
 3. Subsequent launches use Windows Credential Manager, macOS Keychain or Linux Secret Service under your OS account. Linux needs libsecret-1.so.0 and an unlocked Secret Service provider such as GNOME Keyring. If saving fails, a banner explains that the new token is temporary. No plaintext fallback is used.
 4. **Settings → Forget token** removes the local credential, recent project list and offline catalogs, then closes the app. Finish or cancel active downloads first. This leaves downloaded files, history and favorites intact. On startup you can also retry, forget or replace an invalid saved token. To revoke a token on Expo, use the Expo access tokens page.
 
-The desktop ignores old API addresses, QUANTUMOPS_API, EXPO_TOKEN and .env. It does not import or erase credentials from an old development setup. Only the Expo GraphQL endpoint receives the bearer token. The archive request uses a separate HTTP client. Links and QR codes use the Expo build page.
+Desktop authentication uses the app's connection screen and OS credential store. Only the Expo GraphQL endpoint receives the bearer token. The archive request uses a separate HTTP client. Links and QR codes use the Expo build page.
 
 ## Installers
 
-The 3.3.0 test packages are in `dist/`. Each contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.3.1` with both scripts to keep this release separate. Each contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.3.0-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.3.0-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.3.0-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.3.0-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.3.1-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.3.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.3.1-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.3.1-osx-x64.pkg | /Applications/QuantumOps.app |
 
 These packages are for evaluation. The MSI lacks an Authenticode signature. The Mac app bundles have local ad hoc signatures. The PKGs lack Developer ID signing and notarization. OS trust checks may block them. See [packaging and release checks](packaging/README.md) before distributing.
 
@@ -161,13 +173,13 @@ These packages are for evaluation. The MSI lacks an Authenticode signature. The 
 
 ## Desktop
 
-Launch `desktop/bin/windows-portable/QuantumOps.exe` from its published directory on Windows x64. Keep the files in that directory together. For Linux, extract the release archive and run the QuantumOps executable in its extracted directory.
+After publishing for Windows x64 with the command below, launch `dist/windows-portable/QuantumOps.exe`. Keep the files in that directory together. For Linux, extract the release archive and run the QuantumOps executable in its extracted directory.
 
-With the .NET 10 SDK, run from source or publish for the target machine (replace win-x64 with linux-x64, osx-arm64 or osx-x64 as appropriate).
+With the .NET 10 SDK, run from source or publish a self-contained Windows build. For Linux or macOS, change the runtime to linux-x64, osx-arm64 or osx-x64 and choose a matching output folder.
 
 ```sh
-dotnet run --project desktop
-dotnet publish desktop -r win-x64 -c Release --self-contained -o desktop/bin/windows-portable
+dotnet run --project src/QuantumOps
+dotnet publish src/QuantumOps -r win-x64 -c Release --self-contained -o dist/windows-portable
 ```
 
 Search and filters apply to loaded rows. Load older builds adds another 20. Refresh returns to the newest page. Copy link copies an Expo build page subject to Expo access settings. Download saves an archive directly from Expo using a temporary file in the chosen folder.
@@ -196,101 +208,9 @@ Select **Download** on a build and choose a destination. The **Downloads** page 
 - Active transfers show progress, speed and an estimated time when the size is known. Pause stops reading the open response and keeps its slot. If the connection times out, use Retry to start again. Quitting QuantumOps cancels unfinished transfers. The queue does not resume across restarts.
 - Duplicate active builds and simultaneous writes to the same path are blocked. **Saved locally** indicates a previous download with a file still present. Use **Verify** in History to check its contents.
 - History keeps the latest 200 completed, failed and canceled transfers in the user's local application data directory under QuantumOps/downloads.json. It stores file paths, build identifiers, timestamps, transfer results and preferences. **Clear history** forgets the entries and their checksums and leaves downloaded files on disk. Retry and Download again prompt for a destination and require the original project to be active.
-- At download time the client requests fresh metadata and checks project, build ID, expiration, status, file type and archive host. It checks nonempty content, length when reported, and SHA-256 of the received bytes against a separate read of the temporary file before moving it into place. History retains the digest for later verification. Only historical downloads through the old service may have a server receipt.
+- At download time the client requests fresh metadata and checks project, build ID, expiration, status, file type and archive host. It checks nonempty content, length when reported, and SHA-256 of the received bytes against a separate read of the temporary file before moving it into place. History retains the digest for later verification.
 - Verification checks transfer and disk integrity. It cannot authenticate the publisher or detect an already corrupted upstream file without an independent reference digest.
 
 ## Tests
 
-Run locally from the project root with the .NET 10 SDK. With only .NET 11 installed, set `$env:DOTNET_ROLL_FORWARD='Major'` for the PowerShell session to allow the .NET 10 tests to run on runtime 11. If the machine has no package source configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to each command.
-
-```sh
-dotnet test tests/QuantumOps.Tests --collect:"XPlat Code Coverage"
-dotnet run --project tests/Transfer
-```
-
-Alternatively, run both suites in an isolated .NET 10 SDK container. Neither route needs a running API, Expo credentials or a graphical session.
-
-```sh
-docker compose -f compose.test.yaml run --rm tests
-```
-
-- API tests use ASP.NET TestServer and simulated Expo and archive responses. They cover configuration, pagination, public links, project checks, credential isolation and download errors.
-- Desktop tests cover labels, filenames, file integrity and cleanup. Headless Avalonia tests use the real window with a test clipboard and a simulated save location to exercise filters, refresh, paging, copy, progress and cancellation.
-- The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
-- Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
-
-Release 3.3 tests cover automatic discovery, manual fallback, default selection, sign-out, safe filenames, migration and storage isolation. Run **pwsh ./packaging/test-readiness.ps1** for distribution and repository checks. The Secret scan workflow uses a checksum-pinned Gitleaks CLI on pushes and pull requests.
-
-Release 3.2 tests cover icon identity, first-run guidance, the taskbar shortcut, timer retries, Explorer recovery, close confirmation, login and taskbar fallback, settings migration and diagnostic redaction. In an interactive Windows session run `dotnet run --project tests/TraySmoke` for a native integration check. It registers and removes its own icon, checks the menu and keyboard callback, and sends a simulated Explorer restart only to its own window.
-
-Release 3.1 tests use simulated Expo responses to exercise effective roles, limited tokens, missing permissions, navigation and startup restrictions, offline analytics, project switches, revoked permissions, diagnostic redaction and skipped billing calls.
-
-Release 3.0 tests cover local and simulated HTTPS feeds, offline and malformed responses, update preferences, changelog display, backup validation and restore, diagnostic redaction and loading a 2.11.0 profile with a test credential. Run `./packaging/test-signing.ps1` for offline signing workflow tests. Use `./packaging/verify.ps1 -UpgradeFrom 3.2.0` to compare installers in `dist`.
-
-Release 2.11 tests cover navigation groups, icons, active highlights, collapse and restore, minimum window size, compact project switching, independent favorite filters, offline access, download and unread counts, connection changes, the command palette and keyboard navigation. Tests use synthetic data and temporary preferences.
-
-Release 2.10 tests cover account access, price and credit calculations, project isolation, paging, UTC calendar boundaries, partial data, missing historical rates, retries, cancellations, CSV formatting, background checks, budget persistence and reset, navigation, export, payment history and permission changes. The regular test suite uses simulated Expo responses and temporary storage.
-
-Release 2.9 tests cover outcome denominators, time aggregation, local date boundaries, missing values, history pagination, chart controls, filters, failed build details, offline behavior and project changes.
-
-Release 2.8 tests cover project discovery and pagination, selection at sign-in, switching and cancellation, missing access, empty projects, direct UUID entry, project-specific links and downloads, tray updates, saved state, isolation of alerts and history, and offline restart. These use simulated Expo responses.
-
-Release 2.7 tests cover native tray actions and rendered QR content, startup preferences and launch entries, expiration and deduplication, saved filters, persistent alerts, clipboard summaries, cached startup and recovery, and keyboard navigation. Headless tests use temporary files, a fake login registration and simulated Expo responses.
-
-Release 2.6 tests cover simultaneous launches, restoring the existing window, relaunch after quit, tray lifecycle and sign-out, timer-driven refresh and pop-ups while hidden, muted and excluded events, comparison selectors and differing fields, format filters, Expo link validation and browser failure, rule matching and persistence, and About navigation. The QR regression test decodes rendered Avalonia windows across multiple builds.
-
-Release 2.5 tests cover direct Expo requests, archive isolation, token entry and restore, revoked credentials, storage failures, forget, diagnostics privacy and migration away from old server addresses. A native credential test uses a random temporary key and dummy values on Windows. Set QUANTUMOPS_TEST_VAULT=1 on a Mac or Linux desktop with an unlocked keyring to run it there.
-
-Release 2.4 tests cover theme switching, persistence, startup navigation, diagnostic outcomes and clipboard privacy. Run packaging/verify.ps1 separately for installer checks.
-
-Release 2.3 tests cover dashboard counts and file selection, alerts, filters, settings persistence, pop-up previews, deduplication, polling, page retention and failure recovery.
-
-Release 2.2 tests cover the queue, pause/resume, duplicate prevention, cancellation, retry, saved settings, checksum receipts, missing and changed files, and history across sessions. To opt into a full live transfer, set EXPO_TOKEN for the test process only and supply a project UUID, build UUID and a separately obtained SHA-256 hex digest. This downloads the entire archive to a temporary directory and removes the test copy afterward.
-
-```sh
-dotnet run --project tests/Transfer -- --live <project-uuid> <build-uuid> <expected-sha256>
-```
-
-Before shipping on each OS, check the native file picker, clipboard interoperability, and a complete download against Expo. These integrations are outside the simulated tests.
-
-## Legacy API for 2.4.x only
-
-The following developer instructions are for older clients. The 3.3 desktop uses the shared GraphQL definitions from api/Expo.cs at compile time. It does not host a server, call localhost, or depend on the ASP.NET runtime.
-
-### Local API
-
-To build with the installed SDK and run only the ASP.NET runtime in Docker, use the following commands.
-
-```sh
-dotnet publish api -c Release -p:UseAppHost=false -o api/bin/runtime
-docker build -t quantumops2-api -f api/Dockerfile.runtime api/bin/runtime
-docker compose up -d --no-build api
-```
-
-Run Docker Desktop in Linux container mode or use Docker Engine with Compose. From the project root run
-
-```sh
-docker compose up --build -d
-```
-
-Open [health](http://127.0.0.1:5080/health), [projects](http://127.0.0.1:5080/projects) or [sample builds](http://127.0.0.1:5080/projects/sample/builds?offset=0&limit=20). No host .NET SDK is required. Set QUANTUMOPS_PORT to override 5080. Stop with `docker compose down`.
-
-### Legacy API with live Expo data
-
-For local development, copy `.env.example` to `.env` beside `compose.yaml` if it does not already exist. Set EXPO_PROJECT_ID to the project's UUID and EXPO_TOKEN to an authorized [Expo access token](https://docs.expo.dev/accounts/programmatic-access/) only in `.env`. Run `docker compose up -d` after changing it. The file is ignored by Git but stored in plaintext. Never share the file or the output of `docker compose config`, which can include the resolved token.
-
-Alternatively, keep credentials off disk by setting both variables in your shell before starting Compose. Shell variables take precedence over the local file. In PowerShell 7 use
-
-```powershell
-$env:EXPO_PROJECT_ID = Read-Host 'Expo project UUID'
-$env:EXPO_TOKEN = Read-Host 'Expo token' -MaskInput
-docker compose up --build -d
-Remove-Item Env:EXPO_TOKEN
-Remove-Item Env:EXPO_PROJECT_ID
-```
-
-Use GET /projects/{projectId}/builds with the ID returned by /projects. The optional offset starts at 0 and limit defaults to 20 (1–50). With both variables absent, the API returns sample data. Partial configuration prevents startup. Health reports the configured mode, not Expo connectivity.
-
-This prototype uses the [GraphQL query pattern in EAS CLI](https://github.com/expo/eas-cli/blob/main/packages/eas-cli/src/graphql/queries/BuildQuery.ts). The schema can change. One project is configured at a time. GET /projects/{projectId}/builds/{buildId}/download checks project membership and streams the file without exposing the archive URL.
-
-Keep the local API on loopback. Local processes can read the catalog and Docker administrators can inspect runtime environment variables. Remove the container with `docker compose down` after live testing. Use managed secrets and an authenticated gateway before team deployment.
+Run `dotnet test` from the repository root, then `dotnet run --project tests/Transfer`. See the [testing guide](docs/TESTING.md) for SDK options, coverage, Windows tray tests and optional live downloads.

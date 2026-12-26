@@ -250,7 +250,6 @@ public partial class WindowTests
         {
             var file = Path.Combine(dir.FullName, row.FileName);
             var result = await client.Download(path, row, file, new Progress<TransferProgress>(), default);
-            Assert.False(result.ServerChecked);
             Assert.Equal(bytes, File.ReadAllBytes(file));
             Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), result.Sha256);
         }

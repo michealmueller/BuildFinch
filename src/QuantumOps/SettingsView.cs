@@ -229,6 +229,7 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.3", 19, Ink, true),
+            Note("3.3.1  ·  Download filenames", "Downloads of .tar.gz archives now keep both parts of the extension so archive tools can recognize the files."),
             Note("Your Expo projects", "Discover projects when you connect. Open Settings to choose a default project or resume the last one you used. Download names now use the project slug."),
             Label("Release history", 18, Ink, true),
             Note("3.2.0  ·  Tray and background activity", "Choose what happens on close, check the tray registration and open Windows taskbar settings. QuantumOps restores its tray icon after an Explorer restart."),

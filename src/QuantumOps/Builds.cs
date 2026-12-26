@@ -90,7 +90,7 @@ record Build(string Id, string Platform, string Status, string? BuildProfile, st
             var slug = Part(ProjectLabel, 80).Trim('.');
             if (slug.Length == 0) slug = "Expo";
             var version = Part($"{PlatformName}-{AppVersion}-{AppBuildVersion}", 85);
-            var extension = new string((FileType ?? "").Where(char.IsAsciiLetterOrDigit).Take(10).ToArray());
+            var extension = FileType == "tar.gz" ? FileType : new string((FileType ?? "").Where(char.IsAsciiLetterOrDigit).Take(10).ToArray());
             return $"{slug}-{version}-{Part(Id, 8)}" + (extension.Length == 0 ? "" : "." + extension);
         }
     }
@@ -102,7 +102,5 @@ abstract partial class BuildsClient : IDisposable
     public abstract Task<Page> List(string path, int offset, CancellationToken ct);
     public abstract Task<Build?> Favorite(string path, string id, CancellationToken ct);
     protected abstract Task<HttpResponseMessage> OpenArchive(string path, Build build, CancellationToken ct);
-    protected virtual Task<bool> CheckReceipt(HttpResponseMessage response, string path, Build build,
-        string expected, CancellationToken ct) => Task.FromResult(false);
     public abstract void Dispose();
 }

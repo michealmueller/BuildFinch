@@ -13,14 +13,15 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.3.1", "win-x64", "Current")]
     [InlineData("3.3.0", "win-x64", "Current")]
     [InlineData("3.2.0", "win-x64", "Current")]
     [InlineData("3.1.0", "win-x64", "Current")]
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
     [InlineData("3.10.0", "osx-arm64", "Available")]
-    [InlineData("3.3.1", "osx-x64", "Available")]
-    [InlineData("3.3.1", "linux-x64", "Available")]
+    [InlineData("3.3.2", "osx-x64", "Available")]
+    [InlineData("3.3.2", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
     [InlineData("4.0.0", "linux-arm64", "Unsupported")]
     [InlineData("3.1.0-beta", "win-x64", "Invalid")]
@@ -114,14 +115,17 @@ public partial class WindowTests
         var manifest = Path.Combine(dir.FullName, "updates.json");
         var rid = UpdateClient.Platform;
         var ext = rid.StartsWith("osx") ? "pkg" : rid.StartsWith("linux") ? "tar.gz" : "msi";
-        File.WriteAllText(manifest, JsonSerializer.Serialize(new { product = "QuantumOps", version = "3.3.1", targets = new[] { rid } }));
-        File.WriteAllText(Path.Combine(dir.FullName, $"QuantumOps-3.3.1-{rid}.{ext}"), "");
+        var current = Version.Parse(AppPreferences.Version);
+        var next = new Version(current.Major, current.Minor, current.Build + 1).ToString();
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { rid } }));
+        File.WriteAllText(Path.Combine(dir.FullName, $"QuantumOps-{next}-{rid}.{ext}"), "");
         var w = Launch(vault, dir);
         try
         {
             await Until(() => Has(w, "Latest available builds") && BadgeCount(w, "About") == 1);
             Press(w, "About");
-            Assert.True(Has(w, "3.3.1 is available"));
+            Assert.True(Has(w, $"{next} is available"));
+            Assert.True(Has(w, "3.3.1  ·  Download filenames"));
             Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
             for (int i = 0; i <= 11; i++) Assert.True(Has(w, $"2.{i}.0  ·"));
             Assert.True(Has(w, "What’s new in 3.3"));

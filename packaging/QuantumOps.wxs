@@ -3,7 +3,7 @@
            UpgradeCode="54E54DFB-69A8-44BB-9D3F-E00FA44B831C" Scope="perMachine">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of QuantumOps is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="QuantumOps.ico" SourceFile="desktop\QuantumOps.ico" />
+    <Icon Id="QuantumOps.ico" SourceFile="src\QuantumOps\QuantumOps.ico" />
     <Property Id="ARPPRODUCTICON" Value="QuantumOps.ico" />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="QuantumOps" />

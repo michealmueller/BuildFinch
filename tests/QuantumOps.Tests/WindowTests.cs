@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -23,20 +22,13 @@ public class HeadlessApp
 
 public partial class WindowTests
 {
-    static MainWindow Open(Func<string, Page> page, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
+    static MainWindow Open(Func<int, Page> page, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
         Func<HttpResponseMessage>? file = null, Favorites? store = null, Build? saved = null, string? historyFile = null,
         AlertPreferences? settings = null, Action<ActivityItem>? popup = null, bool navigateToBuilds = true,
-        Func<Uri, Task<bool>>? browser = null, bool enableTray = false)
+        Func<Uri, Task<bool>>? browser = null, bool enableTray = false, Func<string, Build?>? favorite = null)
     {
-        var api = Client(req =>
-        {
-            var url = req.RequestUri!.PathAndQuery;
-            if (url.EndsWith("/download")) return file!();
-            if (url == "/projects") return new(HttpStatusCode.OK) { Content = JsonContent.Create(new Catalog([new("test")])) };
-            if (saved != null && url == "/projects/test/builds/" + saved.Id)
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(saved) };
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(page(url)) };
-        });
+        var api = new FixtureClient(page, file == null ? null : _ => file(),
+            favorite ?? (id => saved?.Id == id ? saved : null));
         var temp = Directory.CreateTempSubdirectory();
         var window = new MainWindow(api, picker, store ?? new Favorites(temp.FullName),
             historyFile ?? Path.Combine(temp.FullName, "downloads.json"),
@@ -109,11 +101,11 @@ public partial class WindowTests
     [AvaloniaFact]
     public async Task PagingDeduplicatesAndRefreshResets()
     {
-        List<string> requests = [];
-        var w = Open(url =>
+        List<int> requests = [];
+        var w = Open(offset =>
         {
-            requests.Add(url);
-            return new("expo", "mobile", url.Contains("offset=20")
+            requests.Add(offset);
+            return new("expo", "mobile", offset == 20
                 ? [Item("19"), Item("20")] : Enumerable.Range(0, 20).Select(i => Item(i.ToString())).ToArray());
         });
         try
@@ -126,7 +118,7 @@ public partial class WindowTests
             Assert.False(more.IsVisible);
             Click(Assert.Single(Buttons(w, "Refresh")));
             await Until(() => Has(w, "20 of 20 loaded"));
-            Assert.Equal(new[] { 0, 20, 0 }.Select(n => $"/projects/test/builds?offset={n}&limit=20"), requests);
+            Assert.Equal(new[] { 0, 20, 0 }, requests);
         }
         finally { w.Close(); }
     }
