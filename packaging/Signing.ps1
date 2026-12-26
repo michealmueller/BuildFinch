@@ -41,8 +41,11 @@ function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [
     Invoke-ReleaseTool codesign ($sign + @('--entitlements',"$PSScriptRoot/Entitlements.plist",$App))
     Invoke-ReleaseTool codesign @('--verify','--deep','--strict','--verbose=2',$App)
     $component = Join-Path (Split-Path $Output) 'component.pkg'
+    $scripts = (New-Item -ItemType Directory -Force (Join-Path (Split-Path $Output) 'scripts')).FullName
+    Copy-Item -LiteralPath "$PSScriptRoot/macos/postinstall" -Destination $scripts
+    if ($IsMacOS) { [IO.File]::SetUnixFileMode("$scripts/postinstall", [IO.UnixFileMode]493) }
     Invoke-ReleaseTool pkgbuild @('--component',$App,'--identifier','org.quantumops.desktop',
-        '--version',$Version,'--install-location','/Applications',$component)
+        '--version',$Version,'--install-location','/Applications','--scripts',$scripts,$component)
     Invoke-ReleaseTool productbuild @('--package',$component,'--sign',$InstallerIdentity,'--timestamp',$Output)
     Invoke-ReleaseTool pkgutil @('--check-signature',$Output)
     $json = Invoke-ReleaseTool xcrun @('notarytool','submit',$Output,'--keychain-profile',$KeychainProfile,'--wait','--output-format','json')

@@ -53,7 +53,9 @@ try {
     Assert-Result ($commands[0] -like 'codesign *--timestamp --options runtime *libTest.dylib' -and
         $commands[1] -like "codesign *--entitlements *Entitlements.plist $app" -and
         $commands[2] -like 'codesign --verify --deep --strict *') 'nested signing before app verification'
-    Assert-Result ($commands[3] -like 'pkgbuild *--identifier org.quantumops.desktop --version 3.0.0 --install-location /Applications *' -and
+    $scripts = Join-Path $staging.FullName 'scripts'
+    Assert-Result ((Get-FileHash "$scripts/postinstall").Hash -eq (Get-FileHash "$PSScriptRoot/macos/postinstall").Hash) 'signed Mac package stages launch hook'
+    Assert-Result ($commands[3] -like "pkgbuild *--identifier org.quantumops.desktop --version 3.0.0 --install-location /Applications --scripts $scripts *" -and
         $commands[4] -like "productbuild *--sign $installer --timestamp *" -and
         $commands[5] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
     Assert-Result ($commands[6] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and

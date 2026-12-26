@@ -5,6 +5,13 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="QuantumOps.ico" SourceFile="src\QuantumOps\QuantumOps.ico" />
     <Property Id="ARPPRODUCTICON" Value="QuantumOps.ico" />
+    <!-- Only the interactive client should start the app, never the installer service. -->
+    <CustomAction Id="OpenQuantumOps" FileRef="QuantumOpsExe" ExeCommand=""
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <InstallUISequence>
+      <Custom Action="OpenQuantumOps" OnExit="success"
+              Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH AND NOT QOPS_NO_LAUNCH" />
+    </InstallUISequence>
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="QuantumOps" />
     </StandardDirectory>

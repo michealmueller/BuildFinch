@@ -46,6 +46,7 @@ dotnet test QuantumOps.slnx --no-build --collect:"XPlat Code Coverage"
 dotnet run --no-build --project tests/Transfer
 dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 ./packaging/test-signing.ps1
+sh packaging/test-postinstall.sh  # Git for Windows provides sh
 ```
 
 Launch manually with `dotnet run --project src/QuantumOps`. Automated tests
@@ -74,14 +75,14 @@ an independent checksum. The signing tests use simulations.
 
 Run `./packaging/bootstrap.ps1` on a new Windows build host. For upgrades,
 place the previous release files in `dist/<previous version>/` and verify their
-SHA-256 digests against GitHub. The example uses the 3.3.0 to 3.3.1 upgrade.
+SHA-256 digests against GitHub. The example uses the 3.3.1 to 3.3.2 upgrade.
 Change `$previous` for the next release. Use a fresh staging directory so that
 only the six new files reach the release folder.
 
 ```powershell
 $releaseSha = git rev-parse HEAD
 if (git status --porcelain) { throw "Use a clean checkout for release builds" }
-$previous = '3.3.0'
+$previous = '3.3.1'
 $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
 $out = "dist/$version"
 if (Test-Path -LiteralPath $out) { throw "Release folder already exists" }

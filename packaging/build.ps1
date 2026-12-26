@@ -64,7 +64,7 @@ try {
         (Get-Content packaging/Info.plist -Raw).Replace('@VERSION@',$version) | Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
         & $sign sign $app
         $component = "$work/QuantumOps-$arch.pkg"
-        & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
+        & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --scripts "$PSScriptRoot/macos" --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
         & $mac product "$out/QuantumOps-$version-$rid.pkg" --package $component --host-architectures $arch --title "QuantumOps $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
     }
 } finally { Pop-Location }

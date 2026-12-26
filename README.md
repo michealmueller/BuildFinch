@@ -1,4 +1,4 @@
-# QuantumOps 3.3.1
+# QuantumOps 3.3.2
 
 QuantumOps connects directly to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
@@ -15,6 +15,7 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 
 ## What's new in 3.3
 
+- **3.3.2** opens QuantumOps at the end of an interactive Windows or macOS installation.
 - **3.3.1** keeps the full `.tar.gz` extension on downloaded archives. The source tree now contains only the standalone desktop application, its tests and supporting files.
 - Connect to list accessible Expo projects. A single result opens automatically. Choose from the list for multiple results, or use **Choose project** and enter a project UUID if listing is unavailable.
 - In **Settings → Default project**, choose **Make default** to pin the current project for future launches. **Use last opened** resumes your most recent project. Switching projects leaves the pin intact. Forgetting the token removes the pin.
@@ -50,7 +51,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 ## What's new in 3.0
 
 - **About → Software updates** checks a trusted HTTPS directory or a local or shared folder at startup and daily while running. The About badge indicates a newer compatible build. **Get update** opens the package in your browser or the release folder in your file manager. You choose when to run the installer. The update client never uses your Expo token.
-- **About → Release history** includes offline notes for 2.0.0 through 3.3.1.
+- **About → Release history** includes offline notes for 2.0.0 through 3.3.2.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -154,14 +155,16 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.3.1` with both scripts to keep this release separate. Each contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.3.2` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.3.1-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.3.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.3.1-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.3.1-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.3.2-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.3.2-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.3.2-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.3.2-osx-x64.pkg | /Applications/QuantumOps.app |
+
+Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 
 These packages are for evaluation. The MSI lacks an Authenticode signature. The Mac app bundles have local ad hoc signatures. The PKGs lack Developer ID signing and notarization. OS trust checks may block them. See [packaging and release checks](packaging/README.md) before distributing.
 

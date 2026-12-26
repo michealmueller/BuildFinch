@@ -18,9 +18,17 @@ Each run uses a fresh staging folder under packaging/bin. By default the finishe
 
 Linux x64 ships as a self-contained tar.gz with executable permissions. The dist directory contains the installers, Linux archive and SHA256SUMS.txt. Staging and release outputs are ignored by Git. On first launch, each user connects their own Expo account with a token. Confirm a second launch reuses the OS credential, and that Settings → Forget token removes it. Verify Keychain access again after upgrades on a Mac.
 
+## Launch after installation
+
+The Windows MSI starts the installed executable on successful completion of a full interactive install or major upgrade. Its UI action runs once and lets setup finish without waiting for the app to close. Use `msiexec /i QuantumOps-3.3.2-win-x64.msi QOPS_NO_LAUNCH=1` to opt out. Reduced, basic and silent modes, repairs, patches and removals skip launch.
+
+Both Mac package workflows include `macos/postinstall`. The hook checks the target volume, command-line install flag, console owner and interactive Installer process. It opens QuantumOps in that user's session with the user's privileges. A blocked launch leaves the installation intact. Run `sh packaging/test-postinstall.sh` from the root to exercise the hook with simulated system commands. On Windows, use the shell included with Git for Windows.
+
+Before distribution, test an interactive install and upgrade in a disposable user session on each installer platform. Confirm one window opens with the correct user profile. Confirm a silent install stays quiet. On Windows also test repair, removal and the opt-out property. The Linux archive has no install hook.
+
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.3.0` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.3.1` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **About → Browse**, select `dist`, then **Save & check**. A copy of the feed beside a portable executable also serves as a default if the user has never selected a source. A saved choice in the user's `update-source.json` overrides this default.
 
@@ -83,7 +91,7 @@ The release script signs nested code before the hardened app, enables the [.NET 
 ## Validation and release checklist
 
 - On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the Q in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
-- On each target OS, install 3.3.0 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.3.1 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
+- On each target OS, install 3.3.1 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.3.2 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
 - For Windows distribution, sign the executable and installer with the organization's code-signing credentials and test install, Start menu launch, upgrade and uninstall in a clean Windows environment.

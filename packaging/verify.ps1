@@ -24,6 +24,36 @@ try {
     # WiX 5 may report the wrong Schedule on decompile. Inspect the compiled action sequence.
     $windowsInstaller = New-Object -ComObject WindowsInstaller.Installer
     $database = $windowsInstaller.OpenDatabase((Resolve-Path "$base-win-x64.msi").Path, 0)
+    # Type 18 runs the installed EXE. Async + Continue (192) detaches it from setup.
+    $launch = $installer.SelectSingleNode("//*[local-name()='InstallUISequence']/*[@Action='OpenQuantumOps']")
+    $view = $database.OpenView('SELECT `Type`, `Source`, `Target` FROM `CustomAction` WHERE `Action` = ''OpenQuantumOps''')
+    try {
+        $view.Execute()
+        $action = $view.Fetch()
+        if (!$action -or $action.IntegerData(1) -ne (18 + 192) -or $action.StringData(2) -ne 'QuantumOpsExe' -or
+            $action.StringData(3) -or $launch.OnExit -ne 'success' -or
+            $installer.SelectNodes("//*[@Action='OpenQuantumOps']").Count -ne 1) {
+            throw 'Expected a single successful UI exit to launch the installed app.'
+        }
+    } finally { $view.Close() }
+    # Evaluate the compiled condition in an isolated MSI session without running any actions.
+    $session = $windowsInstaller.OpenPackage((Resolve-Path "$base-win-x64.msi").Path, 1)
+    try {
+        $session.Property('UILevel') = '5'
+        foreach ($property in 'Installed','REMOVE','REINSTALL','PATCH','QOPS_NO_LAUNCH') {
+            $session.Property($property) = '1'
+            if ($session.EvaluateCondition($launch.Condition) -ne 0) { throw "Launch should skip $property" }
+            $session.Property($property) = ''
+        }
+        $session.Property('WIX_UPGRADE_DETECTED') = 'previous'
+        if ($session.EvaluateCondition($launch.Condition) -ne 1) { throw 'Expected launch after interactive upgrade.' }
+        $session.Property('WIX_UPGRADE_DETECTED') = ''
+        foreach ($level in 2,3,4,5) {
+            $session.Property('UILevel') = "$level"
+            if ($session.EvaluateCondition($launch.Condition) -ne [int]($level -eq 5)) { throw "Unexpected launch at UI level $level" }
+        }
+    } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($session) }
+    Write-Output 'Windows installer launch and suppression conditions verified.'
     $view = $database.OpenView('SELECT `Action`, `Sequence` FROM `InstallExecuteSequence`')
     $sequence = @{}
     try {
@@ -79,6 +109,12 @@ try {
         if ($info -notmatch 'Identifier:\s+org\.quantumops\.desktop\s' -or
             $info -notmatch "Version:\s+$([regex]::Escape($version))\s" -or $info -notmatch "Architectures:\s+$arch" -or $info -notmatch 'Install location:\s+/Applications' -or
             $list -notmatch '(?m)^-rwxr-xr-x .+Contents/MacOS/QuantumOps$') { throw "Invalid $arch installer" }
+        $scripts = (& $mac list --scripts -l $pkg) -join "`n"
+        & $mac extract --scripts --component "QuantumOps-$arch.pkg" $pkg "$work/$target-scripts"
+        if ($scripts -notmatch '(?m)^-rwxr-xr-x .+/postinstall$' -or
+            (Get-FileHash "$work/$target-scripts/postinstall").Hash -ne (Get-FileHash "$PSScriptRoot/macos/postinstall").Hash) {
+            throw "Missing or invalid $arch postinstall launch hook."
+        }
         & $mac extract --verify --component "QuantumOps-$arch.pkg" $pkg "$work/$target"
         $contents="$work/$target/QuantumOps.app/Contents"
         foreach ($name in 'Info.plist','Resources/QuantumOps.icns','_CodeSignature/CodeResources','MacOS/libAvaloniaNative.dylib','MacOS/libSkiaSharp.dylib','MacOS/libHarfBuzzSharp.dylib') {
