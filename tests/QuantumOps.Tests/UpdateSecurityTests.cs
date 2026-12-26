@@ -8,6 +8,25 @@ namespace QuantumOps.Tests;
 
 public class AutomaticUpdateSecurityTests
 {
+    [Fact]
+    public void UpdateKeysHaveDisjointReleaseRanges()
+    {
+        var local = UpdateClient.PublicKey("3.5.0");
+        var hosted = UpdateClient.PublicKey("3.5.2");
+        Assert.Equal(local, UpdateClient.PublicKey("3.5.1"));
+        Assert.Equal(hosted, UpdateClient.PublicKey("4.0.0"));
+        Assert.NotEqual(local, hosted);
+        foreach (var pin in new[] { local, hosted })
+        {
+            using var key = ECDsa.Create();
+            key.ImportSubjectPublicKeyInfo(pin, out var consumed);
+            Assert.Equal(pin.Length, consumed);
+            Assert.Equal(256, key.KeySize);
+        }
+        Assert.Throws<CryptographicException>(() => UpdateClient.PublicKey("3.5.1-preview"));
+        Assert.Throws<CryptographicException>(() => UpdateClient.PublicKey("3.5.1.0"));
+    }
+
     [Theory]
     [InlineData(PublisherStatus.Unsigned, false, true)]
     [InlineData(PublisherStatus.Unsigned, true, false)]

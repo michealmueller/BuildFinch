@@ -14,6 +14,10 @@ Both commands work without Expo credentials. The transfer harness uses a tempora
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
 - Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
 
+## 3.5.1 pipeline
+
+Run `./packaging/test-artifact.ps1` for the version, transition, signing and draft tests. These use an ephemeral key, sample packages and a simulated GitHub API. Check that changing the manifest, replacing a package, failing the secret scan or selecting the wrong key stops release preparation. The .NET suite checks both embedded keys across the transition boundary. See the [release procedure](../packaging/README.md#signed-github-updates) before testing a real artifact.
+
 ## 3.5 security and recovery
 
 Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `QUANTUMOPS_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.

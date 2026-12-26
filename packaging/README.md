@@ -60,43 +60,52 @@ Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
 ## Signed GitHub updates
 
-Release from the reviewed public `main` commit. Use a clean output directory and
-the final installer bytes. After package creation and any OS signing or notarization,
-run `./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom 3.4.1 -SignUpdates`
-on the Windows release account. Include the prior release packages in staging.
-The comparison must match `PreviousRelease` in the project file. Keep both
-GitHub releases and their signed manifests available for recovery. Windows
-needs the exact current MSI as a fallback before it can remove the current app.
-Ordinary development verification without `-SignUpdates`
-creates an unsigned manual feed and cannot be published for automatic updates.
+[Build installers](../.github/workflows/installers.yml) runs on pushes to protected
+main. It tests the app, builds once on a Windows runner and checks all four
+packages. Every successful build stores the installers, SHA256SUMS.txt and
+updates.json together for seven days. The artifact name identifies the commit
+and attempt. CI never reads Expo credentials. The interactive tray test stays local.
 
-The release profile's Windows CNG key is named `org.quantumops.desktop.updates.v1`.
-Only its public SubjectPublicKeyInfo is stored in the repository. The signing
-script checks the public key against the app's pin and signs the exact UTF-8
-bytes of `updates.json` with ECDSA P-256 and SHA-256. The detached signature
-`updates.json.sig` is 64 bytes in IEEE P1363 format. Never reformat the manifest
-after signing. Never run unreviewed code under the signing account. If the key
-is lost, installed apps cannot verify a new key without a manual upgrade.
+When the project version increases from the first parent, the workflow checks
+the previous stable release and compares upgrade metadata. After 3.5.1 a fresh
+runner downloads the exact artifact ID, recomputes the manifest and checksums,
+checks the signing key against actions-public-key.txt and signs the original
+manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
+64 bytes. Only that signing step receives QUANTUMOPS_UPDATE_SIGNING_KEY from
+the main-only update-signing environment. Never expose the key to PRs or build
+tools. Rotating or losing it requires a new trusted transition or manual updates.
 
-Copy just the seven new files to a separate folder. Run
-`./packaging/test-release.ps1 -Directory $out` to verify the manifest,
-publisher identities, package names, sizes and checksums. The signed manifest
-pins the Windows leaf certificate SHA-256 fingerprint and Apple team ID when signed.
-Upload exactly seven assets to a GitHub draft tagged `X.Y.Z` in
-`michealmueller/qops`: the four packages, `SHA256SUMS.txt`, `updates.json` and
-`updates.json.sig`. Verify the signed directory with the release test in
-[AGENTS.md](../AGENTS.md#package-and-verify) and match all remote digests before
-publishing. Add `-DraftId $draftId` to the release check to compare the draft,
-annotated tag and public main with the clean checkout. This uses Git Credential
-Manager. Only add `-Publish` when authorized to publish. This guard runs in the
-script and cannot prevent someone from publishing directly in GitHub.
-The manifest binds the product, version, platforms, exact filenames,
-sizes and package hashes. The GitHub notes are plain text and never supply URLs.
-Manifest signing does not replace Authenticode, Developer ID or notarization.
+The draft job has release write access and no signing key. It verifies the
+signed files and successful main Secret scan, creates an annotated version tag,
+prepares release notes and compares all seven uploaded digests. The user reviews
+and publishes in GitHub Releases. A draft alone does not trigger app updates.
+Use the original draft job for retries. A failed job may leave a partial draft.
+The workflow permits unsigned OS installers while publisher certificates are
+unavailable. Review that policy and the draft notes before enabling OS signing.
+
+### One-time 3.5.1 transition
+
+The signing job tests the hosted key without signing this version. The original
+Windows profile must sign the exact 3.5.1 artifact so 3.5.0 can verify it.
+
+1. Check out the clean main commit. Confirm the successful main push run,
+   workflow path, SHA and attempt. Verify the downloaded ZIP against its GitHub
+   SHA-256 digest. Extract only the six expected flat files to a new staging
+   directory and run Assert-BuildArtifact from Pipeline.ps1.
+2. Add the verified 3.5.0 packages to staging. After bootstrap, run
+   `./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom 3.5.0 -SignUpdates -AllowUnsignedInstallers`.
+   Compare every original file with the artifact. Only the signature is new.
+3. Copy just the four 3.5.1 packages, checksums, manifest and signature to a
+   fresh release directory. Run `./packaging/test-release.ps1 -Directory $out -AllowUnsignedInstallers`
+   and run the release tests with QUANTUMOPS_TEST_RELEASE pointing to that directory.
+4. With draft authorization, supply a release token via GH_TOKEN in the process
+   environment and run `./packaging/new-draft.ps1 -Directory $out`. Clear the token
+   afterwards. Keep this release available for users of the old verification key.
+   Keep the previous packages available for recovery. Never reformat signed files.
 
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.4.1` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.5.0` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **About → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
@@ -159,7 +168,7 @@ The release script signs nested code before the hardened app, enables the [.NET 
 ## Validation and release checklist
 
 - On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the Q in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
-- On each target OS, install 3.4.1 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.5.0 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
+- On each target OS, install 3.5.0 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.5.1 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
 - For Windows distribution, sign the executable and installer with the organization's code-signing credentials and test install, Start menu launch, upgrade and uninstall in a clean Windows environment.

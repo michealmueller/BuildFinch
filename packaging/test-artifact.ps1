@@ -1,0 +1,113 @@
+# Isolated pipeline rehearsal. No real API calls, Git writes or production keys.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Pipeline.ps1"
+. "$PSScriptRoot/UpdateManifest.ps1"
+function Confirm-Artifact([bool]$Result, [string]$Name) {
+    if (!$Result) { throw "Failed $Name" }
+    Write-Output "Passed $Name"
+}
+function Expect-Rejection([scriptblock]$Action, [string]$Message) {
+    try { & $Action } catch {
+        if ($_.Exception.Message -notlike "*$Message*") { throw }
+        Write-Output "Rejected $Message"
+        return
+    }
+    throw "Expected $Message"
+}
+Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.1' '3.5.0') -eq 'build') 'ordinary merge'
+Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.0' '3.5.0') -eq 'transition') 'signer transition'
+Confirm-Artifact ((Get-ReleaseMode '3.6.0' '3.5.1' '3.5.1') -eq 'draft') 'version bump'
+Expect-Rejection { Get-ReleaseMode '3.6.0' '3.5.1' '3.5.0' } 'Publish the transition'
+Expect-Rejection { Get-ReleaseMode '3.5.1' '3.6.0' '3.5.0' } 'Version regression'
+Expect-Rejection { Get-ReleaseMode '3.6.0-beta' '3.5.1' '3.5.1' } 'stable three-part'
+Confirm-Artifact ((Get-ReleasePublicKey '3.5.1') -cne (Get-ReleasePublicKey '3.5.2')) 'distinct production pins'
+$testKey = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+$work = [IO.Directory]::CreateTempSubdirectory()
+$savedToken = $env:GH_TOKEN
+$savedSigner = $env:QUANTUMOPS_UPDATE_SIGNING_KEY
+try {
+    $root = $work.FullName
+    $tools = $work.CreateSubdirectory('packaging').FullName
+    $src = $work.CreateSubdirectory('src/QuantumOps/Updates').FullName
+    $dir = $work.CreateSubdirectory('artifact').FullName
+    foreach ($script in 'sign-artifact','Pipeline','UpdateManifest','ReleaseChecks','new-draft') {
+        Copy-Item -LiteralPath "$PSScriptRoot/$script.ps1" -Destination $tools
+    }
+    $pin = [Convert]::ToBase64String($testKey.ExportSubjectPublicKeyInfo())
+    $secret = [Convert]::ToBase64String($testKey.ExportPkcs8PrivateKey())
+    Set-Content "$src/actions-public-key.txt" $pin
+    function New-Fixture([string]$Number) {
+        Set-Content "$src/../QuantumOps.csproj" "<Project><PropertyGroup><Version>$Number</Version><PreviousRelease>3.5.1</PreviousRelease></PropertyGroup></Project>"
+        $lines = foreach ($name in Get-PackageNames $Number) {
+            [IO.File]::WriteAllText("$dir/$name", $name)
+            "$((Get-FileHash "$dir/$name").Hash)  $name"
+        }
+        Set-Content "$dir/SHA256SUMS.txt" $lines
+        Write-UpdateManifest $dir $Number
+    }
+    New-Fixture '3.5.1'
+    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $secret
+    & "$tools/sign-artifact.ps1" $dir
+    Confirm-Artifact (!(Test-Path "$dir/updates.json.sig")) 'transition never gets hosted signature'
+    $dir = $work.CreateSubdirectory('future').FullName
+    New-Fixture '3.6.0'
+    Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } 'secret is unavailable'
+    Expect-Rejection { New-PipelineSignature ([byte[]]@(1)) 'another-key' $secret } 'does not match'
+    Add-Content "$dir/updates.json" ' '
+    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'manifest mismatch'
+    New-Fixture '3.6.0'
+    Add-Content "$dir/QuantumOps-3.6.0-win-x64.msi" 'changed'
+    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'checksum mismatch'
+    New-Fixture '3.6.0'
+    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $secret
+    & "$tools/sign-artifact.ps1" $dir
+    Assert-ReleaseFiles $dir '3.6.0' $pin @{}
+    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'six regular build files'
+
+    $env:GH_TOKEN = 'test'
+    $mock = @{sha=('a' * 40); scan='success'; uploads=0; tag=$null; release=$null}
+    function git { if ($args[0] -eq 'rev-parse') { return $mock.sha }; if ($args[0] -ne 'status') { throw 'Unexpected git operation' } }
+    function Invoke-RestMethod($Uri,$Headers,$Method,$Body,$MaximumRedirection,$ContentType,$InFile) {
+        if ($Method -and $Method -ne 'Post') { throw 'Unexpected HTTP method' }
+        switch -Wildcard ($Uri) {
+            '*/branches/main' { return @{commit=@{sha=$mock.sha}} }
+            '*/releases/latest' { return @{tag_name='3.5.1'} }
+            '*/actions/workflows/*' { return @{workflow_runs=@(@{conclusion=$mock.scan})} }
+            '*/releases?per_page=*' { return $mock.release }
+            '*/git/matching-refs/*' { return $mock.tag }
+            '*/git/tags' { return @{sha='tag-sha'} }
+            '*/git/tags/tag-sha' { return @{object=@{sha=$mock.sha}} }
+            '*/git/refs' { $mock.tag=@{ref='refs/tags/3.6.0';object=@{type='tag';sha='tag-sha'}}; return }
+            '*/releases/generate-notes' { return @{body='Changes'} }
+            '*/releases' {
+                $mock.release = $Body | ConvertFrom-Json -AsHashtable
+                if (!$mock.release.draft) { throw 'Publishing is forbidden' }
+                $mock.release.assets = @()
+                $mock.release.id = 10
+                return $mock.release
+            }
+            '*/releases/10/assets*' {
+                $file = Get-Item -LiteralPath $InFile
+                $uploaded = @{name=$file.Name;state='uploaded';size=$file.Length;digest="sha256:$((Get-FileHash $file.FullName).Hash)"}
+                $mock.release.assets += $uploaded
+                $mock.uploads++
+                return $uploaded
+            }
+            '*/releases/10' { return $mock.release }
+            default { throw 'Unexpected request' }
+        }
+    }
+    $mock.scan='failure'
+    Expect-Rejection { & "$tools/new-draft.ps1" $dir } 'Secret scan'
+    $mock.scan='success'
+    & "$tools/new-draft.ps1" $dir
+    & "$tools/new-draft.ps1" $dir
+    Confirm-Artifact ($mock.uploads -eq 7 -and $mock.release.draft) 'retry without replacing assets or publishing'
+    $mock.release.draft=$false
+    Expect-Rejection { & "$tools/new-draft.ps1" $dir } 'existing release'
+} finally {
+    $env:GH_TOKEN = $savedToken
+    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $savedSigner
+    $testKey.Dispose()
+    $work.Delete($true)
+}

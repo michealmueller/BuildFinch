@@ -1,3 +1,8 @@
+function Get-ReleasePublicKey([version]$Version) {
+    $name = if ($Version -le [version]'3.5.1') { 'update-public-key.txt' } else { 'actions-public-key.txt' }
+    return (Get-Content "$PSScriptRoot/../src/QuantumOps/Updates/$name" -Raw).Trim()
+}
+
 function Get-WindowsPublisher([string]$Path, [switch]$AllowUnsignedInstallers) {
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -eq 'NotSigned' -and !$signature.SignerCertificate -and $AllowUnsignedInstallers) { return }

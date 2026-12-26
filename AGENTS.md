@@ -48,6 +48,7 @@ dotnet run --no-build --project tests/Transfer
 dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 ./packaging/test-signing.ps1
 ./packaging/test-security.ps1
+./packaging/test-artifact.ps1
 sh packaging/test-postinstall.sh  # Git for Windows provides sh
 ```
 
@@ -85,75 +86,30 @@ the Windows release account.
 
 ## Package and verify
 
-Run `./packaging/bootstrap.ps1` on a new Windows build host. For upgrades,
-place the previous release files in `dist/releases/<previous version>/` and verify their
-SHA-256 digests against GitHub. Use the public release files, since earlier test packages with the same version differ. The example uses the 3.4.1 to 3.5.0 upgrade.
-Change `$previous` for the next release. The example explicitly permits unsigned
-installers pending publisher certificates. For signed builds set `$policy = @{}`
-and follow the [publisher steps](packaging/README.md#signing-readiness-and-release-validation)
-before verification. Use a fresh staging directory so that
-only the seven new files reach the release folder.
+The [Build installers workflow](.github/workflows/installers.yml) runs on pushes
+to protected main. Keep PR checks and build steps free of signing credentials.
+Never run unreviewed code in the update-signing environment. Review workflow,
+packaging and key changes carefully. Keep action references pinned to full SHAs.
 
-```powershell
-$releaseSha = git rev-parse HEAD
-if (git status --porcelain) { throw "Use a clean checkout for release builds" }
-$previous = '3.4.1'
-$policy = @{ AllowUnsignedInstallers = $true }
-./packaging/check-signing.ps1 @policy
-$prior = "dist/$previous"
-if (Test-Path "dist/releases/$previous") { $prior = "dist/releases/$previous" }
-$version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
-$out = "dist/releases/$version"
-if (Test-Path -LiteralPath $out) { throw "Release folder already exists" }
-$stage = (New-Item -ItemType Directory -Path "packaging/bin/release-$([guid]::NewGuid())").FullName
-Copy-Item -Path "$prior/QuantumOps-$previous-*" -Destination $stage
-./packaging/build.ps1 -OutputDirectory $stage
-./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom $previous -SignUpdates @policy
-if ((git rev-parse HEAD) -ne $releaseSha -or (git status --porcelain)) { throw "Source changed during packaging" }
-New-Item -ItemType Directory -Path $out | Out-Null
-Copy-Item -Path "$stage/QuantumOps-$version-*","$stage/SHA256SUMS.txt","$stage/updates.json","$stage/updates.json.sig" -Destination $out
-./packaging/test-release.ps1 -Directory $out @policy
-$env:QUANTUMOPS_TEST_RELEASE = (Resolve-Path $out).Path
-try { dotnet test QuantumOps.slnx --filter "FullyQualifiedName~VerifyLocalSignedPackages|FullyQualifiedName~ReleaseInstallerHasExpectedNativePublisherStatus" }
-finally { Remove-Item Env:QUANTUMOPS_TEST_RELEASE }
-```
-
-The Windows release profile holds a non-exportable ECDSA P-256 key. Only the
-public key in `src/QuantumOps/Updates/update-public-key.txt` belongs in Git.
-Use [the signing guide](packaging/README.md#signed-github-updates). Never generate
-a replacement key to make verification pass. Replacing the key without a trusted
-transition requires users to install a new version manually.
-
-Verification checks package contents, architectures and upgrade metadata.
-Report native installation, live Expo and upgrade trials separately. Default
-builds have an unsigned Windows MSI, ad hoc signed Mac apps and unsigned,
-unnotarized PKGs. Disclose this in the release notes. Follow the packaging
-guide for production signing and notarization.
+- Ordinary merges produce a seven-day Actions artifact with four packages,
+  checksums and an unsigned manifest. Do not publish this artifact as an update.
+- For 3.5.1 only, confirm the hosted key check passed, download the exact
+  main artifact, then follow the [transition procedure](packaging/README.md#signed-github-updates).
+  The existing Windows profile signs this release once. Do not replace its key.
+- Later version bumps automatically sign the manifest and create a draft.
+  Set PreviousRelease to the latest published stable version. Do not rebuild
+  packages, sign locally or create a second tag. Publish the pending draft
+  before merging another version bump.
 
 ## Publish on GitHub
 
-1. On release authorization, run `git tag -a $version $releaseSha -m "QuantumOps $version"`
-   with the recorded SHA, then `git push origin "refs/tags/$version"`. Verify
-   the peeled tag points to the build commit using
-   `git ls-remote origin "refs/tags/$version*"`.
-2. Create a draft named `QuantumOps X.Y.Z` for that tag. Include changes,
-   platform requirements, upgrade instructions and signing status. Use GitHub
-   Releases or the authenticated GitHub REST API. This workstation uses Git
-   Credential Manager. Keep authorization in memory and use it only with
-   GitHub's API and upload hosts. Never print credentials or store them in scripts.
-3. Upload the Windows x64 MSI, macOS arm64 and x64 PKGs, Linux x64 tar.gz,
-   `SHA256SUMS.txt`, `updates.json` and `updates.json.sig`. For the API, create the draft via
-   `POST /repos/{owner}/{repo}/releases`, then send each file as binary to
-   the returned upload URL with its filename. Resume an interrupted draft by
-   checking existing asset digests before uploading missing files.
-4. Run `./packaging/test-release.ps1 -Directory $out -DraftId $draftId @policy`
-   to verify the commit, tag, local files and all seven remote asset digests.
-   Only with explicit publication authorization, repeat that command with
-   `-Publish` to recheck and publish as the latest stable release. Recheck
-   the release URL, tag, assets, public visibility and clean Git status.
-5. Test the public latest-release endpoint without credentials. By default,
-   QuantumOps 3.4+ checks GitHub on startup and daily, verifies the detached
-   signature and downloads the package automatically. It checks the hash and
-   waits for user approval to install. Preserve explicit source and download
-   preferences on upgrade. Older clients need a one-time manual upgrade.
-   Custom directory feeds remain manual. For a mirror, publish the listing last.
+Wait for both Secret scan and Build installers to pass for the release commit.
+Verify the annotated tag points to the reviewed SHA and all seven draft assets
+passed the digest checks. Review generated release notes, platform requirements
+and OS signing status. Never publish a partial draft. Rerun a failed draft job
+against its original artifacts. Do not move existing tags or replace files.
+
+Only with explicit release approval, publish the verified draft as latest stable.
+Confirm the public latest endpoint, all seven digests, update detection and the
+downloaded package hash. Leave installation to the user unless separately requested.
+Report actual OS installation tests separately from structural checks.

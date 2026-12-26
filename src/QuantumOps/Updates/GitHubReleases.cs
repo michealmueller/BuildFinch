@@ -29,9 +29,13 @@ sealed partial class UpdateClient
         bool? Prerelease, string? Body, ReleaseAsset[] Assets);
     internal record SignedManifest(string Product, string Version, string[] Targets, UpdateAsset[] Files);
 
-    static byte[] PublicKey()
+    // Use the requested version, never a field inside the unverified listing.
+    internal static byte[] PublicKey(string version)
     {
-        using var stream = typeof(UpdateClient).Assembly.GetManifestResourceStream("UpdatePublicKey")!;
+        if (!Version.TryParse(version, out var parsed) || parsed.Build < 0 ||
+            parsed.Revision >= 0 || parsed.ToString() != version) throw new CryptographicException();
+        var resource = parsed <= new Version(3, 5, 1) ? "UpdatePublicKey" : "ActionsUpdatePublicKey";
+        using var stream = typeof(UpdateClient).Assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         return Convert.FromBase64String(reader.ReadToEnd());
     }
@@ -82,7 +86,7 @@ sealed partial class UpdateClient
     internal SignedManifest Authenticate(byte[] data, byte[] signature, string version)
     {
         using var key = ECDsa.Create();
-        key.ImportSubjectPublicKeyInfo(trustedKey ?? PublicKey(), out _);
+        key.ImportSubjectPublicKeyInfo(trustedKey ?? PublicKey(version), out _);
         if (signature.Length != 64 || !key.VerifyData(data, signature, HashAlgorithmName.SHA256))
             throw new CryptographicException();
         var manifest = JsonSerializer.Deserialize<SignedManifest>(data, Json);
