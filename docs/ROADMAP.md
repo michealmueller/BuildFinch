@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.6.3 · Test maintenance
+
+- Replace the legacy xUnit v2 packages with xUnit v3 and keep headless Avalonia tests running under VSTest. See the [migration results](TESTING.md#xunit-v3-migration-sec-002).
+
 ## 3.6.2 · Service Monitor
 
 - Rename services while keeping the URL, check history and pause state. Use the new name in future alerts.
