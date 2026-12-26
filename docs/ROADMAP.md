@@ -2,7 +2,7 @@
 
 ## 3.5.3 · Microsoft Store packaging
 
-Build and validate a Windows x64 MSIX before creating each release draft. Keep the MSIX in GitHub Actions for manual Partner Center submission. Store installations receive updates through Microsoft Store.
+Build and validate a Windows x64 MSIX before creating each release draft. Attach the unsigned MSIX to GitHub Releases for manual Partner Center submission. Store installations receive updates through Microsoft Store.
 
 ## 3.5.1 · GitHub Actions builds and signing transition
 

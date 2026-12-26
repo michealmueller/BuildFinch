@@ -81,13 +81,14 @@ The app version is followed by a zero fourth component in the MSIX manifest.
    for the release commit. The run summary shows **Microsoft Store · Windows x64**.
    Use a **Release build** from the version bump. Ordinary merges are marked
    **Validation build** because they reuse a version already submitted.
-2. Download `QuantumOps-<version>-win-x64.msix` directly within 30 days.
-   A rerun adds an attempt number to the filename. Check the SHA-256 against
-   the summary with `Get-FileHash -Algorithm SHA256 <path>`.
+2. Download `QuantumOps-<version>-win-x64.msix` from the matching GitHub release.
+   Check its SHA-256 against the run summary with `Get-FileHash -Algorithm SHA256 <path>`.
+   The Actions copy is also available for 30 days and may have an attempt
+   suffix on reruns. The release filename stays the same.
 3. After approving the release, create a new submission under QuantumOps in
    Partner Center. Upload the MSIX under **Packages** and review the submission
    before sending it for certification. The workflow never signs into Partner
-   Center, submits the package or adds it to the standalone GitHub release.
+   Center or submits the package.
 
 Explain the restricted `runFullTrust` capability during submission. QuantumOps
 is a Win32 Avalonia desktop app that uses the Windows credential store,
@@ -97,8 +98,8 @@ Increase the project version for each new submission.
 
 Store installations use Store updates. The standalone GitHub updater and
 rollback controls are disabled in that build. The Store job has no signing
-credentials and does not modify the four standalone packages, update manifest
-or release draft.
+credentials. The signed update manifest and SHA256SUMS.txt cover only the four
+standalone packages. Use the Windows MSI for standalone installation.
 
 To exercise packaging locally with PowerShell 7.3+ and the Windows SDK, run
 from the repository root.
@@ -126,14 +127,20 @@ the main-only update-signing environment. Never expose the key to PRs or build
 tools. Rotating or losing it requires a new trusted transition or manual updates.
 
 The draft job has release write access and no signing key. It verifies the
-signed files and successful main Secret scan, creates an annotated version tag,
-prepares release notes and compares all seven uploaded digests. The user reviews
+seven standalone files and successful main Secret scan, downloads the raw MSIX
+by the Store job's artifact ID and checks its SHA-256 before creating a tag.
+It labels the MSIX for Partner Center and compares all eight uploaded digests.
+For independent draft verification, pass the seven standalone files in
+`-Directory`, the separate MSIX path in `-StorePackage` and the Store job's
+SHA-256 in `-StoreSha256` to `test-release.ps1` with `-DraftId`. The user reviews
 and publishes in GitHub Releases. A draft alone does not trigger app updates.
 Use the original draft job for retries. A failed job may leave a partial draft.
 The workflow permits unsigned OS installers while publisher certificates are
 unavailable. Review that policy and the draft notes before enabling OS signing.
 
 ### One-time 3.5.1 transition
+
+These historical steps use the scripts from tag 3.5.1, before the MSIX was added.
 
 The signing job tests the hosted key without signing this version. The original
 Windows profile must sign the exact 3.5.1 artifact so 3.5.0 can verify it.

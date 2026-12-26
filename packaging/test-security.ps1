@@ -16,7 +16,7 @@ function Assert-Refused([scriptblock]$Action, [string]$Message) {
 }
 
 $work = [IO.Directory]::CreateTempSubdirectory()
-$dir = $work.FullName
+$dir = $work.CreateSubdirectory('standalone').FullName
 $testSigner = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
 $testKey = [Convert]::ToBase64String($testSigner.ExportSubjectPublicKeyInfo())
 $names = 'QOPS_CURRENT','QOPS_OLD','QOPS_CURRENT_HASH','QOPS_OLD_HASH','QUANTUMOPS_WINDOWS_THUMBPRINT'
@@ -44,15 +44,30 @@ try {
     $assets = foreach ($file in Get-ChildItem -LiteralPath $dir) {
         @{ name=$file.Name; state='uploaded'; size=$file.Length; digest="sha256:$((Get-FileHash $file.FullName).Hash)" }
     }
+    $store = Join-Path $work.FullName "QuantumOps-$version-win-x64.msix"
+    [IO.File]::WriteAllText($store,'store')
+    $storeHash=(Get-FileHash $store).Hash
+    $msix=@{name=(Split-Path $store -Leaf); state='uploaded'; size=5; digest="sha256:$storeHash"}
     $draft = @{ draft=$true; prerelease=$false; tag_name=$version; assets=$assets }
-    Assert-ReleaseDraft $draft $version $dir
+    function Test-Draft { Assert-ReleaseDraft $draft $version $dir $store $storeHash }
+    Assert-Refused { Test-Draft } 'eight assets'
+    $draft.assets=$assets + $msix
+    Test-Draft
+    Assert-Refused { Get-VerifiedStorePackage $store '8.0.0' $storeHash } 'Unexpected Store MSIX'
+    Assert-Refused { Get-VerifiedStorePackage "$store.missing" $version $storeHash } 'Missing Store MSIX'
+    $msix.state='starter'
+    Assert-Refused { Test-Draft } 'Draft does not match'
+    $msix.state='uploaded'
+    $draft.assets=$assets + $msix + $msix
+    Assert-Refused { Test-Draft } 'eight assets'
+    $draft.assets=$assets + $msix
     Write-Output 'Passed complete signed release and matching draft'
     $draft.assets[0].digest = 'sha256:wrong'
-    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'Draft does not match'
+    Assert-Refused { Test-Draft } 'Draft does not match'
     $draft.Remove('prerelease')
-    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'stable draft'
+    Assert-Refused { Test-Draft } 'stable draft'
     $draft.prerelease = $true
-    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'stable draft'
+    Assert-Refused { Test-Draft } 'stable draft'
     $pins['win-x64'] = 'F' * 64
     Assert-Refused { Test-Bundle } 'Invalid release file or publisher'
     $pins.Clear()
