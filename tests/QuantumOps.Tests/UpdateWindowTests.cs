@@ -183,6 +183,52 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task AutomaticUpdateEnablingDownloadsFetchesAvailablePackageOnceWithoutInstalling()
+    {
+        using var f = new UpdateFixture();
+        var settings = new AppPreferences(Path.Combine(f.Dir.FullName, "settings.json"));
+        settings.Save(new(DownloadUpdates: false));
+        var w = OpenUpdates(f);
+        try
+        {
+            await Until(() => Has(w, $"{f.Version} is available"));
+            Assert.True(Has(w, "3.4.1  ·  Automatic downloads"));
+            Assert.Equal(0, f.Downloads);
+            Find<Expander>(w).Single(e => e.Header?.ToString() == "Update settings").IsExpanded = true;
+            var automatic = Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Auto-download updates");
+            automatic.IsChecked = true;
+            await Until(() => Verified(w));
+            Assert.True(Assert.Single(Buttons(w, "Update & Restart")).IsEnabled);
+            automatic.IsChecked = false;
+            automatic.IsChecked = true;
+            Assert.Equal(1, f.Checks);
+            Assert.Equal(1, f.Downloads);
+            Assert.True(Verified(w));
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
+    public async Task AutomaticUpdateEnablingDownloadsRespectsDeferredVersion()
+    {
+        using var f = new UpdateFixture();
+        new AppPreferences(Path.Combine(f.Dir.FullName, "settings.json")).Save(new(DownloadUpdates: false));
+        var w = OpenUpdates(f);
+        try
+        {
+            await Until(() => Has(w, $"{f.Version} is available"));
+            Press(w, "Remind me tomorrow");
+            Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Auto-download updates").IsChecked = true;
+            Assert.True(Has(w, "Reminder set"));
+            Assert.Equal(0, f.Downloads);
+            Press(w, "Check for updates");
+            await Until(() => Verified(w));
+            Assert.Equal(1, f.Downloads);
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public async Task AutomaticUpdateOlderProfilesDownloadByDefaultAndRespectNewOptOutAcrossRestarts()
     {
         using var f = new UpdateFixture();
@@ -195,9 +241,9 @@ public partial class WindowTests
             Assert.Equal(1, f.Downloads);
             Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Auto-download updates").IsChecked = false;
             w.Quit();
-            f.Version = "3.4.2";
+            f.Version = UpdateFixture.NextVersion(2);
             w = OpenUpdates(f);
-            await Until(() => Has(w, "3.4.2 is available"));
+            await Until(() => Has(w, $"{f.Version} is available"));
             Assert.Equal(1, f.Downloads);
             Assert.Equal("Dark", new AppPreferences(path).Value.Theme);
             Assert.False(new AppPreferences(path).Value.DownloadUpdates);
@@ -224,20 +270,20 @@ public partial class WindowTests
             await Until(() => Has(w, "Reminder set"));
             Press(w, "Save & check");
             await Until(() => BadgeCount(w, "About") == 1);
-            Find<Expander>(w).Single(e => e.Header?.ToString() == "What's new in 3.4.1").IsExpanded = true;
+            Find<Expander>(w).Single(e => e.Header?.ToString() == $"What's new in {f.Version}").IsExpanded = true;
             await Until(() => Assert.Single(Buttons(w, "Skip version")).IsEffectivelyVisible);
             Press(w, "Skip version");
             w.Quit();
             w = OpenUpdates(f);
-            await Until(() => Has(w, "Skipping 3.4.1"));
+            await Until(() => Has(w, $"Skipping {f.Version}"));
             Assert.Equal(0, BadgeCount(w, "About"));
-            f.Version = "3.4.2";
+            f.Version = UpdateFixture.NextVersion(2);
             w.Quit();
             w = OpenUpdates(f);
-            await Until(() => Has(w, "3.4.2 is available"));
+            await Until(() => Has(w, $"{f.Version} is available"));
             var cadence = Find<ComboBox>(w).Single(c => c.Items.Contains("Weekly"));
             cadence.SelectedItem = "Weekly";
-            await Until(() => Has(w, "3.4.2 is available"));
+            await Until(() => Has(w, $"{f.Version} is available"));
             Assert.True(new AppPreferences(Path.Combine(f.Dir.FullName,"settings.json")).Value.WeeklyUpdates);
             cadence.SelectedItem = "Manual";
             var checks = f.Checks;

@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.4.1", "win-x64", "Current")]
     [InlineData("3.4.0", "win-x64", "Current")]
     [InlineData("3.3.2", "win-x64", "Current")]
     [InlineData("3.3.1", "win-x64", "Current")]
@@ -22,8 +23,8 @@ public partial class WindowTests
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
     [InlineData("3.10.0", "osx-arm64", "Available")]
-    [InlineData("3.4.1", "osx-x64", "Available")]
-    [InlineData("3.4.1", "linux-x64", "Available")]
+    [InlineData("3.4.2", "osx-x64", "Available")]
+    [InlineData("3.4.2", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
     [InlineData("4.0.0", "linux-arm64", "Unsupported")]
     [InlineData("3.1.0-beta", "win-x64", "Invalid")]
@@ -94,10 +95,11 @@ public partial class WindowTests
         {
             Task<UpdateResult> Check() => client.Check(dir.FullName, "win-x64", default);
             Assert.Equal(UpdateState.Offline, (await Check()).State);
+            var next = UpdateFixture.NextVersion();
             File.WriteAllText(Path.Combine(dir.FullName,"updates.json"),
-                """{"product":"QuantumOps","version":"3.4.1","targets":["win-x64"]}""");
+                JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { "win-x64" } }));
             Assert.Equal(UpdateState.Invalid, (await Check()).State);
-            File.WriteAllText(Path.Combine(dir.FullName, "QuantumOps-3.4.1-win-x64.msi"), "");
+            File.WriteAllText(Path.Combine(dir.FullName, $"QuantumOps-{next}-win-x64.msi"), "");
             var release = await Check();
             Assert.Equal(UpdateState.Available, release.State);
             Assert.Equal(dir.FullName, release.Folder);

@@ -84,19 +84,19 @@ the Windows release account.
 ## Package and verify
 
 Run `./packaging/bootstrap.ps1` on a new Windows build host. For upgrades,
-place the previous release files in `dist/<previous version>/` and verify their
-SHA-256 digests against GitHub. The 3.3.2 public release was built under `dist/releases/3.3.2/` locally. Earlier test packages with the same version differ. The example uses the 3.3.2 to 3.4.0 upgrade.
+place the previous release files in `dist/releases/<previous version>/` and verify their
+SHA-256 digests against GitHub. Use the public release files, since earlier test packages with the same version differ. The example uses the 3.4.0 to 3.4.1 upgrade.
 Change `$previous` for the next release. Use a fresh staging directory so that
 only the seven new files reach the release folder.
 
 ```powershell
 $releaseSha = git rev-parse HEAD
 if (git status --porcelain) { throw "Use a clean checkout for release builds" }
-$previous = '3.3.2'
+$previous = '3.4.0'
 $prior = "dist/$previous"
 if (Test-Path "dist/releases/$previous") { $prior = "dist/releases/$previous" }
 $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
-$out = "dist/$version"
+$out = "dist/releases/$version"
 if (Test-Path -LiteralPath $out) { throw "Release folder already exists" }
 $stage = (New-Item -ItemType Directory -Path "packaging/bin/release-$([guid]::NewGuid())").FullName
 Copy-Item -Path "$prior/QuantumOps-$previous-*" -Destination $stage
