@@ -14,6 +14,18 @@ Both commands work without Expo credentials. The transfer harness uses a tempora
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
 - Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
 
+## 3.4 update checks
+
+The Signature tests render the About card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
+
+Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless About interactions. No real installers run.
+
+- To include an anonymous live metadata check, set `QUANTUMOPS_TEST_PUBLIC_UPDATES=1` on the test process.
+- To verify a local release with the embedded key, set `QUANTUMOPS_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.
+- Before shipping, test **Update & Restart** in disposable Windows, Mac and Linux installations. Confirm application exit, OS prompts, cancellation, retries, single-instance relaunch, saved preferences and download protection. Verify the Linux backup and recovery for unwritable or mixed-use directories.
+
+## Previous releases
+
 Release 3.3 tests cover automatic discovery, manual fallback, default selection, sign-out, safe filenames, migration and storage isolation. Run **pwsh ./packaging/test-readiness.ps1** for distribution and repository checks. The Secret scan workflow uses a checksum-pinned Gitleaks CLI on pushes and pull requests.
 
 Release 3.2 tests cover icon identity, first-run guidance, the taskbar shortcut, timer retries, Explorer recovery, close confirmation, login and taskbar fallback, settings migration and diagnostic redaction. In an interactive Windows session run `dotnet run --project tests/TraySmoke` for a native integration check. It registers and removes its own icon, checks the menu and keyboard callback, and sends a simulated Explorer restart only to its own window.

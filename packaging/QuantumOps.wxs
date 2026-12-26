@@ -5,10 +5,43 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="QuantumOps.ico" SourceFile="src\QuantumOps\QuantumOps.ico" />
     <Property Id="ARPPRODUCTICON" Value="QuantumOps.ico" />
+    <Binary Id="SignatureBanner" SourceFile="$(var.Banner)" />
+    <Property Id="DefaultUIFont" Value="SetupBody" />
+    <UI>
+      <TextStyle Id="SetupBody" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="SetupHeading" FaceName="Segoe UI" Size="13" Bold="yes" Red="21" Green="35" Blue="59" />
+      <Dialog Id="SignatureProgress" Width="350" Height="198" Title="QuantumOps Setup" Modeless="yes">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="350" Height="62" Text="SignatureBanner" />
+        <Control Id="Heading" Type="Text" X="17" Y="74" Width="316" Height="20"
+                 Text="{\SetupHeading}Installing QuantumOps [ProductVersion]" />
+        <Control Id="Launch" Type="Text" X="17" Y="99" Width="316" Height="26"
+                 Text="QuantumOps will open automatically when setup finishes." HideCondition="QOPS_NO_LAUNCH" />
+        <Control Id="Progress" Type="ProgressBar" X="17" Y="129" Width="316" Height="10" ProgressBlocks="no">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="268" Y="162" Width="65" Height="21"
+                 Text="Cancel" Cancel="yes" Default="yes">
+          <Publish Event="SpawnDialog" Value="ConfirmStop" />
+        </Control>
+      </Dialog>
+      <Dialog Id="ConfirmStop" Width="265" Height="90" Title="QuantumOps Setup">
+        <Control Id="Question" Type="Text" X="15" Y="15" Width="235" Height="28"
+                 Text="Do you want to cancel the installation of QuantumOps?" />
+        <Control Id="Continue" Type="PushButton" X="15" Y="54" Width="110" Height="21"
+                 Text="Continue setup" Default="yes" Cancel="yes">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Stop" Type="PushButton" X="140" Y="54" Width="110" Height="21" Text="Cancel setup">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+    </UI>
     <!-- Only the interactive client should start the app, never the installer service. -->
     <CustomAction Id="OpenQuantumOps" FileRef="QuantumOpsExe" ExeCommand=""
                   Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
     <InstallUISequence>
+      <Show Dialog="SignatureProgress" Before="ExecuteAction"
+            Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH" />
       <Custom Action="OpenQuantumOps" OnExit="success"
               Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH AND NOT QOPS_NO_LAUNCH" />
     </InstallUISequence>

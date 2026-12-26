@@ -25,6 +25,10 @@ Each 3.3.2 or later package includes a copy of the root `LICENSE` named
 `QuantumOps.app/Contents/Resources` on macOS. Keep this file with the distribution.
 Verification compares the packaged bytes with the source license.
 
+## Signature setup
+
+The About card, Windows progress dialog and macOS welcome page use the same [Signature banner](../src/QuantumOps/Updates/Signature.png). Run `./packaging/icons.ps1 -SignatureOnly` on Windows to regenerate it from the desktop Q. Keep the PNG in source control. The MSI uses native progress events and asks for confirmation on cancel. Both Mac packaging paths add a versioned welcome page to the generated distribution. Linux shows update activity in the desktop app.
+
 ## Launch after installation
 
 The Windows MSI starts the installed executable on successful completion of a full interactive install or major upgrade. Its UI action runs once and lets setup finish without waiting for the app to close. Use `msiexec /i QuantumOps-3.3.2-win-x64.msi QOPS_NO_LAUNCH=1` to opt out. Reduced, basic and silent modes, repairs, patches and removals skip launch.
@@ -33,13 +37,38 @@ Both Mac package workflows include `macos/postinstall`. The hook checks the targ
 
 Before distribution, test an interactive install and upgrade in a disposable user session on each installer platform. Confirm one window opens with the correct user profile. Confirm a silent install stays quiet. On Windows also test repair, removal and the opt-out property. The Linux archive has no install hook.
 
+## Signed GitHub updates
+
+Release from the reviewed public `main` commit. Use a clean output directory and
+the final installer bytes. After package creation and any OS signing or notarization,
+run `./packaging/verify.ps1 -OutputDirectory <folder> -UpgradeFrom 3.3.2 -SignUpdates`
+on the Windows release account. Omit the upgrade comparison only if previous
+packages are unavailable. Ordinary development verification without `-SignUpdates`
+creates an unsigned manual feed and cannot be published for automatic updates.
+
+The release profile's Windows CNG key is named `org.quantumops.desktop.updates.v1`.
+Only its public SubjectPublicKeyInfo is stored in the repository. The signing
+script checks the public key against the app's pin and signs the exact UTF-8
+bytes of `updates.json` with ECDSA P-256 and SHA-256. The detached signature
+`updates.json.sig` is 64 bytes in IEEE P1363 format. Never reformat the manifest
+after signing. Never run unreviewed code under the signing account. If the key
+is lost, installed apps cannot verify a new key without a manual upgrade.
+
+Upload exactly seven assets to a public GitHub release tagged `X.Y.Z` in
+`michealmueller/qops`: the four packages, `SHA256SUMS.txt`, `updates.json` and
+`updates.json.sig`. Verify the signed directory with the release test in
+[AGENTS.md](../AGENTS.md#package-and-verify) and match all remote digests before
+publishing. The manifest binds the product, version, platforms, exact filenames,
+sizes and package hashes. The GitHub notes are plain text and never supply URLs.
+Manifest signing does not replace Authenticode, Developer ID or notarization.
+
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.3.1` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.3.2` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
-Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **About → Browse**, select `dist`, then **Save & check**. A copy of the feed beside a portable executable also serves as a default if the user has never selected a source. A saved choice in the user's `update-source.json` overrides this default.
+Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **About → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
-For a release, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `QuantumOps-3.0.0-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
+For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `QuantumOps-3.0.0-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
 
 ```json
 {"product":"QuantumOps","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}
@@ -98,7 +127,7 @@ The release script signs nested code before the hardened app, enables the [.NET 
 ## Validation and release checklist
 
 - On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the Q in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
-- On each target OS, install 3.3.1 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.3.2 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
+- On each target OS, install 3.3.2 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.4.0 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
 - For Windows distribution, sign the executable and installer with the organization's code-signing credentials and test install, Start menu launch, upgrade and uninstall in a clean Windows environment.

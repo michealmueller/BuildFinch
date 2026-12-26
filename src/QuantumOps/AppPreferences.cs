@@ -37,7 +37,8 @@ static class Palette
 
 record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool CloseToTray = false,
     bool StartHidden = false, bool CacheBuilds = false, bool SidebarCollapsed = false, bool AutoUpdates = true,
-    bool MinimizeToTaskbar = false, bool TrayTipDismissed = false, bool BackgroundConfirmed = false);
+    bool MinimizeToTaskbar = false, bool TrayTipDismissed = false, bool BackgroundConfirmed = false,
+    bool WeeklyUpdates = false, bool DownloadUpdates = true);
 
 sealed class AppPreferences
 {

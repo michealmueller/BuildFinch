@@ -33,7 +33,9 @@ try {
                 Set-WindowsSignature "$source/QuantumOps.exe" $config
             }
             $msi = "$work/QuantumOps-$version-win-x64.msi"
-            & "$tools/wix.exe" build packaging/QuantumOps.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -pdbtype none -out $msi
+            $banner = "$work/Signature.bmp"
+            Export-SetupBanner $banner
+            & "$tools/wix.exe" build packaging/QuantumOps.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
             if ($SignWindows) {
                 Set-WindowsSignature $msi $config
                 $out = (New-Item -ItemType Directory -Force "$out/signed").FullName
@@ -66,6 +68,9 @@ try {
         & $sign sign $app
         $component = "$work/QuantumOps-$arch.pkg"
         & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --scripts "$PSScriptRoot/macos" --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
-        & $mac product "$out/QuantumOps-$version-$rid.pkg" --package $component --host-architectures $arch --title "QuantumOps $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
+        $distribution = "$work/$arch.xml"
+        & $mac product $distribution --synthesize --package $component --title "QuantumOps $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
+        Set-MacPresentation $distribution $version $arch
+        & $mac product "$out/QuantumOps-$version-$rid.pkg" --distribution $distribution --package-path $work --resources "$work/Resources"
     }
 } finally { Pop-Location }

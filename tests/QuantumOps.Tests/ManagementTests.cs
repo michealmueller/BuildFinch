@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.4.0", "win-x64", "Current")]
     [InlineData("3.3.2", "win-x64", "Current")]
     [InlineData("3.3.1", "win-x64", "Current")]
     [InlineData("3.3.0", "win-x64", "Current")]
@@ -21,8 +22,8 @@ public partial class WindowTests
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
     [InlineData("3.10.0", "osx-arm64", "Available")]
-    [InlineData("3.3.3", "osx-x64", "Available")]
-    [InlineData("3.3.3", "linux-x64", "Available")]
+    [InlineData("3.4.1", "osx-x64", "Available")]
+    [InlineData("3.4.1", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
     [InlineData("4.0.0", "linux-arm64", "Unsupported")]
     [InlineData("3.1.0-beta", "win-x64", "Invalid")]
@@ -94,9 +95,9 @@ public partial class WindowTests
             Task<UpdateResult> Check() => client.Check(dir.FullName, "win-x64", default);
             Assert.Equal(UpdateState.Offline, (await Check()).State);
             File.WriteAllText(Path.Combine(dir.FullName,"updates.json"),
-                """{"product":"QuantumOps","version":"3.4.0","targets":["win-x64"]}""");
+                """{"product":"QuantumOps","version":"3.4.1","targets":["win-x64"]}""");
             Assert.Equal(UpdateState.Invalid, (await Check()).State);
-            File.WriteAllText(Path.Combine(dir.FullName, "QuantumOps-3.4.0-win-x64.msi"), "");
+            File.WriteAllText(Path.Combine(dir.FullName, "QuantumOps-3.4.1-win-x64.msi"), "");
             var release = await Check();
             Assert.Equal(UpdateState.Available, release.State);
             Assert.Equal(dir.FullName, release.Folder);
@@ -131,8 +132,8 @@ public partial class WindowTests
             Assert.True(Has(w, "3.3.1  ·  Download filenames"));
             Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
             for (int i = 0; i <= 11; i++) Assert.True(Has(w, $"2.{i}.0  ·"));
-            Assert.True(Has(w, "What’s new in 3.3"));
-            Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Check at startup and daily").IsChecked = false;
+            Assert.True(Has(w, "What’s new in 3.4"));
+            Find<ComboBox>(w).Single(c => c.Items.Contains("Weekly")).SelectedItem = "Manual";
             w.Quit();
             w = Launch(vault, dir);
             await Until(() => Has(w, "Latest available builds"));
