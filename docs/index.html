@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuantumOps · Expo build manager for Windows, macOS and Linux</title>
+  <meta name="description" content="Find, compare, share and download Expo builds from your desktop. QuantumOps is a free, open-source app for Windows, macOS and Linux.">
+  <meta name="theme-color" content="#080f1c">
+  <link rel="icon" href="assets/q.svg">
+  <link rel="stylesheet" href="assets/site.css">
+  <script type="module" src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="bar wrap">
+    <a class="brand" href="./"><img src="assets/q.svg" alt="">QuantumOps</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#features">Features</a><a href="#downloads">Downloads</a><a href="#guide">Quick start</a><a href="privacy/">Privacy</a>
+    </nav>
+    <a class="github" href="https://github.com/michealmueller/qops"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"/></svg> GitHub <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
+    <button hidden type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
+  </div></header>
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <svg id="waves" viewBox="0 0 1600 690" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ocean">
+            <stop stop-color="#19e1c4"/><stop offset=".32" stop-color="#1289ba"/>
+            <stop offset=".65" stop-color="#517cfb"/><stop offset="1" stop-color="#9c7bff"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="intro wrap">
+        <a class="version" href="https://github.com/michealmueller/qops/releases/latest"><i></i><span data-version>Latest release</span> <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
+        <h1 id="title">Expo builds, <span>in one place.</span></h1>
+        <p>Track, compare, and download Expo builds on your desktop. Share a link or scan a QR code to open a build on your phone.</p>
+        <div class="actions">
+          <a class="button primary" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download QuantumOps</a>
+          <a class="button" href="#guide">Quick start <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
+        </div>
+        <div class="platforms"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg> Windows</span><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg> macOS</span><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg> Linux</span></div>
+      </div>
+      <figure class="wrap" id="preview" aria-label="Interactive preview with fictional data">
+        <div class="window">
+          <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div>QuantumOps</div>
+          <div class="app">
+            <aside>
+              <div class="brand"><img alt="" src="assets/q.svg">QuantumOps</div>
+              <div class="pages" role="group" aria-label="Preview screens">
+                <button type="button" aria-pressed="true" data-view="dashboard"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#grid"/></svg> Dashboard</button>
+                <button type="button" aria-pressed="false" data-view="builds"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#box"/></svg> Builds</button>
+                <button type="button" aria-pressed="false" data-view="downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Downloads</button>
+                <button type="button" aria-pressed="false" data-view="analytics"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#analytics"/></svg> Analytics</button>
+              </div>
+            </aside>
+            <div class="screen" aria-live="polite">
+              <div class="heading"><h2>Dashboard</h2><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg> atlas-mobile</span></div>
+              <div class="metrics">
+                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#box"/></svg> Total builds</small><strong>128</strong></div>
+                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#check"/></svg> Success rate</small><strong>96.1%</strong></div>
+                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#clock"/></svg> Avg. duration</small><strong>6m 42s</strong></div>
+              </div>
+              <div class="builds">
+                <h3>Recent builds</h3>
+                <table>
+                  <thead><tr><th>Platform</th><th>Version</th><th>Environment</th><th>Status</th><th>Created</th></tr></thead>
+                  <tbody>
+                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#android"/></svg> Android</td><td>2.4.0 (84)</td><td>Production</td><td><span>Finished</span></td><td>5 min ago</td></tr>
+                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg> iOS</td><td>2.4.0 (83)</td><td>Preview</td><td><span class="running">In progress</span></td><td>8 min ago</td></tr>
+                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#android"/></svg> Android</td><td>2.3.9 (82)</td><td>Development</td><td><span>Finished</span></td><td>1 hr ago</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Interactive preview · Sample project</figcaption>
+      </figure>
+    </section>
+    <section class="wrap block" id="features">
+      <p class="kicker">Features</p>
+      <h2>From build to device</h2>
+      <div class="columns features">
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg><h3>Find the right build</h3><p>Filter by platform, environment, or installable format. Compare two builds side by side and star the ones you need again.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#qr"/></svg><h3>Share with testers</h3><p>Copy an Expo build link or show its QR code. Expo still controls who can access the build.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg><h3>Manage downloads</h3><p>Queue transfers, pause a download, or retry a failed one. Verify saved files against their original checksums.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bell"/></svg><h3>Choose your alerts</h3><p>Keep QuantumOps in the tray and get notified when a build finishes or fails in the environments you follow.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#analytics"/></svg><h3>Spot trends</h3><p>Review build durations and success rates for the selected project. See how much time builds spend in the queue.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#grid"/></svg><h3>Track spending</h3><p>Set budgets and review build costs when your Expo account has access to usage data.</p></article>
+      </div>
+    </section>
+    <section class="wrap block" id="downloads">
+      <p class="kicker">Downloads</p>
+      <h2>Get QuantumOps</h2>
+      <p class="lead">Free and open source. Each package includes the .NET runtime.</p>
+      <div class="columns packages">
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><h3>Windows</h3><p>64-bit · MSI installer</p>
+          <a class="button" data-file="win-x64.msi" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Windows x64</a>
+        </article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><h3>macOS</h3><p>macOS 15 or later · PKG installer</p>
+          <a class="button" data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Apple silicon</a>
+          <a class="button" data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Intel</a>
+        </article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><h3>Linux</h3><p>64-bit · tar.gz archive</p>
+          <a class="button" data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Linux x64</a>
+        </article>
+      </div>
+      <p class="release"><a href="https://github.com/michealmueller/qops/releases/latest" data-version>Choose a package on GitHub Releases</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a> · <a href="#signing">Code signing policy</a></p>
+      <details id="signing" open><summary>Code signing policy</summary>
+        <p>QuantumOps verifies a signed update manifest and file checksums for in-app updates. The Windows MSI has no publisher signature. The macOS packages lack Developer ID signing and notarization. Your operating system may block installation. Review the <a href="https://github.com/michealmueller/qops/releases/latest">release notes and checksums</a> before installing.</p>
+      </details>
+    </section>
+    <section class="wrap block" id="guide">
+      <p class="kicker">Quick start</p>
+      <h2>Connect your first project</h2>
+      <ol>
+        <li><h3>Install QuantumOps</h3><p>Quit any running copy, then open the installer for your platform. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p></li>
+        <li><h3>Connect to Expo</h3><p>Create a personal token in <a href="https://expo.dev/settings/access-tokens">Expo account settings</a>. Paste it into the desktop app and choose <b>Connect to Expo</b>. QuantumOps saves it in your operating system’s credential store when available.</p></li>
+        <li><h3>Choose a project</h3><p>Pick a project your account can access. If you have only one, it opens automatically. Open <b>Builds</b> to download a file or select <b>Details + QR</b> to share.</p></li>
+      </ol>
+      <a href="https://github.com/michealmueller/qops#readme">Read the full guide <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
+    </section>
+  </main>
+  <footer><div class="wrap">
+    <a href="./" class="brand"><img alt="" src="assets/q.svg">QuantumOps</a>
+    <a href="privacy/">Privacy policy</a><a href="#signing">Code signing policy</a>
+    <a href="https://github.com/michealmueller/qops/issues">Support</a><a href="https://github.com/michealmueller/qops/blob/main/LICENSE">MIT License</a>
+  </div></footer>
+</body>
+</html>

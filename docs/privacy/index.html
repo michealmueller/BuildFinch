@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · QuantumOps</title>
+  <meta name="description" content="How QuantumOps handles Expo credentials, build data, downloads, update checks and visits to this website.">
+  <meta name="theme-color" content="#080f1c">
+  <link rel="icon" href="../assets/q.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header><div class="bar wrap">
+    <a class="brand" href="../"><img src="../assets/q.svg" alt="">QuantumOps</a>
+    <a class="github" href="../">Back to home</a>
+  </div></header>
+  <main class="policy wrap">
+    <p class="kicker">QuantumOps</p>
+    <h1>Privacy policy</h1>
+    <p>Effective December 26, 2026 · Desktop app and website</p>
+    <p>QuantumOps is an independent desktop app for working with Expo builds. The app connects directly to Expo. The QuantumOps maintainers do not operate a server to collect your credentials or builds, sell your information, or use tracking or advertising services.</p>
+
+    <h2>Connecting to Expo</h2>
+    <p>When you connect, the app sends your access token over HTTPS to Expo’s API to identify the projects you can access and retrieve project and build data. This can include account and project names, IDs, build versions, channels, commit details, the person who started a build, timestamps and build status. Usage and cost features may also request account usage and billing information where your permissions allow. The app uses this data to display builds, calculate trends, monitor budgets and send local alerts.</p>
+    <p>After a successful connection the app tries to save your token in Windows Credential Manager, macOS Keychain or Linux Secret Service. A session-only token stays in memory until you quit. Use <b>Settings → Forget token</b> to remove the saved credential and offline catalog and close the app. To invalidate a token, <a href="https://expo.dev/settings/access-tokens">revoke it in Expo</a>. Removing the local copy alone leaves it valid at Expo.</p>
+
+    <h2>Downloads and sharing</h2>
+    <p>When you request a build, QuantumOps obtains a download address from Expo and requests the file from the archive host. It does not send your Expo authorization header to that host, GitHub or an update server. Downloads go to the location you choose.</p>
+    <p>Copying a link places the Expo build page URL on your clipboard. QR codes are generated on your device and contain that same page address. These links may reveal account, project and build identifiers. Only share them with intended recipients. Access is subject to your Expo project settings.</p>
+
+    <h2>On your device</h2>
+    <p>QuantumOps stores settings, project selections, favorite IDs, filters, budgets, cached build metadata, notification records, update history and download history in your user profile. Download records include local file paths, build identifiers and checksums. Other people with access to your device or backups may see this information. Desktop notifications can reveal build activity on your screen.</p>
+    <p>Data stays on the device until you clear it, the app replaces older records, or you remove the files. The offline catalog holds up to 100 builds per project. Download history retains up to 200 records. Forgetting your token does not erase favorites, history or downloaded files. Use <b>Downloads → Clear history</b> to remove those records and delete downloaded files and exported settings separately.</p>
+    <p>To remove remaining local app data, forget the token, quit QuantumOps completely and delete only its <code>QuantumOps</code> folder in your local application data directory. On Windows this is <code>%LOCALAPPDATA%\QuantumOps</code>. This also removes local preferences and any cached updates. Information stored by Expo remains subject to your Expo account controls.</p>
+
+    <h2>Background activity and updates</h2>
+    <p>While running, including in the system tray, the app refreshes builds every five minutes by default. Change the interval or turn off automatic refresh and desktop alerts in <b>Notifications</b>. Quit the app to stop background activity.</p>
+    <p>By default the app checks GitHub Releases on startup and daily and can download updates automatically. These requests expose network details such as your IP address and the app version. You can turn off automatic checks and downloads or choose a different update source in <b>About → Update settings</b>. A custom HTTPS provider will receive requests for its update files. Installation requires your approval.</p>
+
+    <h2>Website and service providers</h2>
+    <p>GitHub Pages hosts this website and logs visitor IP addresses for security. The homepage requests the latest public release from GitHub’s API to show download links. The site does not ask for an Expo token, set its own tracking cookies or load third-party analytics. Expo, GitHub and file hosts receive normal request information such as the IP address and requested resource when you use their services.</p>
+    <p>See the <a href="https://expo.dev/privacy">Expo privacy policy</a> and the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a> for how these services handle data.</p>
+
+    <h2>Questions and changes</h2>
+    <p>For questions about this policy, contact the maintainers through <a href="https://github.com/michealmueller/qops/issues">QuantumOps issues</a>. Issues are public. Never post credentials, private links, project data or personal information. We will post changes here and update the effective date.</p>
+  </main>
+  <footer><div class="wrap">
+    <a href="../" class="brand"><img alt="" src="../assets/q.svg">QuantumOps</a>
+    <a href="../#downloads">Downloads</a><a href="../#signing">Code signing policy</a>
+    <a href="https://github.com/michealmueller/qops/issues">Support</a>
+  </div></footer>
+</body>
+</html>
