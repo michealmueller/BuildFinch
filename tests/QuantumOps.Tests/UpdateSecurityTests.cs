@@ -144,7 +144,7 @@ public partial class WindowTests
             Assert.Equal("QuantumOps update ready", Assert.Single(alerts).Title);
             Press(w, "Notifications");
             Press(w, "Review update");
-            Assert.True(Has(w, "What’s new in 3.5"));
+            Assert.True(Has(w, "What’s new in 3.6"));
             Assert.True(Has(w, "Verified and ready"));
             Press(w, "Settings");
             Press(w, "Copy report");

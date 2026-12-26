@@ -18,7 +18,7 @@ partial class MainWindow
         catch { return false; }
     }
 
-    Control SetupConnection(ExpoClient expo, Control workspace)
+    async Task ConnectExpo(ExpoClient expo, Control workspace)
     {
         ArgumentNullException.ThrowIfNull(vault);
         var input = new TextBox { Watermark = "Paste your Expo access token", PasswordChar = '●',
@@ -41,7 +41,8 @@ partial class MainWindow
                 TextWrapping = TextWrapping.Wrap, Foreground = Color(Muted), FontSize = 13, LineHeight = 19 },
             Stack(true, 10, connect, getToken), savedActions);
         form.IsVisible = false;
-        var content = Stack(false, 18, Label("QuantumOps", 16, Accent, true), Label("Connect to Expo", 28, Ink, true), form, feedback);
+        var home = ActionButton("Back to Home");
+        var content = Stack(false, 18, home, Label("Connect to Expo", 28, Ink, true), form, feedback);
         var card = Box(content, "White", new(34), 16);
         card.Width = 506;
         card.VerticalAlignment = VerticalAlignment.Center;
@@ -50,10 +51,16 @@ partial class MainWindow
 
         var loginPanel = new ScrollViewer { Content = card, VerticalContentAlignment = VerticalAlignment.Center };
         var container = new Grid { Children = { loginPanel } };
+        home.Click += (_, _) =>
+        {
+            input.Clear();
+            navigate(Section.Home);
+            Content = workspace;
+        };
         void Prompt(string message, bool error = false)
         {
             if (hideOnLogin) RestoreFromTray();
-            form.IsVisible = form.IsEnabled = true;
+            home.IsEnabled = form.IsVisible = form.IsEnabled = true;
             feedback.Text = message;
             feedback.Foreground = Color(error ? "#AC3041" : Muted);
             input.Focus();
@@ -62,7 +69,7 @@ partial class MainWindow
         async Task Start(bool restore, string? chosenId = null, string? supplied = null)
         {
             if (!form.IsEnabled || lifetime.IsCancellationRequested) return;
-            form.IsEnabled = false;
+            home.IsEnabled = form.IsEnabled = false;
             var value = supplied ?? input.Text?.Trim();
             input.Clear();
             if (restore && supplied == null)
@@ -168,7 +175,6 @@ partial class MainWindow
             UpdateDiagnostics();
         }
 
-        Opened += async (_, _) => { if (!workspaceReady) await Start(true); };
         void Pick(string? pending, bool restore, ExpoProject[]? initial)
         {
             manualProject = null;
@@ -224,7 +230,7 @@ partial class MainWindow
         retry.Click += async (_, _) => await Start(true);
         forget.Click += async (_, _) =>
         {
-            form.IsEnabled = false;
+            home.IsEnabled = form.IsEnabled = false;
             input.Clear();
             if (await ForgetToken())
             {
@@ -245,7 +251,8 @@ partial class MainWindow
             catch { }
             Prompt("Open expo.dev/settings/access-tokens in your browser.");
         };
-        return container;
+        Content = container;
+        await Start(true);
     }
 
     bool sessionOnly;

@@ -1,8 +1,8 @@
-# QuantumOps 3.5.4
+# QuantumOps 3.6.0
 
 [Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/#downloads) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/#signing)
 
-QuantumOps connects directly to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
+QuantumOps is a desktop toolbox with local utilities and direct access to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
 ## Working with the source
 
@@ -41,7 +41,7 @@ Maintainers can review the [installer pipeline and draft process](packaging/READ
 
 ### Recover a previous version
 
-Use **About → Roll back to a previous version** after completing build downloads. This release targets **3.5.3**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.5.4 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
+Use **About → Roll back to a previous version** after completing build downloads. This release targets **3.5.4**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.0 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
 
 On Windows, QuantumOps verifies both MSIs, checks the installed product identity, then removes the current version and runs the previous installer. If installation fails or is canceled, the worker attempts to reinstall the current version. Complete any Windows prompts. If both installers fail, the verified packages are in `%LOCALAPPDATA%\QuantumOps\updates`. On macOS, finish the previous package in Installer. Linux uses the dedicated directory replacement and restores the backup if startup fails. Rollback skips the version you left on automatic checks. A manual check can offer it again.
 
@@ -95,14 +95,14 @@ Open **Settings → Expo permissions** to see the effective role for the active 
 | Costs and budgets | The token needs account view, admin or owner access. **Checked on use** means the account qualifies for a usage request. Expo can still deny specific billing fields. Usage loads when you open Costs or a saved budget needs checking. |
 | Payment history | Owner or admin permission is required. Charges load only when you request them, and QuantumOps checks the permissions returned with the payment data. |
 
-The app checks permissions on sign-in, project switches and full build refreshes. Disabled pages are omitted from Quick search and their shortcuts cannot open them. If Costs is your startup page but the token cannot use it, the app opens Dashboard and keeps your saved choice. When Expo denies a usage request, automatic budget checks pause until permissions change or you explicitly refresh. Use **Ctrl+R** (macOS **Command+R**) to retry after an access change.
+The app checks permissions on sign-in, project switches and full build refreshes. Disabled pages are omitted from Quick search and their shortcuts cannot open them. If Costs is your Expo opening page but the token cannot use it, the app opens Dashboard and keeps your saved choice. When Expo denies a usage request, automatic budget checks pause until permissions change or you explicitly refresh. Use **Ctrl+R** (macOS **Command+R**) to retry after an access change.
 
 **Run diagnostics** checks project access without requesting payment details. **Copy report** includes the role and access summary without project IDs, account names, tokens or raw Expo errors. The role and access summary stay in memory and are excluded from settings backups and the offline catalog.
 
 ## What's new in 3.0
 
 - **About → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
-- **About → Release history** includes offline notes for 2.0.0 through 3.5.4.
+- **About → Release history** includes offline notes for 2.0.0 through 3.6.0.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -117,7 +117,7 @@ Put `updates.json` and the matching packages together in a trusted directory. Op
 The sidebar groups pages into **Workspace**, **Insights** and **System**. Use the project switcher under the QuantumOps logo to switch Expo projects. The active page is highlighted in teal. Notifications shows the unread count, Downloads shows the number of active and queued transfers, and the footer shows the connection state and version. Hover over an icon for its label or shortcut.
 
 - Click the QuantumOps logo or use **Ctrl+B** to toggle sidebar labels. The app remembers the choice on this device. Below 1200 logical pixels wide, the sidebar switches to icons. Open the drawer to see labels. Pick a page, press Escape or click outside to close it. Widening the window restores your preference.
-- **Favorites** has independent search, platform and environment filters. Build actions and stars are shared with Builds. A refresh fetches older favorites online. Offline, saved favorites with available metadata remain browsable. Switching projects resets the Favorites filters. To open Favorites on launch, select it in **Settings → Open on startup**.
+- **Favorites** has independent search, platform and environment filters. Build actions and stars are shared with Builds. A refresh fetches older favorites online. Offline, saved favorites with available metadata remain browsable. Switching projects resets the Favorites filters. To start Expo on Favorites, select it in **Settings → Open with Expo**.
 - Click **Quick search** or press **Ctrl+K** to find pages and actions. Type a few words, use the arrow keys to select a result and press Enter to run it. Escape dismisses the palette. Actions include switching projects, finding or refreshing builds, applying saved filters, opening comparison when two builds are available, toggling the sidebar and opening startup settings.
 - Use Command in place of Ctrl on macOS. Existing shortcuts still work. **Ctrl+8** opens Favorites and **Ctrl+9** opens About. **Ctrl+F** focuses the Favorites search on that page and the Builds search elsewhere.
 
@@ -145,7 +145,7 @@ See [Expo usage-based pricing](https://docs.expo.dev/billing/usage-based-pricing
 
 ## Features introduced in 2.9
 
-Open **Analytics** or press **Ctrl+6** (**Command+6** on macOS). Select 7, 30 or 90 local calendar days, including the day of the latest refresh. Platform and environment filters on this page are independent of Builds. Analytics is also available as the startup page in Settings.
+Open **Analytics** or press **Ctrl+6** (**Command+6** on macOS). Select 7, 30 or 90 local calendar days, including the day of the latest refresh. Platform and environment filters on this page are independent of Builds. Analytics is also available as the Expo opening page in Settings.
 
 - **Outcomes** stacks finished and failed builds by creation date. Switch to **Failure rate** or **Build time** to inspect reliability or median duration. Hover over a column for its counts. The 90-day view groups three days per column.
 - **Success and failure rates** use finished plus failed builds as the denominator. Active and canceled builds count toward volume only. A dash means there is no usable sample. Changes in failure rate use percentage points compared with the previous equal-length period.
@@ -175,8 +175,8 @@ Switching resets current filters, closes the previous QR window and updates the 
 - **Saved filters** · In Builds, set filters and search text, then use **Saved filters → Save current**. Save under the same name to replace a preset. Apply, delete or reset from the same dialog. Favorites-only mode is included. Presets and their search terms stay in `filters.json` on this device.
 - **Notification history** · The latest 50 alerts, build IDs, unread count and expiration reminders persist locally in `activity.json`. Select **View build** for details. If a build has left the list, QuantumOps will try to retrieve it by ID when online. Clearing notifications preserves expiration deduplication.
 - **Copy summary** · Choose **Details + QR → Copy summary** for a message containing platform, version, build number, environment, status, format, commit message when available and the validated Expo page. Review the text before sharing. QuantumOps only copies to your clipboard.
-- **Offline browsing** · Opt in under **Settings → Startup & offline**. Up to 100 loaded builds are saved in `catalog.json` in the local QuantumOps folder. This excludes the token, signed archive URLs, commit messages and author names. A saved Expo credential and a successful online load are required first. If Expo is unreachable on launch, the app shows the saved time and disables downloads and paging until a successful refresh. A rejected login does not open the cache. Turning off the option or forgetting the token clears the catalog.
-- **Keyboard shortcuts** · Use Ctrl on Windows and Linux, or Command on macOS. Press the modifier with F to search, R to refresh, D for Downloads, comma for Settings, K for Quick search, B to toggle the sidebar, or 1–9 for Dashboard, Builds, Downloads, Notifications, Settings, Analytics, Costs, Favorites and About respectively. F5 refreshes and Escape closes a dialog.
+- **Offline browsing** · Opt in under **Settings → Startup & offline**. Up to 100 loaded builds are saved in `catalog.json` in the local QuantumOps folder. This excludes the token, signed archive URLs, commit messages and author names. A saved Expo credential and a successful online load are required first. If Expo is unreachable when you open it, the app shows the saved time and disables downloads and paging until a successful refresh. A rejected login does not open the cache. Turning off the option or forgetting the token clears the catalog.
+- **Keyboard shortcuts** · Use Ctrl on Windows and Linux, or Command on macOS. Press the modifier with F to search, R to refresh, D for Downloads, comma for Settings, K for Quick search, B to toggle the sidebar, 0 for Home, or 1–9 for Dashboard, Builds, Downloads, Notifications, Settings, Analytics, Costs, Favorites and About respectively. F5 refreshes and Escape closes a dialog.
 
 ## Features introduced in 2.6
 
@@ -197,6 +197,24 @@ Click the Q to restore the window. Right-click it for **Show QuantumOps**, **Ref
 
 ## First launch
 
+QuantumOps opens **Home** even with a saved Expo token. The Expo sidebar appears only inside Expo. Select **Home** or press **Ctrl+0** (**Command+0** on macOS) to return to the toolbox. Search by tool name or purpose and press Enter to open the first match. Pin tools to keep them at the top across restarts. Tool pins are separate from favorite Expo builds.
+
+**Timestamp converter** works offline without an account. Choose seconds or milliseconds and enter a Unix timestamp to see UTC and local time. Select **Use current time** for a fresh value.
+
+## Service Monitor
+
+Open **Home → Service Monitor** without an Expo account. Enter a name and a read-only HTTP or HTTPS health URL for a service you manage, then choose **Add service**. Use a path without secrets. The app rejects embedded credentials, query strings and fragments.
+
+- QuantumOps sends a GET immediately and when you launch the app again. Choose a 1, 5 (default) or 15 minute interval, or **Check now** to refresh active services. Up to four checks run at once across 32 services.
+- A 2xx response counts as successful. A successful response taking at least one second is marked **Slow**. Other status codes, failed connections and ten-second timeouts count as **Down**. The app measures time to response headers and never follows redirects.
+- The chart shows up to 60 checks, newest on the right. Hover for details or open **History** for a list. The percentage measures successful checks, including manual checks. Gaps while the app is closed or the service is paused are excluded.
+- Turn on **Desktop alerts** for failures, recovery and certificate expiry within 14 days. Alerts include the service name. **Keep running on close** shares the app’s background preference. Quit QuantumOps to stop all checks.
+- **Pause** stops checks for a service until you resume it. **Remove** asks for confirmation before deleting its local history and configuration. Names, URLs, monitor preferences and readings are stored in `service-monitor.json` in the local QuantumOps folder, separate from Expo data and settings backups.
+
+## Connect to Expo
+
+Choose **Open Expo** on Home to use a saved token or sign in. Only the optional **Start in the tray at login** mode connects automatically for background refresh. Use **Back to Home** to leave sign-in and clear the token field.
+
 1. Select **Get a token** to open [Expo access tokens](https://expo.dev/settings/access-tokens) in your browser. Use your own account. Limit access to the appropriate Expo account and the lowest role that allows build listing and downloads. See [Expo's token guidance](https://docs.expo.dev/accounts/programmatic-access/).
 2. Paste the token into the masked field and select **Connect to Expo**. QuantumOps verifies access to the project's first page of builds before remembering the token. The app reuses that page to populate the dashboard.
 3. Subsequent launches use Windows Credential Manager, macOS Keychain or Linux Secret Service under your OS account. Linux needs libsecret-1.so.0 and an unlocked Secret Service provider such as GNOME Keyring. If saving fails, a banner explains that the new token is temporary. No plaintext fallback is used.
@@ -206,14 +224,14 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.5.4` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.0` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.5.4-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.5.4-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.5.4-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.5.4-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.6.0-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.6.0-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.6.0-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.6.0-osx-x64.pkg | /Applications/QuantumOps.app |
 
 Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 
@@ -221,7 +239,7 @@ These packages are for evaluation. The MSI lacks an Authenticode signature. The 
 
 ## Settings and diagnostics
 
-1. Choose **Settings** to change appearance immediately. System follows the OS. Light and Dark override it. Dashboard opens by default. Choose a different startup screen here. These selections are saved automatically.
+1. Choose **Settings** to change appearance immediately. System follows the OS. Light and Dark override it. After connecting, Dashboard opens by default. Use **Open with Expo** to choose which page opens when you select Expo. These selections are saved automatically.
 2. **Run diagnostics** checks Expo build access and latency. **Copy report** excludes URLs, file paths, raw exception messages, project names, credentials and commit text.
 3. Appearance and startup page are stored under QuantumOps/settings.json in the current user's local application data folder. Notification and download preferences remain on their respective screens, linked from Settings. Existing favorites and history are preserved.
 
@@ -240,7 +258,7 @@ Search and filters apply to loaded rows. Load older builds adds another 20. Refr
 
 ### Dashboard and notifications
 
-New profiles open on Dashboard and refresh every five minutes. Existing saved choices take precedence.
+New Expo connections open on Dashboard and refresh every five minutes. Existing saved choices take precedence.
 
 - **Dashboard** summarizes all loaded rows, independent of filters. It shows the latest available file per environment, platform and format, running builds, recent failures and project download history. Load older pages in Builds to expand the selection. Open Details + QR or download directly from the dashboard.
 - **Notifications** keeps up to 50 recent events on this device. Opening this screen marks events read. Clearing the list keeps the current build baseline, so old events do not repeat. Build alerts start after the first successful refresh, not when loading older pages. Multiple changes from a single refresh share one desktop pop-up.

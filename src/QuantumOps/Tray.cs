@@ -79,7 +79,8 @@ partial class MainWindow
         if (tray == null) return;
         var projectKey = path;
         tray.SetTooltip(api is ExpoClient && workspaceReady ? $"QuantumOps · {selected.Label}" : "QuantumOps");
-        trayStatus!.Header = ProjectDenied ? "Expo · Access denied" : offline ? "Offline · Saved builds" :
+        trayStatus!.Header = !workspaceReady && current == Section.Home ? "QuantumOps · Home" :
+            ProjectDenied ? "Expo · Access denied" : offline ? "Offline · Saved builds" :
             lastRefresh == null ? "QuantumOps · Connecting…" : $"Updated {lastRefresh.Value.LocalDateTime:t}";
         trayDashboard!.IsEnabled = traySettings!.IsEnabled = trayAlerts!.IsEnabled = trayDownloads!.IsEnabled = workspaceReady;
         trayDownloads.Header = $"Downloads ({downloads.Jobs.Count})";
@@ -140,12 +141,14 @@ partial class MainWindow
 
     internal Task RefreshFromTray() => workspaceReady && !quitting ? Load(false) : Task.CompletedTask;
 
-    internal bool CanHideOnClose(WindowCloseReason reason) => workspaceReady &&
+    bool BackgroundReady => workspaceReady || (current == Section.Home && HasServices);
+
+    internal bool CanHideOnClose(WindowCloseReason reason) => BackgroundReady &&
         configuration.Value.CloseToTray && !quitting && !closing && reason == WindowCloseReason.WindowClosing;
 
     internal void SendToTray()
     {
-        if (!workspaceReady || quitting || closing) return;
+        if (!BackgroundReady || quitting || closing) return;
         tray?.Probe();
         if (UseTaskbar) WindowState = WindowState.Minimized;
         else Hide();

@@ -243,7 +243,7 @@ public partial class WindowTests
             NavKey(w,Key.Up,false);
             Assert.Equal("Startup & offline",AutomationProperties.GetHelpText(input));
             NavKey(w,Key.Down,false);
-            Assert.Equal("Dashboard",AutomationProperties.GetHelpText(input));
+            Assert.Equal("Home",AutomationProperties.GetHelpText(input));
             input.Text="nonexistent";
             await Until(()=>Has(w,"No matching commands"));
             NavKey(w,Key.Enter,false);
@@ -339,6 +339,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             await Until(()=>Connection(w)=="Connected to Expo");
             Press(w,"About");
             fail=true;

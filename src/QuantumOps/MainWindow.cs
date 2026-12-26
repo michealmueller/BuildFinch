@@ -94,7 +94,7 @@ partial class MainWindow : Window
         Action<ActivityItem>? popup = null, AppPreferences? appSettings = null, ICredentialStore? vault = null,
         Func<Uri, Task<bool>>? browser = null, bool enableTray = false, ILoginStartup? login = null,
         Func<Task<string?>>? backupPicker = null, ITrayHost? trayHost = null, UpdateClient? updateClient = null,
-        UpdateInstaller? installer = null)
+        UpdateInstaller? installer = null, Func<Uri, CancellationToken, Task<ServiceReading>>? serviceProbe = null)
     {
         api = client;
         openUri = browser ?? (uri => Launcher.LaunchUriAsync(uri));
@@ -125,6 +125,10 @@ partial class MainWindow : Window
         ApplyAppearance();
         preferences = settings ?? new AlertPreferences();
         showPopup = popup ?? ShowPopup;
+        monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
+        monitor.Alert += TryPopup;
+        monitor.Changed += ScheduleServices;
+        ServiceTimer.Tick += async (_, _) => await monitor.CheckAll();
         downloads = new DownloadManager(client, historyFile);
         downloads.Changed += () => displayUpdate?.Invoke();
         favorites = store ?? new Favorites();
@@ -159,10 +163,22 @@ partial class MainWindow : Window
         {
             if (e.Property == IsVisibleProperty) content.IsEnabled = !closePrompt.IsVisible;
         };
-        if (client is ExpoClient expo)
-            Content = SetupConnection(expo, workspace);
-        else
-            Content = workspace;
+        Content = workspace;
+        openExpo = async () =>
+        {
+            var start = Enum.Parse<Section>(ExpoStartPage);
+            navigate(Allowed(start) ? start : Section.Dashboard);
+            if (workspaceReady) return;
+            if (client is ExpoClient expo)
+            {
+                await ConnectExpo(expo, workspace);
+                return;
+            }
+            ConfigureTimer();
+            await Load(false);
+            FinishStartup();
+        };
+        navigate(Section.Home);
         overlay.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty) shell.IsEnabled = !overlay.IsVisible;
@@ -184,13 +200,15 @@ partial class MainWindow : Window
         };
         expiryTimer.Tick += (_, _) => UpdateAvailability();
         RefreshTimer.Tick += async (_, _) => await AutoRefresh();
-        Opened += async (_, _) =>
+        Opened += (_, _) =>
         {
             ScheduleUpdates(true);
-            if (client is ExpoClient || workspaceReady) return;
-            ConfigureTimer();
-            await Load(false);
-            FinishStartup();
+            if (HasServices && !ServiceTimer.IsEnabled)
+            {
+                ScheduleServices();
+                _ = monitor.CheckAll();
+            }
+            if (hideOnLogin && !workspaceReady) openExpo();
         };
         Closing += (_, e) =>
         {
@@ -215,6 +233,7 @@ partial class MainWindow : Window
             expiryTimer.Stop();
             updateTimer.Stop();
             reminderTimer.Stop();
+            ServiceTimer.Stop();
             lifetime.Cancel();
             updates.Dispose();
             popupWindow?.Close();

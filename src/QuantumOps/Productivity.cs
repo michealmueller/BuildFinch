@@ -25,6 +25,7 @@ partial class MainWindow
     {
         if (!hideOnLogin || lifetime.IsCancellationRequested) return;
         hideOnLogin = false;
+        navigate(Section.Home);
         SendToTray();
     }
 
@@ -92,6 +93,15 @@ partial class MainWindow
         if (overlay.IsVisible)
         {
             if (e.Key == Key.Escape) { e.Handled = true; HideDetails(); }
+            return;
+        }
+        if (current == Section.Home)
+        {
+            if (e.Key == Key.D0 && e.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
+            {
+                navigate(Section.Home);
+                e.Handled = true;
+            }
             return;
         }
         if (!workspaceReady || closing || quitting) return;

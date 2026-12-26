@@ -195,6 +195,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             await Until(()=>Has(w,"Latest available builds"));
             Assert.Equal(0,server.CostCalls);
             var mod = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
@@ -252,6 +253,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             await Until(()=>Has(w,"Latest available builds"));
             Press(w,"Costs");
             await Until(()=>Has(w,"Partial coverage"));
@@ -293,6 +295,7 @@ public partial class WindowTests
                 historyFile:Path.Combine(dir.FullName,"history.json"), store:new Favorites(dir.FullName),
                 settings:new AlertPreferences(Path.Combine(dir.FullName,"alerts.json")));
             window.Show();
+            Press(window, "Open Expo");
             return window;
         }
         var book = new BudgetBook(dir.FullName);
@@ -331,6 +334,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             await Until(()=>Has(w,"Latest available builds"));
             Press(w,"Costs");
             await Until(()=>Has(w,"Project budget"));

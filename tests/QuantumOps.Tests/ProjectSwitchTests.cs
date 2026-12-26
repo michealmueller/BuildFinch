@@ -52,6 +52,7 @@ public partial class WindowTests
             store: new Favorites(dir.FullName), historyFile: Path.Combine(dir.FullName, "downloads.json"),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")));
         window.Show();
+        Press(window, "Open Expo");
         return window;
     }
 

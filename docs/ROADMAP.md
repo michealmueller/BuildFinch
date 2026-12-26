@@ -1,5 +1,12 @@
 # QuantumOps roadmap
 
+## 3.6.0 · Toolbox
+
+- Launch Expo and local utilities from searchable Home cards. Pin favorite tools across sessions.
+- Start on Home and show the sidebar only inside Expo. Preserve the selected opening page for Expo. Use Ctrl+0 or Command+0 for Home.
+- Convert Unix timestamps offline without an Expo account.
+- Monitor HTTP health, response times and TLS certificate expiry with local history, background checks and optional desktop alerts.
+
 ## 3.5.3 · Microsoft Store packaging
 
 Build and validate a Windows x64 MSIX before creating each release draft. Attach the unsigned MSIX to GitHub Releases for manual Partner Center submission. Store installations receive updates through Microsoft Store.

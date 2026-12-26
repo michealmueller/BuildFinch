@@ -68,10 +68,10 @@ partial class MainWindow
         TextBlock Tip(string text) => new() { Text = text, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 19 };
         var theme = Filter(164, AppPreferences.Themes);
         theme.SelectedItem = configuration.Value.Theme;
-        var start = Filter(164, AppPreferences.Pages);
-        start.SelectedItem = configuration.Value.StartPage;
+        var start = Filter(164, AppPreferences.Pages.Where(page => page != "Home").ToArray());
+        start.SelectedItem = ExpoStartPage;
         var appSettings = Stack(false, 14, Label("Preferences", 19, Ink, true),
-            LineUp("*,Auto", Label("Appearance"), theme), LineUp("*,Auto", Label("Open on startup"), start));
+            LineUp("*,Auto", Label("Appearance"), theme), LineUp("*,Auto", Label("Open with Expo"), start));
         void Store(AppOptions next, string message)
         {
             if (restoring) return;
@@ -86,10 +86,11 @@ partial class MainWindow
         };
         start.SelectionChanged += (_, _) =>
         {
-            if (start.SelectedItem is string value) Store(configuration.Value with { StartPage = value }, "Startup page updated.");
+            if (start.SelectedItem is string value) Store(configuration.Value with { StartPage = value }, "Expo opening page updated.");
         };
         var background = new CheckBox { Content = "Keep running when I close the window",
             IsChecked = configuration.Value.CloseToTray };
+        background.AttachedToVisualTree += (_, _) => background.IsChecked = configuration.Value.CloseToTray;
         var destination = Filter(145, TrayLocation, MinimizedLocation);
         void SyncBackground()
         {
@@ -111,7 +112,7 @@ partial class MainWindow
         var backup = BackupPanel(() =>
         {
             theme.SelectedItem = configuration.Value.Theme;
-            start.SelectedItem = configuration.Value.StartPage;
+            start.SelectedItem = ExpoStartPage;
             background.IsChecked = configuration.Value.CloseToTray;
             SyncBackground();
             preferencesStatus.Text = "";
@@ -210,7 +211,7 @@ partial class MainWindow
             Stack(true, 10, run, copy), diagnosticsStatus, diagnostics), "White", new(20), 12);
         right.VerticalAlignment = VerticalAlignment.Top;
         var shortcuts = Box(Stack(false, 10, Label("Keyboard shortcuts", 17, Ink, true),
-            Tip($"{ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
+            Tip($"{ModKey}+0   Home     ·     {ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
             Tip($"{ModKey}+F   Find builds     ·     {ModKey}+R or F5   Refresh"),
             Tip($"{ModKey}+D   Downloads     ·     {ModKey}+,   Settings"),
             Tip($"{ModKey}+1–5   Dashboard, Builds, Downloads, Notifications, Settings"),
@@ -226,10 +227,11 @@ partial class MainWindow
         var settings = ActionButton("Back to settings");
         settings.Click += (_, _) => back();
         var heading = LineUp("*,Auto", Stack(false, 3, Label("About", 29, Ink, true),
-            Description($"QuantumOps   ·   Version {AppPreferences.Version}   ·   Expo build explorer")), settings);
+            Description($"QuantumOps   ·   Version {AppPreferences.Version}   ·   Developer toolbox")), settings);
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
-        var history = Stack(false, 16, Label("What’s new in 3.5", 19, Ink, true),
+        var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
+            Note("3.6.0  ·  Toolbox", "Search and pin tools on Home. Open Expo, monitor HTTP services and certificate expiry, or convert Unix timestamps."),
             Note("3.5.4  ·  Release verification", "GitHub Actions now verifies all eight release files, including the Microsoft Store package. Standalone installations can roll back to 3.5.3."),
             Note("3.5.3  ·  Microsoft Store packaging", "Microsoft Store installations receive updates through the Store. Standalone installations use the signed GitHub update feed."),
             Note("3.5.2  ·  Automated release signing", "GitHub Actions began signing the update manifest with this release."),

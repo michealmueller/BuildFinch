@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.6.0", "win-x64", "Current")]
     [InlineData("3.5.4", "win-x64", "Current")]
     [InlineData("3.5.3", "win-x64", "Current")]
     [InlineData("3.5.2", "win-x64", "Current")]
@@ -310,6 +311,7 @@ public partial class WindowTests
         var w = new MainWindow(Direct(), _ => Task.FromResult<string?>(backup), new Favorites(dir.FullName),
             history, alerts, vault:vault, backupPicker: () => Task.FromResult<string?>(backup));
         w.Show();
+        Press(w, "Open Expo");
         try
         {
             await Until(() => Has(w, "Latest available builds"));

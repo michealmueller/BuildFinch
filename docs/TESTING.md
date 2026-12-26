@@ -7,12 +7,37 @@ dotnet test QuantumOps.slnx --collect:"XPlat Code Coverage"
 dotnet run --project tests/Transfer
 ```
 
+For a faster local rerun after a successful solution build, use `dotnet test QuantumOps.slnx --no-build --collect:"XPlat Code Coverage"` and `dotnet run --no-build --project tests/Transfer`. Rebuild after changing code. To check only the toolbox during development, run `dotnet test tests/QuantumOps.Tests --filter "FullyQualifiedName~Toolbox|FullyQualifiedName~HomeSearch"`. Run the full suite before release.
+
 Both commands work without Expo credentials. The transfer harness uses a temporary loopback listener bound to an OS-assigned port.
 
 - Direct Expo client tests use simulated GraphQL responses and archive streams to cover pagination, access control, public links, file types, credential isolation and download errors.
 - Desktop tests cover labels, filenames, file integrity and cleanup. Headless Avalonia tests use the real window with a test clipboard and a simulated save location to exercise filters, refresh, paging, copy, progress and cancellation.
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
 - Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
+
+## Release coverage map
+
+Use this map to choose focused tests during development. Run the whole solution for releases. The named suites are files in `tests/QuantumOps.Tests`.
+
+| Area | Automated checks |
+| --- | --- |
+| Home, tool pins, search, timestamp conversion and keyboard navigation | ToolboxTests, NavigationTests, SettingsTests |
+| HTTP and TLS checks, history, alerts, cancellation and background timer | ServiceMonitorTests |
+| Expo sign-in, discovery, switching, offline access and permissions | ExpoSessionTests, ProjectSwitchTests, ReadinessTests, PermissionTests, ProductivityWindowTests |
+| Builds, comparisons, favorites, links and QR codes | WindowTests, DesktopTests, Release21Tests, Release26Tests, Release27Tests, RenderedQrTests |
+| Transfers, queues, verification and recovery | ExpoArchiveTests, DownloadManagerTests, DownloadsWindowTests, tests/Transfer |
+| Dashboard, activity, alert rules and background notifications | DashboardWindowTests, ActivityTests, RuleTests, TrayNotificationTests |
+| Analytics, usage, cost reporting, budgets and export | AnalyticsTests, AnalyticsWindowTests, CostTests, CostWindowTests |
+| App lifecycle, tray, icons, settings backups and diagnostics | BackgroundTests, SingleInstanceTests, IconTests, ManagementTests, tests/TraySmoke |
+| Updates, signing, rollback and installers | AutomaticUpdateTests, UpdateSecurityTests, UpdateWindowTests and the packaging checks in AGENTS.md |
+| Website and downloads | `node --test tests/site.test.mjs` |
+
+For native trials, use a disposable profile on each target OS. Verify credential storage across restart, login registration and removal, file pickers, desktop alerts and tray or taskbar restoration. Check the platform upgrade scenarios in the [packaging guide](../packaging/README.md). Headless fixtures and simulated installers cannot establish these results. Live Expo downloads require the explicit opt-in described below.
+
+## 3.6 Service Monitor
+
+Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
 
 ## 3.5.1 pipeline
 
