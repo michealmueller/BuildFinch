@@ -1,4 +1,8 @@
-# QuantumOps 3.6.1
+# QuantumOps
+
+[![Latest Release](https://img.shields.io/github/v/release/michealmueller/qops?label=Latest%20Release)](https://github.com/michealmueller/qops/releases/latest)
+[![Build Installers](https://github.com/michealmueller/qops/actions/workflows/installers.yml/badge.svg?branch=main)](https://github.com/michealmueller/qops/actions/workflows/installers.yml)
+[![MIT License](https://img.shields.io/github/license/michealmueller/qops)](https://github.com/michealmueller/qops/blob/main/LICENSE)
 
 [Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/#downloads) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/#signing)
 
