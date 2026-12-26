@@ -241,6 +241,7 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
+            Note("3.6.3  ·  Test maintenance", "The automated tests now use xUnit v3. Desktop features and runtime dependencies are unchanged."),
             Note("3.6.2  ·  Service Monitor", "Rename a service without losing its history or interrupting checks. Pausing or removing a queued service now reliably skips its pending check."),
             Note("3.6.1  ·  System navigation", "Open Notifications, Updates, Settings and About from any tool. Check for updates and manage rollback on the Updates page."),
             Note("3.6.0  ·  Toolbox", "Search and pin tools on Home. Open Expo, monitor HTTP services and certificate expiry, or convert Unix timestamps."),

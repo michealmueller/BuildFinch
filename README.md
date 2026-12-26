@@ -19,6 +19,10 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 | [packaging](packaging/README.md) | Cross-platform packaging, signing and verification scripts |
 | [docs](docs/) | [Roadmap](docs/ROADMAP.md) and [testing guide](docs/TESTING.md) |
 
+## 3.6.3 test maintenance
+
+QuantumOps now uses xUnit v3 for automated tests, including headless desktop checks. The migration removed five deprecated test packages. Desktop features and runtime dependencies are unchanged. See the [test results](docs/TESTING.md#xunit-v3-migration-sec-002).
+
 ## 3.6.2 Service Monitor
 
 Choose **Rename** in [Service Monitor](#service-monitor) to change a service’s name while keeping its history and ongoing checks. Pausing or removing a queued service now prevents its pending check from starting as a slot opens.
@@ -60,7 +64,7 @@ Maintainers can review the [installer pipeline and draft process](packaging/READ
 
 ### Recover a previous version
 
-Use **Updates → Roll back to a previous version** after completing build downloads. This release targets **3.6.1**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.2 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
+Use **Updates → Roll back to a previous version** after completing build downloads. This release targets **3.6.2**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.3 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
 
 On Windows, QuantumOps verifies both MSIs, checks the installed product identity, then removes the current version and runs the previous installer. If installation fails or is canceled, the worker attempts to reinstall the current version. Complete any Windows prompts. If both installers fail, the verified packages are in `%LOCALAPPDATA%\QuantumOps\updates`. On macOS, finish the previous package in Installer. Linux uses the dedicated directory replacement and restores the backup if startup fails. Rollback skips the version you left on automatic checks. A manual check can offer it again.
 
@@ -121,7 +125,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 ## What's new in 3.0
 
 - **Updates → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
-- **About → Release history** includes offline notes for 2.0.0 through 3.6.2.
+- **About → Release history** includes offline notes for 2.0.0 through 3.6.3.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -244,14 +248,14 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.2` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.3` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.6.2-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.6.2-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.6.2-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.6.2-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.6.3-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.6.3-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.6.3-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.6.3-osx-x64.pkg | /Applications/QuantumOps.app |
 
 Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 
