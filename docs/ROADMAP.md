@@ -1,5 +1,10 @@
 # QuantumOps roadmap
 
+## 3.6.2 · Service Monitor
+
+- Rename services while keeping the URL, check history and pause state. Use the new name in future alerts.
+- Skip queued checks when a service is paused or removed as a slot opens.
+
 ## 3.6.1 · System navigation
 
 - Keep Home, Quick search and System navigation available across tools without Expo sign-in.
