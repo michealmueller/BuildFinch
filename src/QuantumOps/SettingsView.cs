@@ -41,8 +41,9 @@ partial class MainWindow
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
-            $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}",
-            SecurityReport(),
+            AppPreferences.StoreBuild ? "Software updates   Microsoft Store" :
+                $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}" +
+                Environment.NewLine + SecurityReport(),
             TrayReport,
             $"Automatic refresh   {(preferences.Value.Seconds == 0 ? "Off" : preferences.Value.Seconds + " seconds")}",
             check == null ? "Connection check   Not run" :
@@ -259,7 +260,10 @@ partial class MainWindow
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
             Note("Components", "Avalonia UI   ·   QRCoder   ·   .NET")), "White", new(24), 12);
-        var app = Stack(false, 16, UpdatePanel(), system);
+        var updates = AppPreferences.StoreBuild
+            ? Note("Software updates", "Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")
+            : UpdatePanel();
+        var app = Stack(false, 16, updates, system);
         features.VerticalAlignment = app.VerticalAlignment = VerticalAlignment.Top;
         return new ScrollViewer { Content = new StackPanel { Spacing = 20, Margin = new(30, 20),
             Children = { heading, LineUp("*,*", app, features) } } };

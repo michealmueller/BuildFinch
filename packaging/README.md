@@ -58,6 +58,56 @@ This permits missing OS signatures only. The release still requires a valid
 QuantumOps signature. Disclose the unsigned installers in release notes.
 Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
+## Microsoft Store MSIX
+
+Use the MSIX submission in Partner Center. The EXE/MSI download URL form
+cannot accept this file. Copy the values from **Product identity** into
+GitHub **Settings → Secrets and variables → Actions → Variables** for this
+repository. These values are public package metadata.
+
+| Repository variable | Partner Center value |
+| --- | --- |
+| `STORE_IDENTITY_NAME` | Package/Identity/Name |
+| `STORE_PUBLISHER` | Package/Identity/Publisher including `CN=` |
+| `STORE_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName |
+
+On every push to main, the **store** job builds a self-contained Windows x64
+MSIX for Windows 10 build 19041 or later. It uses the Windows SDK to pack and
+unpack the app and checks identity, version, runtime, license, icons and Store
+update mode. Missing identity settings fail the job and block release drafting.
+The app version is followed by a zero fourth component in the MSIX manifest.
+
+1. Open [Build installers](https://github.com/michealmueller/qops/actions/workflows/installers.yml)
+   for the release commit. The run summary shows **Microsoft Store · Windows x64**.
+   Use a **Release build** from the version bump. Ordinary merges are marked
+   **Validation build** because they reuse a version already submitted.
+2. Download `QuantumOps-<version>-win-x64.msix` directly within 30 days.
+   A rerun adds an attempt number to the filename. Check the SHA-256 against
+   the summary with `Get-FileHash -Algorithm SHA256 <path>`.
+3. After approving the release, create a new submission under QuantumOps in
+   Partner Center. Upload the MSIX under **Packages** and review the submission
+   before sending it for certification. The workflow never signs into Partner
+   Center, submits the package or adds it to the standalone GitHub release.
+
+Explain the restricted `runFullTrust` capability during submission. QuantumOps
+is a Win32 Avalonia desktop app that uses the Windows credential store,
+notification area and user-selected download folders. Test a Store flight
+before public rollout, including tray behavior, startup and updates.
+Increase the project version for each new submission.
+
+Store installations use Store updates. The standalone GitHub updater and
+rollback controls are disabled in that build. The Store job has no signing
+credentials and does not modify the four standalone packages, update manifest
+or release draft.
+
+To exercise packaging locally with PowerShell 7.3+ and the Windows SDK, run
+from the repository root.
+
+```powershell
+./packaging/test-msix.ps1
+./packaging/build-msix.ps1 -IdentityName Example.QuantumOps -Publisher CN=Example -PublisherDisplayName 'Example & Co' -TestOnly
+```
+
 ## Signed GitHub updates
 
 [Build installers](../.github/workflows/installers.yml) runs on pushes to protected

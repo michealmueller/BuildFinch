@@ -1,0 +1,46 @@
+# Offline checks for the Store-only package. Uses no Partner Center credentials.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/StorePackage.ps1"
+$dir = [IO.Directory]::CreateTempSubdirectory('qops-msix-')
+try {
+    $folder = $dir.FullName
+    $dir.CreateSubdirectory('Assets') | Out-Null
+    foreach ($file in 'QuantumOps.exe','QuantumOps.dll','coreclr.dll','QuantumOps-LICENSE.txt',
+        'Assets/StoreLogo.png','Assets/Square44x44Logo.png','Assets/Square150x150Logo.png') {
+        Set-Content -LiteralPath "$folder/$file" 'fixture'
+    }
+    $template = [xml](Get-Content "$PSScriptRoot/AppxManifest.xml" -Raw)
+    $template.Package.Identity.Name = 'Example.QuantumOps'
+    $template.Package.Identity.Publisher = 'CN=Example'
+    $template.Package.Identity.Version = '4.1.2.0'
+    $template.Package.Properties.PublisherDisplayName = 'Example & Co'
+    $template.Save("$folder/AppxManifest.xml")
+    $runtime = "$folder/QuantumOps.runtimeconfig.json"
+    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"QuantumOps.Store":true}}}'
+    $expected = @{
+        Layout=$folder; Version='4.1.2'; IdentityName='Example.QuantumOps'
+        Publisher='CN=Example'; PublisherDisplayName='Example & Co'
+    }
+    Assert-StoreLayout @expected
+    function Confirm-StoreRejection([hashtable]$Arguments, [string]$Reason) {
+        try { Assert-StoreLayout @Arguments }
+        catch {
+            if ($_.Exception.Message -notlike "*$Reason*") { throw }
+            return
+        }
+        throw "Expected MSIX validation failure for $Reason"
+    }
+    foreach ($key in 'Version','IdentityName','Publisher','PublisherDisplayName') {
+        $wrong = $expected.Clone()
+        $wrong[$key] += '.other'
+        Confirm-StoreRejection $wrong 'MSIX identity mismatch'
+    }
+    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"QuantumOps.Store":false}}}'
+    Confirm-StoreRejection $expected 'Store update mode missing'
+    Set-Content $runtime '{"runtimeOptions":{"configProperties":{}}}'
+    Confirm-StoreRejection $expected 'Store update mode missing'
+    $template.Package.Applications.Application.Executable = 'Other.exe'
+    $template.Save("$folder/AppxManifest.xml")
+    Confirm-StoreRejection $expected 'Unexpected MSIX app'
+    Write-Output 'Passed Store package layout, identity, executable and updater checks.'
+} finally { $dir.Delete($true) }

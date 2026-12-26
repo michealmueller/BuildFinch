@@ -11,6 +11,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="QuantumOps.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
     <None Include="../../LICENSE" Link="QuantumOps-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="QuantumOps.Tests" />

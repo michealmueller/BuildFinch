@@ -20,6 +20,7 @@ Thumbs.db
 
 # Local installer artifacts
 /dist/
+*.msix
 /output/playwright/
 
 # Private deployment and migration material
