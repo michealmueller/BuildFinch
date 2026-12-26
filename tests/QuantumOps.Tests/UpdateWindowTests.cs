@@ -223,6 +223,7 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, $"{f.Version} is available"));
+            Assert.True(Has(w, "3.5.4  ·  Release verification"));
             Assert.True(Has(w, "3.5.3  ·  Microsoft Store packaging"));
             Assert.True(Has(w, "3.5.2  ·  Automated release signing"));
             Assert.True(Has(w, "3.4.1  ·  Automatic downloads"));
