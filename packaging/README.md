@@ -37,13 +37,37 @@ Both Mac package workflows include `macos/postinstall`. The hook checks the targ
 
 Before distribution, test an interactive install and upgrade in a disposable user session on each installer platform. Confirm one window opens with the correct user profile. Confirm a silent install stays quiet. On Windows also test repair, removal and the opt-out property. The Linux archive has no install hook.
 
+## Signing readiness and release validation
+
+Run `./packaging/check-signing.ps1` on the Windows release machine after bootstrap.
+It checks the SDK, tools, original update key and publisher configuration without
+creating a key or submitting a package. Run the platform checks before signing.
+
+- On Windows, set `QUANTUMOPS_WINDOWS_THUMBPRINT` to the certificate thumbprint
+  and run `./packaging/check-signing.ps1 -Target Windows`. Build with
+  `-SignWindows` for timestamped signatures on the EXE, DLL and MSI.
+- On the Mac, run `./packaging/check-signing.ps1 -Target Mac -ApplicationIdentity $applicationIdentity -InstallerIdentity $installerIdentity -KeychainProfile $profileName`.
+  It checks both Developer ID identities and reads notarization history. Build
+  the signed, notarized PKGs on that machine and copy them into staging.
+  Set `QUANTUMOPS_MAC_TEAM_ID` to the same ten-character team ID on the verifier.
+
+The release scripts require publisher signatures by default. While publisher
+credentials are unavailable, explicitly pass `-AllowUnsignedInstallers` to
+the release readiness check, signed verification and every release check.
+This permits missing OS signatures only. The release still requires a valid
+QuantumOps signature. Disclose the unsigned installers in release notes.
+Run `./packaging/test-security.ps1` for offline failure and recovery tests.
+
 ## Signed GitHub updates
 
 Release from the reviewed public `main` commit. Use a clean output directory and
 the final installer bytes. After package creation and any OS signing or notarization,
-run `./packaging/verify.ps1 -OutputDirectory <folder> -UpgradeFrom 3.3.2 -SignUpdates`
-on the Windows release account. Omit the upgrade comparison only if previous
-packages are unavailable. Ordinary development verification without `-SignUpdates`
+run `./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom 3.4.1 -SignUpdates`
+on the Windows release account. Include the prior release packages in staging.
+The comparison must match `PreviousRelease` in the project file. Keep both
+GitHub releases and their signed manifests available for recovery. Windows
+needs the exact current MSI as a fallback before it can remove the current app.
+Ordinary development verification without `-SignUpdates`
 creates an unsigned manual feed and cannot be published for automatic updates.
 
 The release profile's Windows CNG key is named `org.quantumops.desktop.updates.v1`.
@@ -54,17 +78,25 @@ bytes of `updates.json` with ECDSA P-256 and SHA-256. The detached signature
 after signing. Never run unreviewed code under the signing account. If the key
 is lost, installed apps cannot verify a new key without a manual upgrade.
 
-Upload exactly seven assets to a public GitHub release tagged `X.Y.Z` in
+Copy just the seven new files to a separate folder. Run
+`./packaging/test-release.ps1 -Directory $out` to verify the manifest,
+publisher identities, package names, sizes and checksums. The signed manifest
+pins the Windows leaf certificate SHA-256 fingerprint and Apple team ID when signed.
+Upload exactly seven assets to a GitHub draft tagged `X.Y.Z` in
 `michealmueller/qops`: the four packages, `SHA256SUMS.txt`, `updates.json` and
 `updates.json.sig`. Verify the signed directory with the release test in
 [AGENTS.md](../AGENTS.md#package-and-verify) and match all remote digests before
-publishing. The manifest binds the product, version, platforms, exact filenames,
+publishing. Add `-DraftId $draftId` to the release check to compare the draft,
+annotated tag and public main with the clean checkout. This uses Git Credential
+Manager. Only add `-Publish` when authorized to publish. This guard runs in the
+script and cannot prevent someone from publishing directly in GitHub.
+The manifest binds the product, version, platforms, exact filenames,
 sizes and package hashes. The GitHub notes are plain text and never supply URLs.
 Manifest signing does not replace Authenticode, Developer ID or notarization.
 
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.3.2` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.4.1` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **About → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
@@ -127,7 +159,7 @@ The release script signs nested code before the hardened app, enables the [.NET 
 ## Validation and release checklist
 
 - On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the Q in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
-- On each target OS, install 3.4.0 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.4.1 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
+- On each target OS, install 3.4.1 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.5.0 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
 - For Windows distribution, sign the executable and installer with the organization's code-signing credentials and test install, Start menu launch, upgrade and uninstall in a clean Windows environment.

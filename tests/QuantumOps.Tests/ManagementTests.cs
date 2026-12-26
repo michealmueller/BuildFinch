@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.5.0", "win-x64", "Current")]
     [InlineData("3.4.1", "win-x64", "Current")]
     [InlineData("3.4.0", "win-x64", "Current")]
     [InlineData("3.3.2", "win-x64", "Current")]
@@ -23,8 +24,8 @@ public partial class WindowTests
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
     [InlineData("3.10.0", "osx-arm64", "Available")]
-    [InlineData("3.4.2", "osx-x64", "Available")]
-    [InlineData("3.4.2", "linux-x64", "Available")]
+    [InlineData("3.5.1", "osx-x64", "Available")]
+    [InlineData("3.5.1", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
     [InlineData("4.0.0", "linux-arm64", "Unsupported")]
     [InlineData("3.1.0-beta", "win-x64", "Invalid")]

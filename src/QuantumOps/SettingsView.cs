@@ -42,6 +42,7 @@ partial class MainWindow
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
             $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}",
+            SecurityReport(),
             TrayReport,
             $"Automatic refresh   {(preferences.Value.Seconds == 0 ? "Off" : preferences.Value.Seconds + " seconds")}",
             check == null ? "Connection check   Not run" :
@@ -163,6 +164,7 @@ partial class MainWindow
             {
                 var scope = path;
                 var before = access;
+                installedSignature = await PublisherCheck.RunningApplication(lifetime.Token);
                 var result = await api.Check(lifetime.Token);
                 if (scope != path || lifetime.IsCancellationRequested) return;
                 if (!busy && before == access && result.Access is { } verified && api is ExpoClient)
@@ -226,7 +228,9 @@ partial class MainWindow
             Description($"QuantumOps   ·   Version {AppPreferences.Version}   ·   Expo build explorer")), settings);
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
-        var history = Stack(false, 16, Label("What’s new in 3.4", 19, Ink, true),
+        var history = Stack(false, 16, Label("What’s new in 3.5", 19, Ink, true),
+            Note("3.5.0  ·  Update security", "Check installer signatures, require a trusted publisher, review update history and roll back to the previous release. Desktop alerts tell you when an update is ready."),
+            Label("What’s new in 3.4", 18, Ink, true),
             Note("3.4.1  ·  Automatic downloads", "Turning on automatic downloads now starts an available GitHub update immediately. Installation still waits for your approval."),
             Note("3.4.0  ·  Automatic updates", "Check GitHub for new versions, review release notes and download signed updates in the background. You choose when to install."),
             Note("3.3.2  ·  Installer launch", "QuantumOps opens automatically after an interactive install or upgrade on Windows and macOS. This release also introduces the MIT License. See QuantumOps-LICENSE.txt for the terms."),

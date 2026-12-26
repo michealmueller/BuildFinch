@@ -176,6 +176,13 @@ partial class MainWindow
         events.Children.Clear();
         var items = activity.Items.Where(CanShowActivity).ToArray();
         clearEvents.IsEnabled = items.Length > 0;
+        if (update.State == UpdateState.Ready)
+        {
+            var review = ActionButton("Review update", primary: true);
+            review.Click += (_, _) => navigate(Section.About);
+            events.Children.Add(Box(LineUp("*,Auto", Label($"QuantumOps {update.Version} is ready", 15, Ink, true),
+                review), "White", new(16), 10));
+        }
         events.Children.Add(Label("Recent activity   ·   Last 50 alerts", 17, Ink, true));
         if (activity.Warning != null) events.Children.Add(Label(activity.Warning, 13, "#AC3041"));
         if (items.Length == 0)
@@ -251,7 +258,15 @@ partial class MainWindow
         }
         var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
         timeout.Tick += (_, _) => popup.Close();
-        popup.PointerPressed += (_, _) => popup.Close();
+        popup.PointerPressed += (_, _) =>
+        {
+            popup.Close();
+            if (item.Title == ReadyTitle && update.State == UpdateState.Ready)
+            {
+                RestoreFromTray();
+                navigate(Section.About);
+            }
+        };
         popup.Closed += (_, _) =>
         {
             timeout.Stop();

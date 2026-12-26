@@ -30,11 +30,14 @@ function Get-UpdateSigner([switch]$Initialize) {
     } finally { $key.Dispose() }
 }
 
-function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$SignUpdates) {
+function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$SignUpdates, [hashtable]$Pins) {
+    if ($SignUpdates -and !$Pins) { throw 'Verify publisher status before signing.' }
     $files = foreach ($platform in 'win-x64','osx-arm64','osx-x64','linux-x64') {
         $extension = if ($platform -eq 'win-x64') { 'msi' } elseif ($platform -eq 'linux-x64') { 'tar.gz' } else { 'pkg' }
         $file = Get-Item -LiteralPath "$Directory/QuantumOps-$Version-$platform.$extension"
-        [ordered]@{ platform = $platform; name = $file.Name; size = $file.Length; sha256 = (Get-FileHash -LiteralPath $file.FullName).Hash }
+        $entry = [ordered]@{ platform = $platform; name = $file.Name; size = $file.Length; sha256 = (Get-FileHash -LiteralPath $file.FullName).Hash }
+        if ($Pins -and $Pins[$platform]) { $entry.publisher = $Pins[$platform] }
+        $entry
     }
     $listing = [ordered]@{ product = 'QuantumOps'; version = $Version; targets = @($files.platform); files = @($files) }
     $bytes = [Text.Encoding]::UTF8.GetBytes(($listing | ConvertTo-Json -Depth 5))

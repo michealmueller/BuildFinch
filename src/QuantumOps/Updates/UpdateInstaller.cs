@@ -4,8 +4,18 @@ using System.IO.Compression;
 
 namespace QuantumOps;
 
-sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string? linuxExecutable = null)
+sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string? linuxExecutable = null,
+    Func<UpdateAsset, string, CancellationToken, Task<PublisherStatus>>? inspect = null)
 {
+    public PublisherStatus LastPublisher { get; private set; }
+
+    public async Task<UpdateState> CheckPublisher(UpdateAsset asset, string folder, bool strict, CancellationToken ct)
+    {
+        LastPublisher = await (inspect ?? PublisherCheck.Inspect)(asset, UpdateClient.PackagePath(folder, asset), ct)
+            .ConfigureAwait(false);
+        return PublisherCheck.Allowed(LastPublisher, strict) ? UpdateState.Ready : UpdateState.PublisherBlocked;
+    }
+
     // OS installers present their own consent UI and relaunch via the package hooks.
     internal static ProcessStartInfo NativeInstaller(string platform, string path)
     {
@@ -35,7 +45,8 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         return process != null;
     }
 
-    public async Task<UpdateState> Install(UpdateAsset asset, string folder, CancellationToken ct)
+    public async Task<UpdateState> Install(UpdateAsset asset, string folder, CancellationToken ct,
+        bool strict = false, UpdateAsset? reinstall = null)
     {
         var path = UpdateClient.PackagePath(folder, asset);
         try
@@ -43,7 +54,21 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
             if (asset.Platform != UpdateClient.Platform) return UpdateState.Unsupported;
             using var file = File.OpenRead(path);
             if (!await UpdateClient.Matches(file, asset, ct).ConfigureAwait(false)) return UpdateState.IntegrityFailure;
+            if (await CheckPublisher(asset, folder, strict, ct).ConfigureAwait(false) != UpdateState.Ready)
+                return UpdateState.PublisherBlocked;
             ct.ThrowIfCancellationRequested();
+            if (reinstall != null)
+            {
+                if (asset.Platform != "win-x64" || reinstall.Platform != asset.Platform ||
+                    asset.Name != $"QuantumOps-{UpdateClient.PreviousRelease}-win-x64.msi" ||
+                    reinstall.Name != $"QuantumOps-{AppPreferences.Version}-win-x64.msi") return UpdateState.Untrusted;
+                using var backup = File.OpenRead(UpdateClient.PackagePath(folder, reinstall));
+                if (!await UpdateClient.Matches(backup, reinstall, ct).ConfigureAwait(false)) return UpdateState.IntegrityFailure;
+                if (await CheckPublisher(reinstall, folder, strict, ct).ConfigureAwait(false) != UpdateState.Ready)
+                    return UpdateState.PublisherBlocked;
+                ct.ThrowIfCancellationRequested();
+                return Start(WindowsRecovery(asset, reinstall, folder)) ? UpdateState.Installing : UpdateState.InstallFailed;
+            }
             if (OperatingSystem.IsLinux())
                 return await Task.Run(() => ReplaceLinux(file, linuxExecutable ?? Environment.ProcessPath!, ct), ct).ConfigureAwait(false);
             return Start(NativeInstaller(asset.Platform, path)) ? UpdateState.Installing : UpdateState.InstallFailed;
@@ -52,6 +77,20 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
             or InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException)
         { return UpdateState.InstallFailed; }
+    }
+
+    internal static ProcessStartInfo WindowsRecovery(UpdateAsset previous, UpdateAsset current, string folder)
+    {
+        using var reader = new StreamReader(typeof(UpdateInstaller).Assembly.GetManifestResourceStream("WindowsRollback")!);
+        var start = PublisherCheck.PowerShell(reader.ReadToEnd());
+        // No paths or other user values are interpolated into PowerShell source.
+        start.Environment["QOPS_PARENT"] = Environment.ProcessId.ToString();
+        start.Environment["QOPS_OLD"] = UpdateClient.PackagePath(folder, previous);
+        start.Environment["QOPS_OLD_HASH"] = previous.Sha256;
+        start.Environment["QOPS_CURRENT"] = UpdateClient.PackagePath(folder, current);
+        start.Environment["QOPS_CURRENT_HASH"] = current.Sha256;
+        start.Environment["QOPS_VERSION"] = AppPreferences.Version;
+        return start;
     }
 
     static readonly string[] LinuxFiles = ["QuantumOps", "libSkiaSharp.so", "libHarfBuzzSharp.so", "QuantumOps-LICENSE.txt"];

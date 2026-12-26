@@ -20,7 +20,8 @@ function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
     $commands.Add("$Tool $($Arguments -join ' ')")
     if ($Tool -eq $failTool) { throw 'simulated tool failure' }
     if ($Arguments[0] -eq '--synthesize') {
-        Set-Content -LiteralPath $Arguments[-1] -Value '<installer-gui-script><options hostArchitectures="arm64"/><pkg-ref id="org.quantumops.desktop">#component.pkg</pkg-ref></installer-gui-script>'
+        $name = Split-Path $Arguments[2] -Leaf
+        Set-Content -LiteralPath $Arguments[-1] -Value ('<installer-gui-script><options/><pkg-ref id="org.quantumops.desktop">#' + $name + '</pkg-ref></installer-gui-script>')
     }
     if ($Arguments[0] -eq 'notarytool') { return $receipt }
 }
@@ -48,9 +49,9 @@ try {
     $output = "$($staging.FullName)/QuantumOps.pkg"
     New-Item -ItemType Directory -Force "$app/Contents/MacOS" | Out-Null
     New-Item -ItemType File "$app/Contents/MacOS/libTest.dylib" | Out-Null
-    function Test-MacRelease {
+    function Test-MacRelease([string]$Arch = 'arm64') {
         $commands.Clear()
-        New-SignedMacPackage $app '3.0.0' $output $application $installer 'example'
+        New-SignedMacPackage $app '3.0.0' $output $application $installer 'example' -Architecture $Arch
     }
     Test-MacRelease
     Assert-Result ($commands[0] -like 'codesign *--timestamp --options runtime *libTest.dylib' -and
@@ -59,16 +60,20 @@ try {
     $scripts = Join-Path $staging.FullName 'scripts'
     Assert-Result ((Get-FileHash "$scripts/postinstall").Hash -eq (Get-FileHash "$PSScriptRoot/macos/postinstall").Hash) 'signed Mac package stages launch hook'
     Assert-Result ($commands[3] -like "pkgbuild *--identifier org.quantumops.desktop --version 3.0.0 --install-location /Applications --scripts $scripts *" -and
-        $commands[4] -like 'productbuild --synthesize --package *component.pkg *Distribution.xml' -and
+        $commands[4] -like 'productbuild --synthesize --package *QuantumOps-arm64.pkg *Distribution.xml' -and
         $commands[5] -like "productbuild --distribution *Distribution.xml --package-path * --resources *Resources --sign $installer --timestamp *" -and
         $commands[6] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
     $presentation = ([xml](Get-Content "$($staging.FullName)/Distribution.xml" -Raw)).DocumentElement
     Assert-Result ($presentation.welcome.file -eq 'Welcome.rtf' -and $presentation.title -eq 'QuantumOps 3.0.0' -and
-        $presentation.options.hostArchitectures -eq 'arm64' -and $presentation.'pkg-ref'.InnerText -eq '#component.pkg' -and
+        $presentation.options.hostArchitectures -eq 'arm64' -and $presentation.'pkg-ref'.InnerText -eq '#QuantumOps-arm64.pkg' -and
+        $presentation.'volume-check'.'allowed-os-versions'.'os-version'.min -eq '15.0' -and
         (Get-Content "$($staging.FullName)/Resources/Welcome.rtf" -Raw).Contains('Install QuantumOps 3.0.0')) 'signed Mac installer welcome and component reference'
     Assert-Result ($commands[7] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and
         $commands[8] -eq "xcrun stapler staple $output" -and $commands[9] -eq "xcrun stapler validate $output" -and
         $commands[10] -like 'spctl --assess --type install *') 'notarize, staple, validate and assess'
+    Test-MacRelease 'x86_64'
+    $intel = ([xml](Get-Content "$($staging.FullName)/Distribution.xml" -Raw)).DocumentElement
+    Assert-Result ($intel.options.hostArchitectures -eq 'x86_64' -and $intel.'pkg-ref'.InnerText -eq '#QuantumOps-x86_64.pkg') 'Intel Mac installer architecture and component'
     $receipt = '{"status":"Invalid","id":"test"}'
     Assert-Stopped { Test-MacRelease } 'Notarization failed'
     Assert-Result ($commands.Count -eq 8) 'no staple after rejection'

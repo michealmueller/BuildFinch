@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace QuantumOps;
 
-record UpdateAsset(string Platform, string Name, long Size, string Sha256);
+record UpdateAsset(string Platform, string Name, long Size, string Sha256, string? Publisher = null);
 sealed class UpdateRateLimitException : Exception;
 
 sealed partial class UpdateClient
@@ -13,6 +13,9 @@ sealed partial class UpdateClient
     public const string GitHub = "GitHub";
     internal const string Latest = "https://api.github.com/repos/michealmueller/qops/releases/latest";
     internal const string Downloads = "https://github.com/michealmueller/qops/releases/download/";
+    internal static readonly string PreviousRelease = typeof(UpdateClient).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+        .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == "PreviousRelease").Value!;
     const int MaxNotes = 4096;
     const long MaxPackage = 512L * 1024 * 1024;
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -47,15 +50,33 @@ sealed partial class UpdateClient
         bool HasOne(string file) => info.Assets?.Count(a => a?.Name == file) == 1;
         if (!HasOne("updates.json") || !HasOne("updates.json.sig")) return new(UpdateState.Untrusted);
         var root = new Uri($"{Downloads}{version}/");
-        var manifest = await ReadGitHub(new(root, "updates.json"), MaxBytes, ct).ConfigureAwait(false);
-        var signature = await ReadGitHub(new(root, "updates.json.sig"), 64, ct).ConfigureAwait(false);
-        var release = Authenticate(manifest, signature, info.Tag);
+        var release = await ReadManifest(info.Tag, ct).ConfigureAwait(false);
         if (!release.Targets.Contains(platform)) return new(UpdateState.Unsupported);
         var asset = release.Files.Single(a => a.Platform == platform);
         if (!HasOne(name)) return new(UpdateState.Untrusted);
         var notes = info.Body?.Trim() ?? "";
         if (notes.Length > MaxNotes) notes = notes[..MaxNotes] + "…";
         return new(UpdateState.Available, info.Tag, new(root, name), Asset: asset, Notes: notes);
+    }
+
+    async Task<SignedManifest> ReadManifest(string version, CancellationToken ct)
+    {
+        var root = new Uri($"{Downloads}{version}/");
+        var manifest = await ReadGitHub(new(root, "updates.json"), MaxBytes, ct).ConfigureAwait(false);
+        var signature = await ReadGitHub(new(root, "updates.json.sig"), 64, ct).ConfigureAwait(false);
+        return Authenticate(manifest, signature, version);
+    }
+
+    // Recovery can only access the two releases identified by the running binary.
+    internal async Task<UpdateResult> RecoveryPackage(bool fallback, CancellationToken ct)
+    {
+        var version = fallback ? AppPreferences.Version : PreviousRelease;
+        if (!Version.TryParse(PreviousRelease, out var previous) || previous.Build < 0 || previous.Revision >= 0 ||
+            previous.ToString() != PreviousRelease || previous >= Version.Parse(AppPreferences.Version))
+            throw new InvalidDataException();
+        var manifest = await ReadManifest(version, ct).ConfigureAwait(false);
+        var file = manifest.Files.SingleOrDefault(a => a.Platform == Platform) ?? throw new InvalidDataException();
+        return new(UpdateState.Available, version, new Uri($"{Downloads}{version}/{file.Name}"), Asset: file);
     }
 
     internal SignedManifest Authenticate(byte[] data, byte[] signature, string version)
@@ -74,7 +95,7 @@ sealed partial class UpdateClient
         {
             if (file.Platform == null || !targets.Contains(file.Platform) ||
                 !Extensions.TryGetValue(file.Platform, out var ext) ||
-                file.Name != $"QuantumOps-{version}-{file.Platform}.{ext}" ||
+                file.Name != $"QuantumOps-{version}-{file.Platform}.{ext}" || !PublisherCheck.ValidPin(file) ||
                 file.Size is <= 0 or > MaxPackage || file.Sha256 is not { Length: 64 } || !file.Sha256.All(Uri.IsHexDigit))
                 throw new CryptographicException();
         }

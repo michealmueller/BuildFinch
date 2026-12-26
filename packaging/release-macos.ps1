@@ -22,7 +22,8 @@ foreach ($rid in $Targets) {
     (Get-Content "$PSScriptRoot/Info.plist" -Raw).Replace('@VERSION@',$version) |
         Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
     $pkg = "$work/QuantumOps-$version-$rid.pkg"
-    New-SignedMacPackage $app $version $pkg $ApplicationIdentity $InstallerIdentity $KeychainProfile
+    $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
+    New-SignedMacPackage $app $version $pkg $ApplicationIdentity $InstallerIdentity $KeychainProfile -Architecture $arch
     Copy-Item -LiteralPath $pkg -Destination $out
     Get-FileHash "$out/QuantumOps-$version-$rid.pkg"
 }

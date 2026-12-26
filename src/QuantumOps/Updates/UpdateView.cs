@@ -27,7 +27,7 @@ partial class MainWindow
     long received;
     string? recovery;
     bool failedHandoff;
-    bool Updating => update.State is UpdateState.Downloading or UpdateState.Installing or UpdateState.Checking;
+    bool Updating => rollingBack || update.State is UpdateState.Downloading or UpdateState.Installing or UpdateState.Checking;
 
     void RecoverUpdates()
     {
@@ -39,7 +39,7 @@ partial class MainWindow
             : new UpdateResult(state).Message;
         if (updateHistory.Incomplete != null) UpdateClient.CleanInterrupted(configuration.Folder, updateHistory.Incomplete);
         sessionLog.Update(state);
-        SaveUpdateHistory(updateHistory with { Incomplete = null, Pending = null });
+        SaveUpdateHistory(updateHistory with { Incomplete = null, Pending = null, RollbackFrom = null });
     }
 
     bool SaveUpdateHistory(UpdateHistory history)
@@ -69,6 +69,7 @@ partial class MainWindow
     {
         if (lifetime.IsCancellationRequested) return;
         update = result;
+        RecordUpdate(result);
         if (result.State != UpdateState.Checking) sessionLog.Update(result.State);
         UpdateNavigation();
         displayUpdate?.Invoke();
@@ -114,6 +115,8 @@ partial class MainWindow
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             transfer = cancellation;
             received = 0;
+            publisher = PublisherStatus.NotChecked;
+            packageCheck = "Checking";
             SaveUpdateHistory(updateHistory with { Incomplete = update.Version });
             SetUpdate(update with { State = UpdateState.Downloading });
             var progress = new Progress<long>(bytes =>
@@ -123,16 +126,27 @@ partial class MainWindow
                 displayUpdate?.Invoke();
             });
             var outcome = await updates.DownloadUpdate(update, configuration.Folder, progress, cancellation.Token, cacheOnly);
+            packageCheck = outcome == UpdateState.Ready ? "Verified" : "Not verified";
+            if (outcome == UpdateState.Ready)
+            {
+                try
+                {
+                    outcome = await updateInstaller.CheckPublisher(update.Asset!, configuration.Folder, journal.Strict, cancellation.Token);
+                    publisher = updateInstaller.LastPublisher;
+                }
+                catch (OperationCanceledException) { outcome = UpdateState.Canceled; }
+            }
             transfer = null;
             if (lifetime.IsCancellationRequested) return;
             SaveUpdateHistory(updateHistory with { Incomplete = null });
             SetUpdate(update with { State = cancellation.IsCancellationRequested ? UpdateState.Canceled : outcome });
         }
         if (!restart || update.State != UpdateState.Ready || downloads.Jobs.Count > 0 || closing) return;
-        if (!SaveUpdateHistory(updateHistory with { Pending = update.Version })) { displayUpdate?.Invoke(); return; }
+        if (!SaveUpdateHistory(updateHistory with { Pending = update.Version, RollbackFrom = null })) { displayUpdate?.Invoke(); return; }
         SetUpdate(update with { State = UpdateState.Installing });
         IsEnabled = false;
-        var installed = await updateInstaller.Install(update.Asset!, configuration.Folder, lifetime.Token);
+        var installed = await updateInstaller.Install(update.Asset!, configuration.Folder, lifetime.Token, journal.Strict);
+        publisher = updateInstaller.LastPublisher;
         if (installed == UpdateState.Installing) { Quit(); return; }
         IsEnabled = true;
         SaveUpdateHistory(updateHistory with { Pending = null });
@@ -166,6 +180,8 @@ partial class MainWindow
             Glyph("M12 1 L21 5 V11 Q21 18 12 23 Q3 18 3 11 V5 Z M8 11 L6.5 12.5 L11 17 L18 9 L16.5 7.5 L11 14 Z", "#087253", 17),
             Label("Verified download", 13, "#087253", true));
         var summary = Description("");
+        var trust = Description("");
+        var security = UpdateSecurityPanel(out var refreshSecurity);
         var source = new TextBox { Text = updateSource, Watermark = "HTTPS address or shared folder", MaxLength = 2048 };
         var browse = ActionButton("Browse");
         var github = ActionButton("Use GitHub");
@@ -245,6 +261,7 @@ partial class MainWindow
         github.Click += (_, _) => source.Text = UpdateClient.GitHub;
         void Display()
         {
+            refreshSecurity();
             var saved = source.Text == updateSource;
             var signed = saved && update.Asset != null;
             var fetching = update.State == UpdateState.Downloading;
@@ -256,6 +273,12 @@ partial class MainWindow
                 : fetching ? $"Downloading QuantumOps {update.Version}" : "Software updates";
             summary.Text = signed ? PackageSummary(update.Asset!) : "";
             summary.IsVisible = signed;
+            bool noPin = signed && update.Asset!.Publisher == null && update.Asset.Platform != "linux-x64";
+            trust.IsVisible = signed && (publisher != PublisherStatus.NotChecked || noPin);
+            trust.Text = noPin && publisher == PublisherStatus.NotChecked
+                ? "No OS publisher listed for this installer." : PublisherCheck.Describe(publisher);
+            trust.Foreground = Color(publisher == PublisherStatus.Verified ? "#087253" :
+                publisher == PublisherStatus.NotApplicable ? Muted : "#AC3041");
             check.IsVisible = saved && !signed && !Updating && updateSource.Length > 0 && update.State != UpdateState.Available;
             source.IsEnabled = browse.IsEnabled = github.IsEnabled = schedule.IsEnabled = checkNow.IsEnabled = !Updating;
             automatic.IsVisible = source.Text == UpdateClient.GitHub;
@@ -284,7 +307,7 @@ partial class MainWindow
                 ready ? "" :
                 update.State == UpdateState.Unconfigured && updateSource.Length > 0 ? "Ready to check for updates." : update.Message;
             status.IsVisible = status.Text?.Length > 0;
-            warning.Text = configuration.Warning ?? updateHistoryFile.Warning ?? recovery ??
+            warning.Text = configuration.Warning ?? updateHistoryFile.Warning ?? journal.Warning ?? recovery ??
                 (signed && !install.IsEnabled ? "Finish or cancel your build downloads before restarting." : "");
             warning.IsVisible = warning.Text?.Length > 0;
         }
@@ -338,8 +361,8 @@ partial class MainWindow
                 LineUp("*,Auto", source, browse), Stack(true, 8, github, checkNow),
                 Description("GitHub checks the latest stable release. Installation requires your approval. Custom HTTPS and folder sources open manually."))
         };
-        var body = Box(Stack(false, 14, Stack(false, 7, verified, title, summary, status), progress,
-            warning, releaseNotes, actions, decision, preferences), "White", new(20));
+        var body = Box(Stack(false, 14, Stack(false, 7, verified, title, summary, trust, status), progress,
+            warning, releaseNotes, actions, decision, preferences, security), "White", new(20));
         return new Border { CornerRadius = new(14), ClipToBounds = true, Background = Color(Palette.Surface),
             Child = Stack(false, 0, banner, body) };
     }

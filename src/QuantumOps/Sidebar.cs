@@ -261,7 +261,7 @@ partial class MainWindow
             item.Title.Foreground = Color(active ? Mint : NavText);
             item.Icon.Stroke = Color(active ? Mint : Quiet);
             var n = section switch { Section.Notifications => VisibleUnread, Section.Downloads => downloads.Jobs.Count,
-                Section.About when update.State is UpdateState.Available or UpdateState.Downloading or UpdateState.Ready or UpdateState.InstallFailed => 1, _ => 0 };
+                Section.About when update.State is UpdateState.Available or UpdateState.Downloading or UpdateState.Ready or UpdateState.InstallFailed or UpdateState.PublisherBlocked => 1, _ => 0 };
             item.Number.Text = n > 0 ? n.ToString() : "";
             item.Badge.IsVisible = n > 0;
             AutomationProperties.SetHelpText(item.Button, (!available ? reason : active ? "Current page" : "Open page") +

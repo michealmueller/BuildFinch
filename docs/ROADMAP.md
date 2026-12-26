@@ -1,5 +1,14 @@
 # QuantumOps roadmap
 
+## 3.5.0 · Update security and recovery
+
+- Check signing prerequisites and validate local and GitHub draft assets before publication.
+- Verify installer publishers, allow strict mode and report verification results in diagnostics.
+- Keep dated update history, send ready alerts and offer rollback with a verified Windows reinstall fallback.
+- Exercise tampering, rejected signatures and failed recovery using isolated tests.
+
+See [update security](../README.md#whats-new-in-35). Production publisher signing and Apple notarization remain separate follow-ups.
+
 ## 3.4.0 · Automatic updates
 
 QuantumOps checks the public GitHub release feed on startup and daily or weekly.
@@ -103,4 +112,4 @@ See the [navigation guide](../README.md#features-introduced-in-211) for shortcut
 
 **Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
 
-**Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination, role-based permissions and optional Azure DevOps integration.
+**Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.

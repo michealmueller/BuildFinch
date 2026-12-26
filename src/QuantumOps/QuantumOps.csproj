@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.4.1</Version>
+    <Version>3.5.0</Version>
+    <PreviousRelease>3.4.1</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon>QuantumOps.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,6 +17,8 @@
     <InternalsVisibleTo Include="Transfer" />
     <InternalsVisibleTo Include="TraySmoke" />
     <EmbeddedResource Include="Updates/update-public-key.txt" LogicalName="UpdatePublicKey" />
+    <EmbeddedResource Include="Updates/WindowsRollback.ps1" LogicalName="WindowsRollback" />
+    <AssemblyMetadata Include="PreviousRelease" Value="$(PreviousRelease)" />
     <AvaloniaResource Include="QuantumOps.ico" />
     <AvaloniaResource Include="Updates/Signature.png" />
     <PackageReference Include="QRCoder" Version="1.10.0" />

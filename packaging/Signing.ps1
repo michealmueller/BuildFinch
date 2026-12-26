@@ -28,7 +28,8 @@ function Set-WindowsSignature([string]$Path, [hashtable]$Config) {
 }
 
 function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [string]$ApplicationIdentity,
-    [string]$InstallerIdentity, [string]$KeychainProfile) {
+    [string]$InstallerIdentity, [string]$KeychainProfile,
+    [Parameter(Mandatory)][ValidateSet('arm64','x86_64')][string]$Architecture) {
     if ($ApplicationIdentity -notmatch '^Developer ID Application: .+ \(([A-Z0-9]{10})\)$' -or
         [string]::IsNullOrWhiteSpace($KeychainProfile)) { throw 'Provide the Developer ID Application identity and notarytool profile.' }
     $team = $Matches[1]
@@ -41,7 +42,7 @@ function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [
     }
     Invoke-ReleaseTool codesign ($sign + @('--entitlements',"$PSScriptRoot/Entitlements.plist",$App))
     Invoke-ReleaseTool codesign @('--verify','--deep','--strict','--verbose=2',$App)
-    $component = Join-Path (Split-Path $Output) 'component.pkg'
+    $component = Join-Path (Split-Path $Output) "QuantumOps-$Architecture.pkg"
     $scripts = (New-Item -ItemType Directory -Force (Join-Path (Split-Path $Output) 'scripts')).FullName
     Copy-Item -LiteralPath "$PSScriptRoot/macos/postinstall" -Destination $scripts
     if ($IsMacOS) { [IO.File]::SetUnixFileMode("$scripts/postinstall", [IO.UnixFileMode]493) }
@@ -50,7 +51,7 @@ function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [
     $work = Split-Path $Output
     $distribution = Join-Path $work 'Distribution.xml'
     Invoke-ReleaseTool productbuild @('--synthesize','--package',$component,$distribution)
-    Set-MacPresentation $distribution $Version
+    Set-MacPresentation $distribution $Version $Architecture
     Invoke-ReleaseTool productbuild @('--distribution',$distribution,'--package-path',$work,'--resources',"$work/Resources",
         '--sign',$InstallerIdentity,'--timestamp',$Output)
     Invoke-ReleaseTool pkgutil @('--check-signature',$Output)

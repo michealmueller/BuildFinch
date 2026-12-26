@@ -1,0 +1,141 @@
+# Offline tests. Never submit a release, start an MSI or access the production signing key.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/ReleaseChecks.ps1"
+. "$PSScriptRoot/../src/QuantumOps/Updates/WindowsRollback.ps1"
+function Assert-SecurityResult([bool]$Result, [string]$Label) {
+    if (!$Result) { throw "Failed $Label" }
+    Write-Output "Passed $Label"
+}
+function Assert-Refused([scriptblock]$Action, [string]$Message) {
+    try { & $Action } catch {
+        if ($_.Exception.Message -notlike "*$Message*") { throw }
+        Write-Output "Rejected $Message"
+        return
+    }
+    throw "Expected rejection of $Message"
+}
+
+$work = [IO.Directory]::CreateTempSubdirectory()
+$dir = $work.FullName
+$testSigner = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+$testKey = [Convert]::ToBase64String($testSigner.ExportSubjectPublicKeyInfo())
+$names = 'QOPS_CURRENT','QOPS_OLD','QOPS_CURRENT_HASH','QOPS_OLD_HASH','QUANTUMOPS_WINDOWS_THUMBPRINT'
+$original = @{}
+foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name) }
+try {
+    $env:QUANTUMOPS_WINDOWS_THUMBPRINT = 'invalid'
+    Assert-Refused { & "$PSScriptRoot/check-signing.ps1" -Target Windows | Out-Null } 'Signing prerequisites missing'
+    Assert-Refused { & "$PSScriptRoot/check-signing.ps1" -Target Mac | Out-Null } 'Signing prerequisites missing'
+    $pins = @{}
+    $version = '8.1.0'
+    $files = foreach ($rid in 'win-x64','osx-x64','osx-arm64','linux-x64') {
+        $extension = if ($rid -like 'osx*') { 'pkg' } elseif ($rid -eq 'win-x64') { 'msi' } else { 'tar.gz' }
+        $name = "QuantumOps-$version-$rid.$extension"
+        [IO.File]::WriteAllText("$dir/$name",$rid)
+        @{ platform=$rid; name=$name; size=$rid.Length; sha256=(Get-FileHash "$dir/$name").Hash }
+    }
+    $files | ForEach-Object { "$($_.sha256)  $($_.name)" } | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
+    $listing = @{product='QuantumOps'; version=$version; files=$files; targets=$files.platform} | ConvertTo-Json -Depth 5
+    [IO.File]::WriteAllText("$dir/updates.json",$listing)
+    $signature = $testSigner.SignData([Text.Encoding]::UTF8.GetBytes($listing),[Security.Cryptography.HashAlgorithmName]::SHA256)
+    [IO.File]::WriteAllBytes("$dir/updates.json.sig",$signature)
+    function Test-Bundle { Assert-ReleaseFiles $dir $version $testKey $pins }
+    Test-Bundle
+    $assets = foreach ($file in Get-ChildItem -LiteralPath $dir) {
+        @{ name=$file.Name; state='uploaded'; size=$file.Length; digest="sha256:$((Get-FileHash $file.FullName).Hash)" }
+    }
+    $draft = @{ draft=$true; prerelease=$false; tag_name=$version; assets=$assets }
+    Assert-ReleaseDraft $draft $version $dir
+    Write-Output 'Passed complete signed release and matching draft'
+    $draft.assets[0].digest = 'sha256:wrong'
+    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'Draft does not match'
+    $draft.Remove('prerelease')
+    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'stable draft'
+    $draft.prerelease = $true
+    Assert-Refused { Assert-ReleaseDraft $draft $version $dir } 'stable draft'
+    $pins['win-x64'] = 'F' * 64
+    Assert-Refused { Test-Bundle } 'Invalid release file or publisher'
+    $pins.Clear()
+    [IO.File]::WriteAllText("$dir/updates.json",$listing + ' ')
+    Assert-Refused { Test-Bundle } 'Invalid release manifest signature'
+    [IO.File]::WriteAllText("$dir/updates.json",$listing)
+    $signature[5] = $signature[5] -bxor 1
+    [IO.File]::WriteAllBytes("$dir/updates.json.sig",$signature)
+    Assert-Refused { Test-Bundle } 'Invalid release manifest signature'
+    $signature[5] = $signature[5] -bxor 1
+    [IO.File]::WriteAllBytes("$dir/updates.json.sig",$signature)
+    [IO.File]::WriteAllText("$dir/$($files[0].name)",'tamper!')
+    Assert-Refused { Test-Bundle } 'Invalid release file'
+    [IO.File]::WriteAllText("$dir/$($files[0].name)",$files[0].platform)
+    [IO.File]::WriteAllText("$dir/SHA256SUMS.txt",'bad')
+    Assert-Refused { Test-Bundle } 'Incomplete checksum list'
+    [IO.File]::Delete("$dir/updates.json.sig")
+    Assert-Refused { Test-Bundle } 'seven regular release files'
+
+    function Get-AuthenticodeSignature { return $fakeSignature }
+    $fakeSignature = @{Status='NotSigned'}
+    Assert-Refused { Get-WindowsPublisher 'sample.msi' } 'Windows publisher'
+    Assert-SecurityResult ($null -eq (Get-WindowsPublisher 'sample.msi' -AllowUnsignedInstallers)) 'explicit unsigned policy'
+    $fakeSignature.Status = 'HashMismatch'
+    Assert-Refused { Get-WindowsPublisher 'sample.msi' -AllowUnsignedInstallers } 'Windows publisher'
+    $fakeSignature = @{Status='Valid';SignerCertificate=@{Thumbprint='other'};TimeStamperCertificate='present'}
+    $env:QUANTUMOPS_WINDOWS_THUMBPRINT = 'A' * 40
+    Assert-Refused { Get-WindowsPublisher 'sample.msi' -AllowUnsignedInstallers } 'Windows publisher'
+    $fakeSignature.SignerCertificate.Thumbprint = $env:QUANTUMOPS_WINDOWS_THUMBPRINT
+    $fakeSignature.TimeStamperCertificate = $null
+    Assert-Refused { Get-WindowsPublisher 'sample.msi' } 'Windows publisher'
+    $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Test Publisher', $testSigner, [Security.Cryptography.HashAlgorithmName]::SHA256)
+    $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddMinutes(-1),[DateTimeOffset]::UtcNow.AddMinutes(1))
+    try {
+        $env:QUANTUMOPS_WINDOWS_THUMBPRINT = $certificate.Thumbprint
+        $fakeSignature = @{Status='Valid';SignerCertificate=$certificate;TimeStamperCertificate='present'}
+        $expected = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($certificate.RawData))
+        Assert-SecurityResult ((Get-WindowsPublisher 'sample.msi') -ceq $expected) 'pin SHA-256 of the validated Windows certificate'
+    } finally { $certificate.Dispose() }
+
+    $env:QOPS_CURRENT = "$dir/current.msi"
+    $env:QOPS_OLD = "$dir/previous.msi"
+    [IO.File]::WriteAllText($env:QOPS_CURRENT,'current')
+    [IO.File]::WriteAllText($env:QOPS_OLD,'previous')
+    $env:QOPS_CURRENT_HASH = (Get-FileHash $env:QOPS_CURRENT).Hash
+    $env:QOPS_OLD_HASH = (Get-FileHash $env:QOPS_OLD).Hash
+    function Test-QuantumOpsInstalled { return $installed }
+    $calls = [Collections.Generic.List[string]]::new()
+    function Invoke-QuantumOpsMsi([string]$Action, [string]$Path) {
+        $calls.Add("$Action $(Split-Path $Path -Leaf)")
+        if ($Action -eq '/x') { return $uninstall }
+        if ($Path -eq $env:QOPS_CURRENT) { return $fallback }
+        if ($install -eq -1) { throw 'Simulated setup launch failure' }
+        return $install
+    }
+    function Test-RollbackResult($Expected,$Order) {
+        $calls.Clear()
+        $result = Invoke-QuantumOpsRollback
+        Assert-SecurityResult ($result -eq $Expected -and ($calls -join ',') -eq $Order) "rollback $Expected $Order"
+    }
+    $installed = $false
+    $uninstall = $install = $fallback = 0
+    Test-RollbackResult 'Blocked' ''
+    $installed = @('unexpected output',$false)
+    Test-RollbackResult 'Blocked' ''
+    $installed = $true
+    foreach ($pair in @(@($env:QOPS_CURRENT,'current'),@($env:QOPS_OLD,'previous'))) {
+        [IO.File]::WriteAllText($pair[0],'changed')
+        Test-RollbackResult 'Blocked' ''
+        [IO.File]::WriteAllText($pair[0],$pair[1])
+    }
+    $uninstall = 1602
+    Test-RollbackResult 'RemovalFailed' '/x current.msi'
+    $uninstall = 0
+    Test-RollbackResult 'Restored' '/x current.msi,/i previous.msi'
+    $install = 1603
+    Test-RollbackResult 'Reinstalled' '/x current.msi,/i previous.msi,/i current.msi'
+    $install = -1
+    Test-RollbackResult 'Reinstalled' '/x current.msi,/i previous.msi,/i current.msi'
+    $fallback = 1602
+    Test-RollbackResult 'ReinstallFailed' '/x current.msi,/i previous.msi,/i current.msi'
+} finally {
+    foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$original[$name]) }
+    $testSigner.Dispose()
+    $work.Delete($true)
+}
