@@ -76,12 +76,24 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
     }
 }
 
-function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory) {
-    if ($Draft.draft -isnot [bool] -or !$Draft.draft -or $Draft.prerelease -isnot [bool] -or
-        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $Draft.assets.Count -ne 7) {
-        throw 'Expected a matching stable draft with seven assets.'
+function Get-VerifiedStorePackage([string]$Path, [string]$Version, [string]$Sha256) {
+    if (!$Path -or !(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Missing Store MSIX.' }
+    $file = Get-Item -LiteralPath $Path -Force
+    if ($file.LinkType -or $file.Name -cne "QuantumOps-$Version-win-x64.msix" -or $file.Length -le 0 -or
+        $Sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $Sha256) {
+        throw 'Unexpected Store MSIX name, size or SHA-256.'
     }
-    foreach ($file in Get-ChildItem -File -LiteralPath $Directory) {
+    return $file
+}
+
+function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory, [string]$StorePackage, [string]$StoreSha256) {
+    $store = Get-VerifiedStorePackage $StorePackage $Version $StoreSha256
+    $files = @(Get-ChildItem -Force -LiteralPath $Directory) + $store
+    if ($Draft.draft -isnot [bool] -or !$Draft.draft -or $Draft.prerelease -isnot [bool] -or
+        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 8 -or $Draft.assets.Count -ne 8) {
+        throw 'Expected a matching stable draft with eight assets.'
+    }
+    foreach ($file in $files) {
         $assets = @($Draft.assets | Where-Object name -CEQ $file.Name)
         if ($assets.Count -ne 1 -or $assets[0].state -ne 'uploaded' -or $assets[0].size -ne $file.Length -or
             $assets[0].digest -ne "sha256:$((Get-FileHash -LiteralPath $file.FullName).Hash)") {

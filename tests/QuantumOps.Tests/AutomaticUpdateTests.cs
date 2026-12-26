@@ -46,7 +46,7 @@ sealed class UpdateFixture : IDisposable
         if (uri.AbsoluteUri == UpdateClient.Latest)
         {
             Checks++;
-            var assets = new[] { "updates.json", "updates.json.sig", FileName }.Where(n => n != Omit)
+            var assets = new[] { "updates.json", "updates.json.sig", $"QuantumOps-{Version}-win-x64.msix", FileName }.Where(n => n != Omit)
                 .Select(name => new { name, browser_download_url = "https://untrusted.invalid/evil" });
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(new
                 { tag_name = Version, draft = Draft, prerelease = Preview, body = Notes, assets }) };
@@ -123,6 +123,20 @@ public class AutomaticUpdateTests
         Assert.InRange(result.Notes!.Length, 1, 4097);
         Assert.Equal(0, f.Downloads);
         Assert.Equal(UpdateState.Unsupported, (await client.Check("GitHub", "linux-arm64", default)).State);
+    }
+
+    [Fact]
+    public async Task WindowsUpdaterRequiresTheStandaloneMsiEvenWhenTheStoreMsixIsListed()
+    {
+        using var f = new UpdateFixture { Platform = "win-x64" };
+        using var client = f.Client();
+        var release = await client.Check(UpdateClient.GitHub, f.Platform, default);
+        Assert.Equal(UpdateState.Available, release.State);
+        Assert.EndsWith("-win-x64.msi", release.Package!.AbsoluteUri);
+        f.Omit = f.FileName;
+        var missing = await client.Check(UpdateClient.GitHub, f.Platform, default);
+        Assert.Equal(UpdateState.Untrusted, missing.State);
+        Assert.Null(missing.Package);
     }
 
     [Theory]

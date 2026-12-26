@@ -96,10 +96,11 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
   checksums and an unsigned manifest. Do not publish this artifact as an update.
 - The Store job builds and validates a separate x64 MSIX from the same commit.
   Keep the three public Store identity values in repository variables. Version
-  bumps require the Store job before drafting. Download the MSIX from the run
-  summary within 30 days for manual Partner Center upload. Keep the MSIX out
-  of the standalone update feed and the seven GitHub release assets. Never
-  resubmit an unchanged version from an ordinary validation build.
+  bumps require the Store job before drafting. Attach its exact unsigned MSIX
+  as the eighth release asset for manual Partner Center upload. Verify its
+  SHA-256 against the Store job. Keep it outside the seven standalone files
+  and their signed update feed. The Actions copy expires after 30 days.
+  Never resubmit an unchanged version from an ordinary validation build.
 - For 3.5.1 only, confirm the hosted key check passed, download the exact
   main artifact, then follow the [transition procedure](packaging/README.md#signed-github-updates).
   The existing Windows profile signs this release once. Do not replace its key.
@@ -111,12 +112,12 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
 ## Publish on GitHub
 
 Wait for both Secret scan and Build installers to pass for the release commit.
-Verify the annotated tag points to the reviewed SHA and all seven draft assets
+Verify the annotated tag points to the reviewed SHA and all eight draft assets
 passed the digest checks. Review generated release notes, platform requirements
 and OS signing status. Never publish a partial draft. Rerun a failed draft job
 against its original artifacts. Do not move existing tags or replace files.
 
 Only with explicit release approval, publish the verified draft as latest stable.
-Confirm the public latest endpoint, all seven digests, update detection and the
+Confirm the public latest endpoint, all eight digests, update detection and the
 downloaded package hash. Leave installation to the user unless separately requested.
 Report actual OS installation tests separately from structural checks.

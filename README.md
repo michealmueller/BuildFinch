@@ -17,8 +17,10 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 
 ## 3.5.3 Microsoft Store packaging
 
-GitHub Actions builds a separate Windows x64 MSIX for manual submission to
-Partner Center alongside the four standalone packages.
+For a standalone Windows installation, download the **MSI** from
+[GitHub Releases](https://github.com/michealmueller/qops/releases).
+Starting with 3.5.3, releases also include an unsigned x64 **MSIX** for
+maintainers to submit manually through Partner Center.
 
 Microsoft Store installations receive updates through the Store. The GitHub
 update and rollback instructions below apply to standalone installations.
