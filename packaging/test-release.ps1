@@ -6,7 +6,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/ReleaseChecks.ps1"
 $folder = (Resolve-Path -LiteralPath $Directory).Path
 $version = ([xml](Get-Content "$PSScriptRoot/../src/QuantumOps/QuantumOps.csproj" -Raw)).Project.PropertyGroup.Version
-$publicKey = Get-Content "$PSScriptRoot/../src/QuantumOps/Updates/update-public-key.txt" -Raw
+$publicKey = Get-ReleasePublicKey $version
 $publishers = Get-ReleasePublishers $folder $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
 Assert-ReleaseFiles $folder $version $publicKey $publishers
 Write-Output "Verified the seven local release assets for $version."

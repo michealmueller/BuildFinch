@@ -1,5 +1,6 @@
 # Structural package tests on Windows. These never install the application.
-param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist', [switch]$SignUpdates, [switch]$AllowUnsignedInstallers)
+param([string]$UpgradeFrom, [string]$OutputDirectory = 'dist', [switch]$SignUpdates, [switch]$AllowUnsignedInstallers,
+      [switch]$CheckPublishers)
 . "$PSScriptRoot/ReleaseChecks.ps1"
 . "$PSScriptRoot/UpdateManifest.ps1"
 . "$PSScriptRoot/Presentation.ps1"
@@ -216,7 +217,7 @@ try {
         ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
     $pins = $null
-    if ($SignUpdates) {
+    if ($SignUpdates -or $CheckPublishers) {
         $previous = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.PreviousRelease
         if ($UpgradeFrom -ne $previous) { throw 'Verify upgrades from the configured rollback release before signing.' }
         $pins = Get-ReleasePublishers $out $version -AllowUnsignedInstallers:$AllowUnsignedInstallers

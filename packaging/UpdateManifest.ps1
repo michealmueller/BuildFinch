@@ -30,8 +30,7 @@ function Get-UpdateSigner([switch]$Initialize) {
     } finally { $key.Dispose() }
 }
 
-function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$SignUpdates, [hashtable]$Pins) {
-    if ($SignUpdates -and !$Pins) { throw 'Verify publisher status before signing.' }
+function New-ManifestBytes([string]$Directory, [string]$Version, [hashtable]$Pins) {
     $files = foreach ($platform in 'win-x64','osx-arm64','osx-x64','linux-x64') {
         $extension = if ($platform -eq 'win-x64') { 'msi' } elseif ($platform -eq 'linux-x64') { 'tar.gz' } else { 'pkg' }
         $file = Get-Item -LiteralPath "$Directory/QuantumOps-$Version-$platform.$extension"
@@ -40,7 +39,13 @@ function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$Sig
         $entry
     }
     $listing = [ordered]@{ product = 'QuantumOps'; version = $Version; targets = @($files.platform); files = @($files) }
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($listing | ConvertTo-Json -Depth 5))
+    return ,([Text.Encoding]::UTF8.GetBytes(($listing | ConvertTo-Json -Depth 5)))
+}
+
+function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$SignUpdates, [hashtable]$Pins) {
+    if ($SignUpdates -and [version]$Version -gt [version]'3.5.1') { throw 'Use the GitHub signing workflow after 3.5.1.' }
+    if ($SignUpdates -and !$Pins) { throw 'Verify publisher status before signing.' }
+    $bytes = New-ManifestBytes $Directory $Version $Pins
     $signaturePath = "$Directory/updates.json.sig"
     if ($SignUpdates) {
         $signer = Get-UpdateSigner
