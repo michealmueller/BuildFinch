@@ -196,6 +196,7 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, $"{f.Version} is available"));
+            Assert.True(Has(w, "3.5.2  ·  Automated release signing"));
             Assert.True(Has(w, "3.4.1  ·  Automatic downloads"));
             Assert.Equal(0, f.Downloads);
             Find<Expander>(w).Single(e => e.Header?.ToString() == "Update settings").IsExpanded = true;
@@ -373,6 +374,8 @@ public class AutomaticUpdateReleaseTests
         var manifest = File.ReadAllBytes(Path.Combine(dir, "updates.json"));
         var signature = File.ReadAllBytes(Path.Combine(dir, "updates.json.sig"));
         var files = client.Authenticate(manifest, signature, AppPreferences.Version).Files;
+        using var oldSigner = new UpdateClient(trustedKey: UpdateClient.PublicKey("3.5.1"));
+        Assert.Throws<CryptographicException>(() => oldSigner.Authenticate(manifest, signature, AppPreferences.Version));
         Assert.Equal(4, files.Length);
         foreach (var asset in files)
         {
