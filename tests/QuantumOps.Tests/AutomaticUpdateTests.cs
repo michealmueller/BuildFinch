@@ -115,14 +115,15 @@ public class AutomaticUpdateTests
         using var f = new UpdateFixture { Platform = platform, Redirect = "https://release-assets.githubusercontent.com",
             Notes = "[link](https://untrusted.invalid) " + new string('a', 7000) };
         using var client = f.Client();
-        var result = await client.Check("GitHub", platform, default);
+        var result = await client.Check("GitHub", platform, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateState.Available, result.State);
         Assert.Equal(f.Asset, result.Asset);
         Assert.Equal(UpdateClient.Downloads + f.Version + "/" + f.FileName, result.Package!.AbsoluteUri);
         Assert.StartsWith("[link]", result.Notes);
         Assert.InRange(result.Notes!.Length, 1, 4097);
         Assert.Equal(0, f.Downloads);
-        Assert.Equal(UpdateState.Unsupported, (await client.Check("GitHub", "linux-arm64", default)).State);
+        Assert.Equal(UpdateState.Unsupported,
+            (await client.Check("GitHub", "linux-arm64", TestContext.Current.CancellationToken)).State);
     }
 
     [Fact]
@@ -130,11 +131,11 @@ public class AutomaticUpdateTests
     {
         using var f = new UpdateFixture { Platform = "win-x64" };
         using var client = f.Client();
-        var release = await client.Check(UpdateClient.GitHub, f.Platform, default);
+        var release = await client.Check(UpdateClient.GitHub, f.Platform, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateState.Available, release.State);
         Assert.EndsWith("-win-x64.msi", release.Package!.AbsoluteUri);
         f.Omit = f.FileName;
-        var missing = await client.Check(UpdateClient.GitHub, f.Platform, default);
+        var missing = await client.Check(UpdateClient.GitHub, f.Platform, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateState.Untrusted, missing.State);
         Assert.Null(missing.Package);
     }
@@ -175,7 +176,7 @@ public class AutomaticUpdateTests
             case "insecure": f.Redirect = "http://release-assets.githubusercontent.com"; break;
         }
         using var client = f.Client();
-        var result = await client.Check("GitHub", f.Platform, default);
+        var result = await client.Check("GitHub", f.Platform, TestContext.Current.CancellationToken);
         Assert.Equal(expected, result.State.ToString());
         Assert.Null(result.Asset);
         Assert.Null(result.Package);
@@ -190,7 +191,7 @@ public class AutomaticUpdateTests
     public async Task MetadataErrorsDoNotExposeResponseContent(int code, string outcome)
     {
         using var client = new UpdateClient(new Handler(_ => new((HttpStatusCode)code) { Content = new StringContent("private") }));
-        var result = await client.Check("GitHub", UpdateClient.Platform, default);
+        var result = await client.Check("GitHub", UpdateClient.Platform, TestContext.Current.CancellationToken);
         Assert.Equal(outcome, result.State.ToString());
         Assert.DoesNotContain("private", result.Message);
     }
@@ -202,9 +203,10 @@ public class AutomaticUpdateTests
     [InlineData("canceled", "Canceled")]
     public async Task FailedTransferRemovesPartialAndRetryVerifiesTheDiskCopy(string mode, string expected)
     {
+        var token = TestContext.Current.CancellationToken;
         using var f = new UpdateFixture { Redirect = "https://release-assets.githubusercontent.com" };
         using var client = f.Client();
-        var result = await client.Check("GitHub", f.Platform, default);
+        var result = await client.Check("GitHub", f.Platform, token);
         using var stop = new CancellationTokenSource();
         if (mode != "canceled") f.Payload = () => mode == "offline" ? throw new HttpRequestException() :
             new(HttpStatusCode.OK) { Content = new ByteArrayContent(mode == "corrupt" ? [4, 3, 2, 1] : [1]) };
@@ -221,14 +223,14 @@ public class AutomaticUpdateTests
         long progress = 0;
         var report = new ProgressSink(bytes => progress = bytes);
         File.WriteAllText(target + ".part", "interrupted");
-        Assert.Equal(UpdateState.Ready, await client.DownloadUpdate(result, folder, report, default));
+        Assert.Equal(UpdateState.Ready, await client.DownloadUpdate(result, folder, report, token));
         Assert.Equal(f.Bytes.Length, progress);
         Assert.Equal(f.Bytes, File.ReadAllBytes(target));
-        Assert.Equal(UpdateState.Ready, await client.DownloadUpdate(result, folder, report, default));
+        Assert.Equal(UpdateState.Ready, await client.DownloadUpdate(result, folder, report, token));
         Assert.Equal(2, f.Downloads);
         File.WriteAllBytes(target, [4, 3, 2, 1]);
         var installer = new UpdateInstaller(_ => throw new Exception("Do not execute modified files"));
-        Assert.Equal(UpdateState.IntegrityFailure, await installer.Install(f.Asset, folder, default));
+        Assert.Equal(UpdateState.IntegrityFailure, await installer.Install(f.Asset, folder, token));
     }
 
     [Theory]
@@ -277,7 +279,8 @@ public class AutomaticUpdateTests
     {
         using var f = new UpdateFixture();
         using var file = new MemoryStream(UpdateFixture.Archive(entry));
-        Assert.Throws<InvalidDataException>(() => UpdateInstaller.ExtractLinux(file, f.Dir.FullName, default));
+        Assert.Throws<InvalidDataException>(() =>
+            UpdateInstaller.ExtractLinux(file, f.Dir.FullName, TestContext.Current.CancellationToken));
     }
 
     [Fact]

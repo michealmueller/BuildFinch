@@ -116,11 +116,11 @@ public class AnalyticsTests
             return new Page("expo", "project", page);
         });
         var history = new AnalyticsHistory([BuildAt("existing", 0)], 20, true);
-        var partial = await history.Extend(client, "projects/test/builds", start, default);
+        var partial = await history.Extend(client, "projects/test/builds", start, TestContext.Current.CancellationToken);
         Assert.Equal(100, partial.Rows.Length);
         Assert.Equal([20, 40, 60, 80, 100], offsets);
         Assert.False(partial.Covers(start));
-        var complete = await partial.Extend(client, "projects/test/builds", start, default);
+        var complete = await partial.Extend(client, "projects/test/builds", start, TestContext.Current.CancellationToken);
         Assert.True(complete.Covers(start));
         Assert.Equal(120, offsets.Last());
         Assert.Equal(6, offsets.Count);
@@ -134,7 +134,8 @@ public class AnalyticsTests
         var history = new AnalyticsHistory([existing], 20, true);
         using var client = new FixtureClient(_ => new Page("expo", "project", [existing]));
         var day = DateOnly.FromDateTime(Now.LocalDateTime).AddDays(-7);
-        await Assert.ThrowsAsync<InvalidDataException>(() => history.Extend(client, "builds", day, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            history.Extend(client, "builds", day, TestContext.Current.CancellationToken));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             history.Extend(client, "builds", day, new CancellationToken(true)));
         Assert.Single(history.Rows);

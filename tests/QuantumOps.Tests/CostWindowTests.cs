@@ -88,8 +88,9 @@ public partial class WindowTests
     {
         var server = new CostServer { Deny = true };
         using var c = Direct(server.Respond);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => c.ReadCosts(TestProject.Key, server.Now, default));
-        await c.Connect(Secret, default, TestProject.Id);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            c.ReadCosts(TestProject.Key, server.Now, TestContext.Current.CancellationToken));
+        await c.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
         Task<CostReport> Read() => c.ReadCosts(TestProject.Key, server.Now, default);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(Read);
         Assert.Equal(0,server.HistoryCalls);
@@ -115,18 +116,19 @@ public partial class WindowTests
     [Fact]
     public async Task PaymentDetailsRequireFreshPermissionAndDoNotDoubleCountRefunds()
     {
+        var token = TestContext.Current.CancellationToken;
         var server = new CostServer();
         using var c = Direct(server.Respond);
-        await c.Connect(Secret, default, TestProject.Id);
-        var viewer = await c.ReadCosts(TestProject.Key,server.Now,default);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => c.Payments(viewer,default));
+        await c.Connect(Secret, token, TestProject.Id);
+        var viewer = await c.ReadCosts(TestProject.Key, server.Now, token);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => c.Payments(viewer, token));
         Assert.Equal(0,server.PaymentCalls);
         server.Admin = true;
-        var owner = await c.ReadCosts(TestProject.Key,server.Now,default);
+        var owner = await c.ReadCosts(TestProject.Key, server.Now, token);
         Assert.Equal(0,server.PaymentCalls);
-        Assert.Equal(["Paid","Refunded","Unpaid"],(await c.Payments(owner,default)).Select(p => p.Status));
+        Assert.Equal(["Paid","Refunded","Unpaid"],(await c.Payments(owner, token)).Select(p => p.Status));
         server.Admin = false;
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => c.Payments(owner,default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => c.Payments(owner, token));
         Assert.Equal(viewer.Summary(null).Total,owner.Summary(null).Total);
     }
 
@@ -164,18 +166,19 @@ public partial class WindowTests
     [Fact]
     public async Task ExpoHistoryPaginatesProjectsAndBuildsAndMarksTruncation()
     {
+        var token = TestContext.Current.CancellationToken;
         var server = new CostServer { ExtraPage = true };
         server.Sample = Enumerable.Range(100,50).Select(i => Row(i,at:server.Now)).ToArray();
         using var c = Direct(server.Respond);
-        await c.Connect(Secret, default, TestProject.Id);
-        var report = await c.ReadCosts(TestProject.Key,server.Now,default);
+        await c.Connect(Secret, token, TestProject.Id);
+        var report = await c.ReadCosts(TestProject.Key, server.Now, token);
         Assert.True(report.AllProjects);
         Assert.Equal(2, server.HistoryCalls);
         Assert.Equal(51m, report.Summary(CostTests.Project).Total);
         Assert.Equal(52m, report.Summary(null).Total);
         server.ExtraPage = false;
         server.Partial = true;
-        Assert.False((await c.ReadCosts(TestProject.Key,server.Now,default)).AllProjects);
+        Assert.False((await c.ReadCosts(TestProject.Key, server.Now, token)).AllProjects);
     }
 
     static TextBox BudgetInput(Window w, string name) => Find<TextBox>(w).Single(t => AutomationProperties.GetName(t) == name);

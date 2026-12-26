@@ -48,7 +48,7 @@ public partial class WindowTests
             return Data(new { product = "QuantumOps", version, url = PrivateUrl,
                 targets = new[] { "win-x64", "linux-x64", "osx-x64", "osx-arm64" } });
         }));
-        var result = await client.Check("https://updates.example/releases/", platform, default);
+        var result = await client.Check("https://updates.example/releases/", platform, TestContext.Current.CancellationToken);
         Assert.Equal(expected, result.State.ToString());
         if (expected == "Available")
         {
@@ -88,7 +88,7 @@ public partial class WindowTests
             "other" => Data(new { product = "Other", version = "9.9.9", targets = new[] { "win-x64" } }),
             _ => new(HttpStatusCode.OK) { Content = new StringContent(Secret) }
         }));
-        var result = await client.Check("https://updates.example", "win-x64", default);
+        var result = await client.Check("https://updates.example", "win-x64", TestContext.Current.CancellationToken);
         Assert.Equal(expected, result.State.ToString());
         Assert.DoesNotContain(Secret, result.Message);
         Assert.Null(result.Package);

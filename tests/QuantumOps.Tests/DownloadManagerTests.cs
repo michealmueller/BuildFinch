@@ -32,7 +32,7 @@ public sealed class DownloadManagerTests : IDisposable
         File.WriteAllText(target, "previous build");
         using var client = Client(_ => new(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
         var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
-            client.Download(Project, Item(), target, new CorruptOnVerification(dir), default));
+            client.Download(Project, Item(), target, new CorruptOnVerification(dir), TestContext.Current.CancellationToken));
         Assert.Equal("Saved file checksum mismatch.", error.Message);
         Assert.Equal("previous build", File.ReadAllText(target));
         Assert.Empty(dir.GetFiles("*.part"));
@@ -161,14 +161,14 @@ public sealed class DownloadManagerTests : IDisposable
     {
         var path = FileAt("legacy.apk");
         File.WriteAllBytes(path, [1, 2, 3]);
-        var digest = await BuildsClient.HashFile(path, default);
+        var digest = await BuildsClient.HashFile(path, TestContext.Current.CancellationToken);
         File.WriteAllText(Log, System.Text.Json.JsonSerializer.Serialize(new {
             Limit = 2, History = new[] { new { Project, BuildId = Item().Id, FileType = "apk", Destination = path,
                 State = DownloadState.Completed, Result = new { Bytes = 3, Sha256 = digest, ServerChecked = true } } }
         }));
         using var client = new FixtureClient();
         var record = Assert.Single(new DownloadManager(client, Log).History);
-        Assert.Equal("SHA-256 matches", await record.Verify(default));
+        Assert.Equal("SHA-256 matches", await record.Verify(TestContext.Current.CancellationToken));
     }
 
     [Fact]

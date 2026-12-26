@@ -33,7 +33,7 @@ public class DesktopTests
     public async Task UnconnectedClientHasNoProject()
     {
         using var client = new ExpoClient();
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.ProjectPath(default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.ProjectPath(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -52,7 +52,7 @@ public class DesktopTests
         byte[] original = [1, 2, 3];
         byte[] bytes = new byte[400_000];
         new Random(1).NextBytes(bytes);
-        await File.WriteAllBytesAsync(target, original);
+        await File.WriteAllBytesAsync(target, original, TestContext.Current.CancellationToken);
         using var cancel = new CancellationTokenSource();
         var item = Item();
         using var client = Client(build =>
@@ -82,7 +82,8 @@ public class DesktopTests
                 case "cancel": await Assert.ThrowsAnyAsync<OperationCanceledException>(Run); break;
                 default: await Assert.ThrowsAsync<InvalidDataException>(Run); break;
             }
-            Assert.Equal(mode == "complete" ? bytes : original, await File.ReadAllBytesAsync(target));
+            Assert.Equal(mode == "complete" ? bytes : original,
+                await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken));
             Assert.Equal(target, Assert.Single(Directory.GetFiles(dir.FullName)));
         }
         finally

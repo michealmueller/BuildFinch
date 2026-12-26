@@ -16,6 +16,22 @@ Both commands work without Expo credentials. The transfer harness uses a tempora
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.
 - Release 2.1 tests decode the actual PNG with ZXing, exercise details, filters and favorites, and check that older favorites cannot cross project boundaries.
 
+## xUnit v3 migration (SEC-002)
+
+The test project uses xUnit v3 with VSTest so the filters and Coverlet command above still work. Avalonia 11's packaged xUnit adapter depends on xUnit v2. The [test-only adapter](../tests/QuantumOps.Tests/HeadlessXunit.cs) runs `[AvaloniaFact]` and `[AvaloniaTheory]` cases on the Avalonia headless dispatcher. Keep UI tests on those attributes. When upgrading Avalonia, check whether its official adapter supports the selected xUnit version before replacing the local adapter.
+
+On 26 December 2026, both the 3.6.2 baseline (`bf77680`) and the migrated Debug build passed the same 465 tests on Windows with SDK 11.0.101 and runtime 11.0.1. Both covered 6,156 of 6,653 lines and 4,011 of 4,948 branches. The migrated Release build also passed all 465 tests. The NuGet deprecation check went from five legacy packages to zero.
+
+After a solution build, repeat the dependency checks from the repository root.
+
+```sh
+dotnet package list --project QuantumOps.slnx --no-restore --include-transitive --deprecated
+dotnet package list --project QuantumOps.slnx --no-restore --include-transitive --vulnerable
+dotnet package list --project tests/QuantumOps.Tests --no-restore --include-transitive
+```
+
+Check the output for all four projects, including any feed errors. In the test inventory, confirm that `xunit`, `xunit.assert`, `xunit.core`, `xunit.extensibility.core` and `xunit.extensibility.execution` are absent. Check the exact package names because the v3 packages share the same prefix.
+
 ## Release coverage map
 
 Use this map to choose focused tests during development. Run the whole solution for releases. The named suites are files in `tests/QuantumOps.Tests`.

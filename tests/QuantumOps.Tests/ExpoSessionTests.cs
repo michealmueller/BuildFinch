@@ -207,12 +207,14 @@ public partial class WindowTests
     public async Task RejectsBadInputBeforeSending(string value)
     {
         using var client = Direct(_ => throw new Exception());
-        await Assert.ThrowsAsync<ArgumentException>(() => client.Connect(value, default, TestProject.Id));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.Connect(value, TestContext.Current.CancellationToken, TestProject.Id));
     }
 
     [Fact]
     public async Task CatalogFavoriteAndFileUseSeparateConnections()
     {
+        var token = TestContext.Current.CancellationToken;
         var offsets = new List<int>();
         byte[] bytes = [80, 75, 3, 4, 88];
         using var client = Direct(req =>
@@ -236,21 +238,21 @@ public partial class WindowTests
             Assert.Equal(PrivateUrl, req.RequestUri!.AbsoluteUri);
             return new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
         });
-        var page = await client.Connect(Secret, default, TestProject.Id);
+        var page = await client.Connect(Secret, token, TestProject.Id);
         var row = Assert.Single(page.Builds);
-        var path = await client.ProjectPath(default);
+        var path = await client.ProjectPath(token);
         Assert.Equal("Dev", row.InitiatedBy);
         Assert.Equal("apk", row.FileType);
         Assert.Equal($"https://expo.dev/accounts/team/projects/sample-mobile/builds/{BuildId}", row.PageUrl);
         Assert.DoesNotContain("signature", JsonSerializer.Serialize(page));
-        await client.List(path, 20, default);
+        await client.List(path, 20, token);
         Assert.Equal(new[] { 0, 20 }, offsets);
-        Assert.Equal(row, await client.Favorite(path, BuildId, default));
+        Assert.Equal(row, await client.Favorite(path, BuildId, token));
         var dir = Directory.CreateTempSubdirectory();
         try
         {
             var file = Path.Combine(dir.FullName, row.FileName);
-            var result = await client.Download(path, row, file, new Progress<TransferProgress>(), default);
+            var result = await client.Download(path, row, file, new Progress<TransferProgress>(), token);
             Assert.Equal(bytes, File.ReadAllBytes(file));
             Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), result.Sha256);
         }
@@ -274,9 +276,10 @@ public partial class WindowTests
             _ => ExpoRow(scenario)
         };
         using var client = Direct(_ => ++requests == 1 ? ExpoPage() : Data(new { data = new { builds = new { byId = row } } }));
-        var page = await client.Connect(Secret, default, TestProject.Id);
-        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => client.Download(TestProject.Key,
-            page.Builds.Single(), "ignored.apk", new Progress<TransferProgress>(), default));
+        var page = await client.Connect(Secret, TestContext.Current.CancellationToken, TestProject.Id);
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            client.Download(TestProject.Key, page.Builds.Single(), "ignored.apk",
+                new Progress<TransferProgress>(), TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.Gone, ex.StatusCode);
     }
 }

@@ -73,12 +73,12 @@ public partial class WindowTests
             Assert.NotNull(owner);
             var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var launching = Task.Run(() => SingleInstance.StartOrActivate(name));
-            await Task.Delay(100);
+            await Task.Delay(100, TestContext.Current.CancellationToken);
             Assert.False(launching.IsCompleted);
             owner.Listen(() => received.SetResult());
             using var second = await launching;
             Assert.Null(second);
-            await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         }
         using var next = SingleInstance.StartOrActivate(name);
         Assert.NotNull(next);

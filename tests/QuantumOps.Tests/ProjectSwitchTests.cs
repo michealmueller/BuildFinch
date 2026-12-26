@@ -80,12 +80,13 @@ public partial class WindowTests
             Assert.Equal("next", vars.GetProperty("after").GetString());
             return Data(new { data = new { account = new { byName = Account("team", OtherProject, "mobile") } } });
         });
-        var list = await client.Discover(default, Secret);
+        var list = await client.Discover(TestContext.Current.CancellationToken, Secret);
         Assert.Equal(2, calls);
         Assert.Equal(2, list.Length);
         Assert.Contains(list, p => p.Id == OtherProject);
         Assert.Contains(list, p => p.Id == TestProject.Id);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.List(TestProject.Key, 0, default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            client.List(TestProject.Key, 0, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -95,13 +96,14 @@ public partial class WindowTests
         int calls = 0;
         using var client = Direct(_ => ++calls == 1 ? DirectoryPage(page) :
             Data(new { data = new { account = new { byName = page } } }));
-        await Assert.ThrowsAsync<InvalidDataException>(() => client.Discover(default, Secret));
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.Discover(TestContext.Current.CancellationToken, Secret));
         Assert.Equal(2, calls);
     }
 
     [Fact]
     public async Task OnlyVerifiedProjectsCanFetchAndSwitchingDoesNotRetargetExistingDownloads()
     {
+        var token = TestContext.Current.CancellationToken;
         bool wrong = true;
         int archiveRequests = 0;
         using var client = Direct(req =>
@@ -118,26 +120,27 @@ public partial class WindowTests
             Assert.Null(req.Headers.Authorization);
             return new(HttpStatusCode.OK) { Content = new ByteArrayContent([80,75,3,4,1]) };
         });
-        var first = await client.Connect(Secret, default, TestProject.Id);
+        var first = await client.Connect(Secret, token, TestProject.Id);
         var key = ExpoClient.Key(OtherProject);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.List(key, 0, default));
-        var second = await client.Switch(OtherProject, default);
-        Assert.Equal(key, await client.ProjectPath(default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => client.List(key, 0, token));
+        var second = await client.Switch(OtherProject, token);
+        Assert.Equal(key, await client.ProjectPath(token));
         var row = Assert.Single(second.Builds);
         Assert.Equal($"https://expo.dev/accounts/field-team/projects/field-app/builds/{OtherBuild}", row.PageUrl);
         Assert.Contains("field-app", row.ShareSummary());
         Assert.StartsWith("field-app-", row.FileName);
-        Assert.Null(await client.Favorite(key, OtherBuild, default));
+        Assert.Null(await client.Favorite(key, OtherBuild, token));
         var dir = Directory.CreateTempSubdirectory();
         try
         {
             var path = Path.Combine(dir.FullName, "app.apk");
-            await Assert.ThrowsAsync<HttpRequestException>(() => client.Download(key, row, path, new Progress<TransferProgress>(), default));
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.Download(key, row, path, new Progress<TransferProgress>(), token));
             Assert.Equal(0, archiveRequests);
             wrong = false;
-            await client.Download(TestProject.Key, first.Builds.Single(), path, new Progress<TransferProgress>(), default);
+            await client.Download(TestProject.Key, first.Builds.Single(), path, new Progress<TransferProgress>(), token);
             Assert.Equal(1, archiveRequests);
-            Assert.Equal(key, await client.ProjectPath(default));
+            Assert.Equal(key, await client.ProjectPath(token));
         }
         finally { dir.Delete(true); }
     }
@@ -145,14 +148,15 @@ public partial class WindowTests
     [Fact]
     public async Task MismatchAndCancellationPreserveOriginalSelection()
     {
+        var token = TestContext.Current.CancellationToken;
         using var client = Direct(_ => ExpoPage());
-        await client.Connect(Secret, default, TestProject.Id);
-        await Assert.ThrowsAsync<InvalidDataException>(() => client.Switch(OtherProject, default));
+        await client.Connect(Secret, token, TestProject.Id);
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.Switch(OtherProject, token));
         Assert.Equal(TestProject.Id, client.ActiveId);
-        await Assert.ThrowsAsync<FormatException>(() => client.Switch("../bad", default));
+        await Assert.ThrowsAsync<FormatException>(() => client.Switch("../bad", token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             client.Switch(TestProject.Id, new CancellationToken(true)));
-        Assert.Equal(TestProject.Key, await client.ProjectPath(default));
+        Assert.Equal(TestProject.Key, await client.ProjectPath(token));
     }
 
     [AvaloniaFact]
