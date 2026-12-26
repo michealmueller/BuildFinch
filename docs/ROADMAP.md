@@ -133,3 +133,11 @@ See the [navigation guide](../README.md#features-introduced-in-211) for shortcut
 **Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
+
+### Microsoft Store Submission Assistant
+
+Use GitHub Actions to prepare future Store updates when a stable GitHub release is published. Keep the workflow free to use, with no credit card, Entra tenant, or Partner Center credentials in GitHub. This workflow change needs no app version bump.
+
+- Reuse the exact [Windows x64 MSIX](../packaging/README.md#microsoft-store-msix) attached to the release. Verify its identity, version and SHA-256 against the Store job for the release commit. Stop on a mismatch. Skip drafts, prereleases and validation builds.
+- Generate copy-ready **What's new** text and a submission checklist in the Actions summary. Link directly to the verified MSIX and the QuantumOps page in Partner Center.
+- Keep submission manual. In Partner Center, select **Start update**, upload the verified MSIX, paste the release notes, review the submission and send it for certification.
