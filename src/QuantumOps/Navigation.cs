@@ -5,10 +5,12 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    enum Section { Dashboard, Builds, Favorites, Downloads, Analytics, Costs, Notifications, Settings, About }
+    enum Section { Dashboard, Builds, Favorites, Downloads, Analytics, Costs, Notifications, Settings, About, Home }
     record Destination(Section Page, string Group, string Title, int Key, string Icon);
     static readonly Destination[] Destinations =
     [
+        new(Section.Home, "Workspace", "Home", 0,
+            "M3 10L12 3L21 10V21H15V14H9V21H3Z"),
         new(Section.Dashboard, "Workspace", "Dashboard", 1,
             "M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z"),
         new(Section.Builds, "Workspace", "Builds", 2,
@@ -30,6 +32,9 @@ partial class MainWindow
     ];
 
     Section current;
+    Action openExpo = null!;
+    Action<Func<Action, Control>> openLocalTool = null!;
+    string ExpoStartPage => configuration.Value.StartPage == "Home" ? "Dashboard" : configuration.Value.StartPage;
     Action<Section> navigate = null!;
 
     Control SetupNavigation(Control main)
@@ -37,6 +42,8 @@ partial class MainWindow
         var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch };
         var layout = SetupSidebar(host);
+        var root = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch };
         var transfers = SetupDownloads();
         var dashboard = SetupDashboard();
         var analytics = SetupAnalytics();
@@ -50,8 +57,12 @@ partial class MainWindow
             if (!Allowed(section)) return;
             if (current == Section.Analytics && section != current) CancelAnalytics();
             current = section;
+            if (section != Section.Home) root.Content = layout;
             switch (section)
             {
+                case Section.Home:
+                    root.Content = Toolbox(openExpo, openLocalTool);
+                    break;
                 case Section.About:
                     host.Content = SetupAbout(() => Navigate(Section.Settings));
                     break;
@@ -93,8 +104,11 @@ partial class MainWindow
             UpdateNavigation();
         }
         navigate = Navigate;
-        var start = Enum.Parse<Section>(configuration.Value.StartPage);
-        Navigate(Allowed(start) ? start : Section.Dashboard);
-        return layout;
+        openLocalTool = create =>
+        {
+            Navigate(Section.Home);
+            root.Content = create(() => Navigate(Section.Home));
+        };
+        return root;
     }
 }

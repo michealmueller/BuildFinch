@@ -54,12 +54,13 @@ public partial class WindowTests
             Data(new { errors = new[] { new { message = Secret } } }))),
             new Handler(files ?? (_ => throw new Exception("Unexpected file request"))));
 
-    static MainWindow Launch(Vault vault, DirectoryInfo dir, bool enableTray = false)
+    static MainWindow Launch(Vault vault, DirectoryInfo dir, bool enableTray = false, bool openExpo = true)
     {
         var w = new MainWindow(Direct(), store: new Favorites(dir.FullName),
             historyFile: Path.Combine(dir.FullName, "downloads.json"),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")), vault: vault, enableTray: enableTray);
         w.Show();
+        if (openExpo) Press(w, "Open Expo");
         return w;
     }
 

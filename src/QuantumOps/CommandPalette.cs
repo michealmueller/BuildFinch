@@ -35,6 +35,8 @@ partial class MainWindow
     {
         foreach (var d in Destinations.Where(d => Allowed(d.Page)))
             yield return new(d.Title, $"{ModKey}+{d.Key}", d.Icon, d.Group + " page " + d.Page, () => navigate(d.Page));
+        foreach (var tool in Tools(openExpo, openLocalTool))
+            yield return new(tool.Name, "Tool", tool.Icon, tool.Summary, tool.Open);
         if (Allowed(Section.Builds)) yield return new("Search builds", $"{ModKey}+F", SearchIcon, "find version", () =>
         {
             navigate(Section.Builds);

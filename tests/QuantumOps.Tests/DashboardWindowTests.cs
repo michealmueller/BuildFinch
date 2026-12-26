@@ -41,6 +41,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             await Until(() => Has(w, "Latest available builds"));
             Click(Assert.Single(Buttons(w, "Notifications")));
             Click(Assert.Single(Buttons(w, "Test pop-up")));
@@ -262,6 +263,7 @@ public partial class WindowTests
         try
         {
             w.Show();
+            Press(w, "Open Expo");
             Click(Assert.Single(Buttons(w, "Builds")));
             await Until(() => started == 1);
             await w.AutoRefresh();

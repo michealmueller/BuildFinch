@@ -22,7 +22,7 @@ partial class MainWindow
     {
         if (quitting || closing || lifetime.IsCancellationRequested) return;
         // If Explorer disappears while hidden, restore a route back without interrupting the user.
-        if (!TrayAvailable && workspaceReady && !IsVisible)
+        if (!TrayAvailable && BackgroundReady && !IsVisible)
         {
             ShowActivated = false;
             WindowState = WindowState.Minimized;
@@ -118,7 +118,7 @@ partial class MainWindow
         var message = UseTaskbar ? $"The window will minimize to the {MinimizedLocation.ToLowerInvariant()}." :
             "The window will hide. Click the Q or launch QuantumOps again to bring it back.";
         var card = Box(Stack(false, 16, Label("Keep QuantumOps running?", 22, Ink, true),
-            Description(message + " Downloads and scheduled refreshes will continue. You can change this in Settings → Background activity."),
+            Description(message + " Downloads, refreshes and service checks will continue. Change this in Service Monitor or Settings → Background activity."),
             Stack(true, 10, accept, cancel, quit)), "White", new(26), 14);
         card.Width = 510;
         card.VerticalAlignment = VerticalAlignment.Center;

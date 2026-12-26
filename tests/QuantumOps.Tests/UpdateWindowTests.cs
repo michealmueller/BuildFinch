@@ -209,6 +209,7 @@ public partial class WindowTests
             popup: popup ?? (_ => { }), updateClient: f.Client(),
             installer: installer ?? new UpdateInstaller(_ => throw new Exception("Unexpected install"), inspect: UnsignedFixture));
         w.Show();
+        Press(w, "Open Expo");
         Press(w, "About");
         return w;
     }
@@ -223,6 +224,7 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, $"{f.Version} is available"));
+            Assert.True(Has(w, "3.6.0  ·  Toolbox"));
             Assert.True(Has(w, "3.5.4  ·  Release verification"));
             Assert.True(Has(w, "3.5.3  ·  Microsoft Store packaging"));
             Assert.True(Has(w, "3.5.2  ·  Automated release signing"));

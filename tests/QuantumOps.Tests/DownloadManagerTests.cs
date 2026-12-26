@@ -17,12 +17,6 @@ public sealed class DownloadManagerTests : IDisposable
         dir.Delete();
     }
 
-    static async Task Until(Func<bool> done)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (!done()) await Task.Delay(10, timeout.Token);
-    }
-
     sealed class CorruptOnVerification(DirectoryInfo folder) : IProgress<TransferProgress>
     {
         public void Report(TransferProgress value)
@@ -78,13 +72,13 @@ public sealed class DownloadManagerTests : IDisposable
         Assert.Equal(DownloadState.Canceled, Assert.Single(manager.History).State);
         Assert.False(File.Exists(FileAt("d")));
         streams[0].Release.SetResult();
-        await Until(() => streams.Count == 3);
+        await WindowTests.Until(() => streams.Count == 3);
         Assert.True(manager.Saved(Project, "one"));
         Assert.False(manager.Saved("other", "one"));
         Assert.Equal(DownloadState.Downloading, manager.Jobs[1].State);
         streams[1].Release.SetResult();
         streams[2].Release.SetResult();
-        await Until(() => manager.Jobs.Count == 0);
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
         Assert.Equal(3, manager.History.Count(r => r.State == DownloadState.Completed));
     }
 
@@ -104,10 +98,10 @@ public sealed class DownloadManagerTests : IDisposable
         manager.TogglePause(job);
         Assert.Equal(DownloadState.Paused, job.State);
         stream.Release.SetResult();
-        await Until(() => stream.Position == 2);
+        await WindowTests.Until(() => stream.Position == 2);
         Assert.False(File.Exists(job.Destination));
         manager.TogglePause(job);
-        await Until(() => !manager.Jobs.Any());
+        await WindowTests.Until(() => !manager.Jobs.Any());
         Assert.Equal(1, requests);
         Assert.Equal(new byte[] {1, 2, 3, 4}, File.ReadAllBytes(job.Destination));
         Assert.Equal(DownloadState.Completed, job.State);
@@ -125,9 +119,9 @@ public sealed class DownloadManagerTests : IDisposable
         manager.Enqueue(Project, Item("b"), FileAt("queued"));
         manager.TogglePause(manager.Jobs[0]);
         stream.Release.SetResult();
-        await Until(() => stream.Position == 2);
+        await WindowTests.Until(() => stream.Position == 2);
         manager.Shutdown();
-        await Until(() => manager.Jobs.Count == 0);
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
         Assert.Equal(2, manager.History.Count);
         Assert.All(manager.History, h => Assert.Equal(DownloadState.Canceled, h.State));
         Assert.Equal("old", File.ReadAllText(FileAt("app")));
@@ -144,7 +138,7 @@ public sealed class DownloadManagerTests : IDisposable
         manager.Configure(3, dir.FullName);
         var path = FileAt("app.apk");
         manager.Enqueue(Project, Item() with { GitCommitMessage = "private metadata" }, path);
-        await Until(() => manager.Jobs.Count == 0);
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
         var reopened = new DownloadManager(client, Log);
         var record = Assert.Single(reopened.History);
         Assert.Equal(3, reopened.Limit);

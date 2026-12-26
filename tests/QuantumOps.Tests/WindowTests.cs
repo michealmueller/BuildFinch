@@ -40,6 +40,7 @@ public partial class WindowTests
             temp.Delete();
         };
         window.Show();
+        Press(window, "Open Expo");
         if (navigateToBuilds) Click(Assert.Single(Buttons(window, "Builds")));
         return window;
     }
@@ -61,10 +62,18 @@ public partial class WindowTests
         Assert.True(button.IsEnabled);
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
-    static async Task Until(Func<bool> ready)
+
+    internal static async Task Until(Func<bool> ready)
     {
+        // Most UI changes are already queued. Give them a few turns before polling slower I/O.
+        if (ready()) return;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (!ready()) await Task.Delay(10, timeout.Token);
+        for (int attempt = 0; ; attempt++)
+        {
+            if (attempt < 3) await Task.Yield();
+            else await Task.Delay(10, timeout.Token);
+            if (ready()) return;
+        }
     }
 
     [AvaloniaFact]

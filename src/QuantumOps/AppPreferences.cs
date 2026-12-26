@@ -38,14 +38,14 @@ static class Palette
 record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool CloseToTray = false,
     bool StartHidden = false, bool CacheBuilds = false, bool SidebarCollapsed = false, bool AutoUpdates = true,
     bool MinimizeToTaskbar = false, bool TrayTipDismissed = false, bool BackgroundConfirmed = false,
-    bool WeeklyUpdates = false, bool DownloadUpdates = true);
+    bool WeeklyUpdates = false, bool DownloadUpdates = true, string[]? PinnedTools = null);
 
 sealed class AppPreferences
 {
     internal static bool StoreBuild => AppContext.TryGetSwitch("QuantumOps.Store", out var store) && store;
     public static readonly string Version = typeof(AppPreferences).Assembly.GetName().Version!.ToString(3);
     public static readonly string[] Themes = ["System", "Light", "Dark"];
-    public static readonly string[] Pages = ["Builds", "Dashboard", "Downloads", "Notifications", "Settings", "Analytics", "Costs", "Favorites", "About"];
+    public static readonly string[] Pages = ["Home", "Builds", "Dashboard", "Downloads", "Notifications", "Settings", "Analytics", "Costs", "Favorites", "About"];
     readonly string file;
     internal string Folder => Path.GetDirectoryName(Path.GetFullPath(file))!;
     public AppOptions Value { get; private set; } = new();

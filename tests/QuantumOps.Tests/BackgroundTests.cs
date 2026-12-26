@@ -48,6 +48,7 @@ public partial class WindowTests
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),
             vault: new Vault { Value = Secret }, trayHost: host, browser: browser);
         w.Show();
+        Press(w, "Open Expo");
         await Until(() => Has(w, "Latest available builds"));
         return w;
     }
@@ -286,7 +287,7 @@ public partial class WindowTests
         {
             w.PrepareLogin();
             w.Show();
-            await Until(() => w.RefreshTimer.IsEnabled && Has(w, "Latest available builds"));
+            await Until(() => w.RefreshTimer.IsEnabled && Has(w, "Open Expo"));
             Assert.True(w.IsVisible);
             Assert.Equal(WindowState.Minimized, w.WindowState);
             Assert.Equal(chooseTaskbar, w.TrayAvailable);
