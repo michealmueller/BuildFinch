@@ -209,8 +209,7 @@ public partial class WindowTests
             popup: popup ?? (_ => { }), updateClient: f.Client(),
             installer: installer ?? new UpdateInstaller(_ => throw new Exception("Unexpected install"), inspect: UnsignedFixture));
         w.Show();
-        Press(w, "Open Expo");
-        Press(w, "About");
+        Press(w, "Updates");
         return w;
     }
 
@@ -224,11 +223,14 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, $"{f.Version} is available"));
+            Press(w, "About");
+            Assert.True(Has(w, "3.6.1  ·  System navigation"));
             Assert.True(Has(w, "3.6.0  ·  Toolbox"));
             Assert.True(Has(w, "3.5.4  ·  Release verification"));
             Assert.True(Has(w, "3.5.3  ·  Microsoft Store packaging"));
             Assert.True(Has(w, "3.5.2  ·  Automated release signing"));
             Assert.True(Has(w, "3.4.1  ·  Automatic downloads"));
+            Press(w, "Updates");
             Assert.Equal(0, f.Downloads);
             Find<Expander>(w).Single(e => e.Header?.ToString() == "Update settings").IsExpanded = true;
             var automatic = Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Auto-download updates");
@@ -295,24 +297,24 @@ public partial class WindowTests
         var w = OpenUpdates(f);
         try
         {
-            await Until(() => BadgeCount(w, "About") == 1);
+            await Until(() => BadgeCount(w, "Updates") == 1);
             Assert.Equal(1, f.Checks);
             Assert.Equal(0, f.Downloads);
             Assert.True(Has(w, f.Notes));
             Press(w, "Remind me tomorrow");
-            Assert.Equal(0, BadgeCount(w, "About"));
+            Assert.Equal(0, BadgeCount(w, "Updates"));
             w.Quit();
             w = OpenUpdates(f);
             await Until(() => Has(w, "Reminder set"));
             Press(w, "Save & check");
-            await Until(() => BadgeCount(w, "About") == 1);
+            await Until(() => BadgeCount(w, "Updates") == 1);
             Find<Expander>(w).Single(e => e.Header?.ToString() == $"What's new in {f.Version}").IsExpanded = true;
             await Until(() => Assert.Single(Buttons(w, "Skip version")).IsEffectivelyVisible);
             Press(w, "Skip version");
             w.Quit();
             w = OpenUpdates(f);
             await Until(() => Has(w, $"Skipping {f.Version}"));
-            Assert.Equal(0, BadgeCount(w, "About"));
+            Assert.Equal(0, BadgeCount(w, "Updates"));
             f.Version = UpdateFixture.NextVersion(2);
             w.Quit();
             w = OpenUpdates(f);

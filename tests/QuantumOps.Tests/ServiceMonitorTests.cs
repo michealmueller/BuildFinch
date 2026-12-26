@@ -296,7 +296,8 @@ public partial class WindowTests
         try
         {
             Press(w, "Open Service Monitor");
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             TextBox Field(string name) => Find<TextBox>(w).Single(b => AutomationProperties.GetName(b) == name);
             Field("Service name").Text = "Demo";
             Field("Service URL").Text = "https://example.test/health";

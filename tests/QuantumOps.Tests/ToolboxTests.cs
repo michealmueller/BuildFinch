@@ -21,7 +21,7 @@ public partial class WindowTests
             await Until(() => Has(w, "No matching tools"));
             NavKey(w, Key.Enter, false);
             Assert.True(filter.IsFocused);
-            NavKey(w, Key.K);
+            NavKey(w, Key.F);
             Assert.Equal("missing", filter.SelectedText);
             filter.Text = "";
             await Until(() => Buttons(w, "Open Service Monitor").Length == 1);
@@ -29,7 +29,8 @@ public partial class WindowTests
             await Until(() => Has(w, "No services yet"));
             NavKey(w, Key.D0);
             Assert.Single(Buttons(w, "Open Expo"));
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             Assert.False(w.RefreshTimer.IsEnabled);
         }
         finally { w.Quit(); dir.Delete(true); }
@@ -128,15 +129,18 @@ public partial class WindowTests
         try
         {
             Assert.Single(Buttons(w, "Open Expo"));
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             Assert.False(w.RefreshTimer.IsEnabled);
             Press(w, "Open Expo");
             await Until(() => Has(w, "1 of 1 loaded"));
             Assert.Equal("Current page", NavHelp(w, "Builds"));
             Press(w, "Home");
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             Press(w, "Open Timestamp converter");
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             NavKey(w, Key.D2);
             Assert.Single(Buttons(w, "Back to Home"));
             Press(w, "Back to Home");
@@ -154,7 +158,8 @@ public partial class WindowTests
         {
             await Until(() => Has(w, "1 of 1 loaded"));
             NavKey(w, Key.D0);
-            Assert.Empty(Buttons(w, "Toggle sidebar"));
+            Assert.Single(Buttons(w, "Updates"));
+            Assert.Empty(Buttons(w, "Builds"));
             Press(w, "Open Expo");
             Assert.Equal("Current page", NavHelp(w, "Dashboard"));
             NavKey(w, Key.K);

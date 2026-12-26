@@ -95,19 +95,10 @@ partial class MainWindow
             if (e.Key == Key.Escape) { e.Handled = true; HideDetails(); }
             return;
         }
-        if (current == Section.Home)
-        {
-            if (e.Key == Key.D0 && e.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
-            {
-                navigate(Section.Home);
-                e.Handled = true;
-            }
-            return;
-        }
-        if (!workspaceReady || closing || quitting) return;
+        if (!sidebar.IsEnabled || closing || quitting) return;
         if (drawer && e.Key == Key.Escape) { CloseDrawer(); e.Handled = true; return; }
         var modifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.F5)
+        if (inExpo && e.KeyModifiers == KeyModifiers.None && e.Key == Key.F5)
         {
             e.Handled = true;
             _ = Load(false);
@@ -116,14 +107,14 @@ partial class MainWindow
         if (e.KeyModifiers != modifier) return;
         switch (e.Key)
         {
-            case Key.F: FocusBuildSearch(); break;
+            case Key.F when inExpo: FocusBuildSearch(); break;
             case Key.K: ShowCommands(); break;
             case Key.B: ToggleSidebar(); break;
-            case Key.R: _ = Load(false); break;
-            case Key.D: navigate(Section.Downloads); break;
+            case Key.R when inExpo: _ = Load(false); break;
+            case Key.D when inExpo: navigate(Section.Downloads); break;
             case Key.OemComma: navigate(Section.Settings); break;
             default:
-                var target = Destinations.FirstOrDefault(d => (int)e.Key - (int)Key.D0 == d.Key);
+                var target = Destinations.FirstOrDefault(d => d.Key == e.Key && (inExpo || !ExpoPage(d.Page)));
                 if (target == null) return;
                 navigate(target.Page);
                 break;

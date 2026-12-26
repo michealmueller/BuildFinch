@@ -33,10 +33,12 @@ partial class MainWindow
 
     IEnumerable<Command> Commands()
     {
-        foreach (var d in Destinations.Where(d => Allowed(d.Page)))
-            yield return new(d.Title, $"{ModKey}+{d.Key}", d.Icon, d.Group + " page " + d.Page, () => navigate(d.Page));
+        foreach (var d in Destinations.Where(d => (inExpo || !ExpoPage(d.Page)) && Allowed(d.Page)))
+            yield return new(d.Title, d.Shortcut, d.Icon, d.Group + " page " + d.Page, () => navigate(d.Page));
         foreach (var tool in Tools(openExpo, openLocalTool))
             yield return new(tool.Name, "Tool", tool.Icon, tool.Summary, tool.Open);
+        yield return new("Toggle sidebar", $"{ModKey}+B", PanelIcon, "collapse expand navigation", ToggleSidebar);
+        if (!inExpo) yield break;
         if (Allowed(Section.Builds)) yield return new("Search builds", $"{ModKey}+F", SearchIcon, "find version", () =>
         {
             navigate(Section.Builds);
@@ -59,14 +61,13 @@ partial class MainWindow
                     navigate(Section.Builds);
                     if (compare.IsEnabled) ShowComparison(compare);
                 });
-        yield return new("Toggle sidebar", $"{ModKey}+B", PanelIcon, "collapse expand navigation", ToggleSidebar);
         yield return new("Startup & offline", "Settings", "M12 2V12 M6 5A9 9 0 1 0 18 5", "login cache tray", () =>
             ShowStartupOptions(paletteButton));
     }
 
     void ShowCommands()
     {
-        if (!workspaceReady || overlay.IsVisible || closing || quitting) return;
+        if (!sidebar.IsEnabled || overlay.IsVisible || closing || quitting) return;
         CloseDrawer();
         var input = new TextBox { Watermark = "Search pages and actions", MaxLength = 100, FontSize = 16,
             CornerRadius = new(8), Padding = new(12, 10) };

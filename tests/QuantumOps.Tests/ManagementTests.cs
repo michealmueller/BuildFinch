@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.6.1", "win-x64", "Current")]
     [InlineData("3.6.0", "win-x64", "Current")]
     [InlineData("3.5.4", "win-x64", "Current")]
     [InlineData("3.5.3", "win-x64", "Current")]
@@ -132,22 +133,25 @@ public partial class WindowTests
         var w = Launch(vault, dir);
         try
         {
-            await Until(() => Has(w, "Latest available builds") && BadgeCount(w, "About") == 1);
-            Press(w, "About");
+            await Until(() => Has(w, "Latest available builds") && BadgeCount(w, "Updates") == 1);
+            Press(w, "Updates");
             Assert.True(Has(w, $"{next} is available"));
+            Press(w, "About");
             Assert.True(Has(w, "3.3.2  ·  Installer launch"));
             Assert.True(Has(w, "MIT License"));
             Assert.True(Has(w, "3.3.1  ·  Download filenames"));
-            Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
+            Assert.Empty(Buttons(w, "Get update"));
             for (int i = 0; i <= 11; i++) Assert.True(Has(w, $"2.{i}.0  ·"));
             Assert.True(Has(w, "What’s new in 3.4"));
+            Press(w, "Updates");
+            Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
             Find<ComboBox>(w).Single(c => c.Items.Contains("Weekly")).SelectedItem = "Manual";
             w.Quit();
             w = Launch(vault, dir);
             await Until(() => Has(w, "Latest available builds"));
-            Press(w, "About");
+            Press(w, "Updates");
             Assert.False(new AppPreferences(Path.Combine(dir.FullName, "settings.json")).Value.AutoUpdates);
-            Assert.Equal(0, BadgeCount(w, "About"));
+            Assert.Equal(0, BadgeCount(w, "Updates"));
             File.WriteAllText(manifest, Secret);
             Press(w, "Save & check");
             await Until(() => Has(w, "Invalid release listing"));
@@ -200,7 +204,7 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, "1 of 1 loaded"));
-            Press(w,"About");
+            Press(w,"Updates");
             var field = Find<TextBox>(w).Single(t => t.Watermark == "HTTPS address or shared folder");
             field.Text = PrivateUrl;
             Press(w,"Save & check");

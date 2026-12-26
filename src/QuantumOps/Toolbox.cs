@@ -33,7 +33,7 @@ partial class MainWindow
         var view = new ScrollViewer { Content = body };
         view.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.K && e.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
+            if (e.Key == Key.F && e.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
             {
                 filter.Focus();
                 filter.SelectAll();

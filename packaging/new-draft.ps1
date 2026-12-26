@@ -51,7 +51,7 @@ $notes
 
 ## Installation
 
-Choose About → Check for updates in QuantumOps. If you missed the 3.5.1 signing transition, install the latest version manually from this release.
+Choose Updates → Check for updates in QuantumOps. In versions through 3.6.0, use About → Check for updates. If you missed the 3.5.1 signing transition, install the latest version manually from this release.
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./QuantumOps/QuantumOps.
 
