@@ -7,6 +7,7 @@ namespace QuantumOps;
 partial class MainWindow
 {
     readonly ICredentialStore? vault;
+    readonly ContentControl sessionWarning = new();
     readonly TextBlock credentialInfo = new() { Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
     static string VaultName => OperatingSystem.IsWindows() ? "Windows Credential Manager" :
         OperatingSystem.IsMacOS() ? "macOS Keychain" : "Linux Secret Service";
@@ -18,7 +19,7 @@ partial class MainWindow
         catch { return false; }
     }
 
-    async Task ConnectExpo(ExpoClient expo, Control workspace)
+    async Task ConnectExpo(ExpoClient expo, ContentControl host, Action openWorkspace)
     {
         ArgumentNullException.ThrowIfNull(vault);
         var input = new TextBox { Watermark = "Paste your Expo access token", PasswordChar = '●',
@@ -55,12 +56,12 @@ partial class MainWindow
         {
             input.Clear();
             navigate(Section.Home);
-            Content = workspace;
         };
+        container.DetachedFromVisualTree += (_, _) => input.Clear();
         void Prompt(string message, bool error = false)
         {
             if (hideOnLogin) RestoreFromTray();
-            home.IsEnabled = form.IsVisible = form.IsEnabled = true;
+            sidebar.IsEnabled = home.IsEnabled = form.IsVisible = form.IsEnabled = true;
             feedback.Text = message;
             feedback.Foreground = Color(error ? "#AC3041" : Muted);
             input.Focus();
@@ -69,7 +70,7 @@ partial class MainWindow
         async Task Start(bool restore, string? chosenId = null, string? supplied = null)
         {
             if (!form.IsEnabled || lifetime.IsCancellationRequested) return;
-            home.IsEnabled = form.IsEnabled = false;
+            sidebar.IsEnabled = home.IsEnabled = form.IsEnabled = false;
             var value = supplied ?? input.Text?.Trim();
             input.Clear();
             if (restore && supplied == null)
@@ -164,11 +165,11 @@ partial class MainWindow
             {
                 var warning = Box(Label("Session only   ·   Your token could not be saved. See Settings for details.",
                     14, "#98362D"), "#FFECE6", new(30, 10));
-                DockPanel.SetDock(warning, Dock.Top);
-                Content = new DockPanel { Children = { warning, workspace } };
+                sessionWarning.Content = warning;
             }
-            else Content = workspace;
+            sidebar.IsEnabled = true;
             UseProject(expo, page);
+            openWorkspace();
             ConfigureTimer();
             await Load(false, initial: page, cached: cached);
             FinishStartup();
@@ -222,6 +223,7 @@ partial class MainWindow
                 }
                 return null;
             }, initial);
+            sidebar.IsEnabled = false;
             loginPanel.IsVisible = false;
             container.Children.Add(pickerCard);
         }
@@ -230,7 +232,7 @@ partial class MainWindow
         retry.Click += async (_, _) => await Start(true);
         forget.Click += async (_, _) =>
         {
-            home.IsEnabled = form.IsEnabled = false;
+            sidebar.IsEnabled = home.IsEnabled = form.IsEnabled = false;
             input.Clear();
             if (await ForgetToken())
             {
@@ -251,7 +253,7 @@ partial class MainWindow
             catch { }
             Prompt("Open expo.dev/settings/access-tokens in your browser.");
         };
-        Content = container;
+        host.Content = container;
         await Start(true);
     }
 

@@ -38,7 +38,7 @@ partial class MainWindow
         if (result.State == UpdateState.Ready)
         {
             if (journal.Record(result.Version, UpdateEvent.Ready) && preferences.Value.Desktop && !closing)
-                TryPopup(new(ReadyTitle, $"Version {result.Version} is ready. Open About to review and restart.", DateTimeOffset.Now));
+                TryPopup(new(ReadyTitle, $"Version {result.Version} is ready. Open Updates to review and restart.", DateTimeOffset.Now));
         }
         else if (result.State is UpdateState.IntegrityFailure or UpdateState.PublisherBlocked or UpdateState.Untrusted)
             journal.Record(result.Version, UpdateEvent.Rejected);

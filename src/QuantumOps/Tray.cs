@@ -64,7 +64,7 @@ partial class MainWindow
 
     void OpenSection(Section target)
     {
-        if (!workspaceReady || quitting) return;
+        if (quitting || !sidebar.IsEnabled || (ExpoPage(target) && !workspaceReady)) return;
         DismissClosePrompt();
         RestoreFromTray();
         if (overlay.IsVisible) HideDetails();
@@ -79,10 +79,11 @@ partial class MainWindow
         if (tray == null) return;
         var projectKey = path;
         tray.SetTooltip(api is ExpoClient && workspaceReady ? $"QuantumOps · {selected.Label}" : "QuantumOps");
-        trayStatus!.Header = !workspaceReady && current == Section.Home ? "QuantumOps · Home" :
+        trayStatus!.Header = !workspaceReady ? "QuantumOps · Toolbox" :
             ProjectDenied ? "Expo · Access denied" : offline ? "Offline · Saved builds" :
             lastRefresh == null ? "QuantumOps · Connecting…" : $"Updated {lastRefresh.Value.LocalDateTime:t}";
-        trayDashboard!.IsEnabled = traySettings!.IsEnabled = trayAlerts!.IsEnabled = trayDownloads!.IsEnabled = workspaceReady;
+        traySettings!.IsEnabled = trayAlerts!.IsEnabled = true;
+        trayDashboard!.IsEnabled = trayDownloads!.IsEnabled = workspaceReady;
         trayDownloads.Header = $"Downloads ({downloads.Jobs.Count})";
         trayAlerts.Header = $"Notifications ({VisibleUnread})";
         foreach (var (os, item) in trayBuilds)
@@ -141,7 +142,7 @@ partial class MainWindow
 
     internal Task RefreshFromTray() => workspaceReady && !quitting ? Load(false) : Task.CompletedTask;
 
-    bool BackgroundReady => workspaceReady || (current == Section.Home && HasServices);
+    bool BackgroundReady => workspaceReady || current != Section.Connect;
 
     internal bool CanHideOnClose(WindowCloseReason reason) => BackgroundReady &&
         configuration.Value.CloseToTray && !quitting && !closing && reason == WindowCloseReason.WindowClosing;

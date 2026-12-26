@@ -19,7 +19,7 @@ partial class MainWindow
 
     void ConfigureTimer()
     {
-        workspaceReady = true;
+        if (!workspaceReady) return;
         expiryTimer.Start();
         if (trayRefresh != null) trayRefresh.IsEnabled = true;
         RefreshTimer.Stop();
@@ -166,7 +166,7 @@ partial class MainWindow
         ShowOverlay(new DockPanel { Children = { top, new ScrollViewer { Content = list } } }, close, from, 810);
     }
 
-    bool CanShowActivity(ActivityItem item) => !ProjectDenied &&
+    bool CanShowActivity(ActivityItem item) => workspaceReady && !ProjectDenied &&
         (item.Title is not ("Budget threshold reached" or "Budget forecast") || Allowed(Section.Costs));
 
     int VisibleUnread => activity.Items.Take(activity.Unread).Count(CanShowActivity);
@@ -179,7 +179,7 @@ partial class MainWindow
         if (update.State == UpdateState.Ready)
         {
             var review = ActionButton("Review update", primary: true);
-            review.Click += (_, _) => navigate(Section.About);
+            review.Click += (_, _) => navigate(Section.Updates);
             events.Children.Add(Box(LineUp("*,Auto", Label($"QuantumOps {update.Version} is ready", 15, Ink, true),
                 review), "White", new(16), 10));
         }
@@ -262,10 +262,7 @@ partial class MainWindow
         {
             popup.Close();
             if (item.Title == ReadyTitle && update.State == UpdateState.Ready)
-            {
-                RestoreFromTray();
-                navigate(Section.About);
-            }
+                OpenSection(Section.Updates);
         };
         popup.Closed += (_, _) =>
         {

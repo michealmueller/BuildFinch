@@ -25,13 +25,97 @@ public partial class WindowTests
     static string[] Pages => ["Dashboard", "Builds", "Downloads", "Notifications", "Settings", "Analytics", "Costs", "Favorites", "About"];
 
     [AvaloniaFact]
+    public async Task SystemPagesStayDockedAndWorkWithoutStartingExpo()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var vault = new Vault { Value = Secret };
+        var w = Launch(vault, dir, openExpo: false);
+        try
+        {
+            double SystemTop()
+            {
+                w.UpdateLayout();
+                var top = 0d;
+                foreach (var name in new[] { "Notifications", "Updates", "Settings", "About" })
+                {
+                    var button = Assert.Single(Buttons(w, name));
+                    Assert.True(button.IsEffectivelyVisible);
+                    var y = button.TranslatePoint(default, w)!.Value.Y;
+                    if (top == 0) top = y;
+                    else Assert.True(y >= top + button.Bounds.Height);
+                }
+                return top;
+            }
+            var dock = SystemTop();
+            Assert.Empty(Buttons(w, "Switch project"));
+            Assert.Empty(Buttons(w, "Builds"));
+            Press(w, "Open Timestamp converter");
+            Assert.Equal(dock, SystemTop());
+            NavKey(w, Key.U);
+            Assert.Equal("Current page", NavHelp(w, "Updates"));
+            Assert.Single(Buttons(w, "Save & check"));
+            Assert.Empty(Buttons(w, "Back to settings"));
+            Press(w, "About");
+            Assert.True(Has(w, "Acknowledgments"));
+            Assert.True(Has(w, "MIT License"));
+            Assert.Empty(Buttons(w, "Save & check"));
+            Press(w, "Settings");
+            Assert.True(Has(w, "Expo   Not connected"));
+            Assert.False(Assert.Single(Buttons(w, "Run diagnostics")).IsEffectivelyVisible);
+            Assert.False(Assert.Single(Buttons(w, "Forget token")).IsEffectivelyVisible);
+            Press(w, "Notifications");
+            Find<ComboBox>(w).Single(c => c.Items.Contains("Every 30 seconds")).SelectedItem = "Every 30 seconds";
+            Assert.False(w.RefreshTimer.IsEnabled);
+            NavKey(w, Key.K);
+            Assert.Empty(Buttons(w, "Run Refresh builds"));
+            Assert.Empty(Buttons(w, "Run Switch project"));
+            Press(w, "Run Updates");
+            Assert.Equal(dock, SystemTop());
+            Press(w, "Home");
+            Press(w, "Open Expo");
+            await Until(() => Has(w, "Latest available builds"));
+            Assert.Equal(dock, SystemTop());
+            Assert.Single(Buttons(w, "Switch project"));
+            Assert.Equal(TimeSpan.FromSeconds(30), w.RefreshTimer.Interval);
+            Press(w, "Settings");
+            Assert.True(Assert.Single(Buttons(w, "Forget token")).IsEffectivelyVisible);
+            Press(w, "Home");
+            Assert.Empty(Buttons(w, "Builds"));
+            Assert.Empty(Buttons(w, "Switch project"));
+            Assert.Equal(dock, SystemTop());
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
+    public async Task LeavingExpoSignInForUpdatesClearsTheInput()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var vault = new Vault();
+        var w = Launch(vault, dir);
+        try
+        {
+            await Until(() => Has(w, "Use a personal token"));
+            Assert.Single(Find<TextBox>(w)).Text = Secret;
+            Press(w, "Updates");
+            Assert.Single(Buttons(w, "Save & check"));
+            Press(w, "Home");
+            Press(w, "Open Expo");
+            await Until(() => Has(w, "Use a personal token"));
+            Assert.Empty(Assert.Single(Find<TextBox>(w)).Text ?? "");
+            Assert.Equal(0, vault.Writes);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
     public async Task SidebarGroupsEveryPageWithIconsTooltipsAndOneSelectedDestination()
     {
         var w = Open(_ => new("expo","mobile",[Item()]), navigateToBuilds:false);
         try
         {
             await Until(()=>Has(w,"Latest available builds"));
-            Assert.True(Has(w,"WORKSPACE") && Has(w,"INSIGHTS") && Has(w,"SYSTEM"));
+            Assert.True(Has(w,"EXPO") && Has(w,"INSIGHTS") && Has(w,"SYSTEM"));
             Assert.Equal("Connected to Expo",Connection(w));
             Assert.True(Has(w,AppPreferences.Version));
             for (var i=0;i<Pages.Length;i++)
@@ -211,7 +295,7 @@ public partial class WindowTests
             var footer=Assert.Single(Find<TextBlock>(w),t=>AutomationProperties.GetName(t)=="Connection status");
             Assert.False(footer.IsEffectivelyVisible);
             var bottom=0d;
-            foreach (var name in new[]{"Dashboard","Builds","Downloads","Favorites","Analytics","Costs","Notifications","Settings","About"})
+            foreach (var name in new[]{"Dashboard","Builds","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
             {
                 var button=Assert.Single(Buttons(w,name));
                 var y=button.TranslatePoint(new Point(0,0),w)!.Value.Y;
@@ -219,6 +303,15 @@ public partial class WindowTests
                 bottom=y+button.Bounds.Height;
                 Assert.InRange(bottom,1,w.Bounds.Height-25);
             }
+            var costs = Assert.Single(Buttons(w, "Costs"));
+            var viewport = costs.GetLogicalAncestors().OfType<ScrollViewer>().First();
+            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
+                $"Expo menu {viewport.Extent.Height} exceeds {viewport.Viewport.Height}");
+            Press(w, "Toggle sidebar");
+            using var expanded = w.CaptureRenderedFrame();
+            Assert.True(footer.IsEffectivelyVisible);
+            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
+                $"Expanded Expo menu {viewport.Extent.Height} exceeds {viewport.Viewport.Height}");
             var badge=Assert.Single(Find<TextBlock>(w),t=>AutomationProperties.GetName(t)=="Notifications count");
             Assert.True(badge.IsEffectivelyVisible);
             Assert.Equal("1",badge.Text);

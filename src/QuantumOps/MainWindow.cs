@@ -156,7 +156,8 @@ partial class MainWindow : Window
         DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom);
         main.Children.Add(top); main.Children.Add(bottom); main.Children.Add(card);
         var layout = SetupNavigation(main);
-        var shell = new DockPanel { Children = { TrayTip(), layout } };
+        DockPanel.SetDock(sessionWarning, Dock.Top);
+        var shell = new DockPanel { Children = { TrayTip(), sessionWarning, layout } };
         var content = new Grid { Children = { shell, overlay } };
         var workspace = new Grid { Children = { content, closePrompt } };
         closePrompt.PropertyChanged += (_, e) =>
@@ -164,20 +165,6 @@ partial class MainWindow : Window
             if (e.Property == IsVisibleProperty) content.IsEnabled = !closePrompt.IsVisible;
         };
         Content = workspace;
-        openExpo = async () =>
-        {
-            var start = Enum.Parse<Section>(ExpoStartPage);
-            navigate(Allowed(start) ? start : Section.Dashboard);
-            if (workspaceReady) return;
-            if (client is ExpoClient expo)
-            {
-                await ConnectExpo(expo, workspace);
-                return;
-            }
-            ConfigureTimer();
-            await Load(false);
-            FinishStartup();
-        };
         navigate(Section.Home);
         overlay.PropertyChanged += (_, e) =>
         {

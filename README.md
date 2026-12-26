@@ -1,4 +1,4 @@
-# QuantumOps 3.6.0
+# QuantumOps 3.6.1
 
 [Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/#downloads) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/#signing)
 
@@ -14,6 +14,17 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 | [tests](tests/) | Automated tests, the transfer harness and Windows tray smoke checks |
 | [packaging](packaging/README.md) | Cross-platform packaging, signing and verification scripts |
 | [docs](docs/) | [Roadmap](docs/ROADMAP.md) and [testing guide](docs/TESTING.md) |
+
+## 3.6.1 system navigation
+
+Home, Quick search and the System section are available before connecting to Expo and inside every tool. On narrow windows, use the sidebar icons or expand the drawer to see their labels.
+
+- **Notifications** shows activity and links to updates that are ready to install.
+- **Updates** contains version checks, downloads, restart, scheduling, update sources, security, history and rollback. Microsoft Store installations show Store guidance here.
+- **Settings** contains app preferences, background activity, backups and diagnostics. Expo account actions appear after connecting.
+- **About** contains the installed version, runtime, offline release notes, license and acknowledgments.
+
+Use **Ctrl+U** to open Updates, **Ctrl+K** for Quick search and **Ctrl+F** to focus the Home search box. Use Command instead of Ctrl on macOS.
 
 ## 3.5.4 release verification
 
@@ -34,14 +45,14 @@ Maintainers can review the [installer pipeline and draft process](packaging/READ
 
 ## What's new in 3.5
 
-- **About → Update security** shows the signed manifest result, downloaded file size and SHA-256 check, and installer publisher status. **Settings → Run diagnostics** also checks the running app. The report omits identities, paths and download links.
+- **Updates → Update security** shows the signed manifest result, downloaded file size and SHA-256 check, and installer publisher status. **Settings → Run diagnostics** also checks the running app. The report omits identities, paths and download links.
 - **Require a trusted publisher** blocks unsigned Windows and macOS installers, including rollback packages. It is off by default and stored only on this device. With it off, an unsigned installer can pass when the signed manifest lists no publisher and the package matches. An invalid signature, mismatched publisher or unavailable verifier blocks installation in either mode. Linux uses the signed manifest and package hash. These checks apply to in-app GitHub installation. Files you open manually are outside the updater.
-- **About → Update history** keeps the latest 50 events on this device, including the first observed launch, verified downloads, successful installs and failures. Times are local. A confirmed installation is dated when QuantumOps next starts. Older installation dates cannot be reconstructed.
-- When an update is ready, **Notifications → Review update** opens About. One desktop alert per version respects the existing desktop pop-up setting. You still choose when to install.
+- **Updates → Update history** keeps the latest 50 events on this device, including the first observed launch, verified downloads, successful installs and failures. Times are local. A confirmed installation is dated when QuantumOps next starts. Older installation dates cannot be reconstructed.
+- When an update is ready, **Notifications → Review update** opens Updates. One desktop alert per version respects the existing desktop pop-up setting. You still choose when to install.
 
 ### Recover a previous version
 
-Use **About → Roll back to a previous version** after completing build downloads. This release targets **3.5.4**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.0 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
+Use **Updates → Roll back to a previous version** after completing build downloads. This release targets **3.6.0**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.1 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
 
 On Windows, QuantumOps verifies both MSIs, checks the installed product identity, then removes the current version and runs the previous installer. If installation fails or is canceled, the worker attempts to reinstall the current version. Complete any Windows prompts. If both installers fail, the verified packages are in `%LOCALAPPDATA%\QuantumOps\updates`. On macOS, finish the previous package in Installer. Linux uses the dedicated directory replacement and restores the backup if startup fails. Rollback skips the version you left on automatic checks. A manual check can offer it again.
 
@@ -51,13 +62,13 @@ See the [release checklist](packaging/README.md#signing-readiness-and-release-va
 
 **Automatic updates from [GitHub Releases](https://github.com/michealmueller/qops/releases)** are available without a GitHub account or token. If you have 3.3.2 or earlier, install the latest version manually once. The older updater cannot follow GitHub download redirects.
 
-1. No setup is required. QuantumOps checks GitHub on startup and daily, then downloads verified updates in the background. To change this, open **About → Update settings**. Existing custom sources and explicit opt-outs are preserved. Choose **Use GitHub → Save & check** to switch.
+1. No setup is required. QuantumOps checks GitHub on startup and daily, then downloads verified updates in the background. To change this, open **Updates → Update settings**. Existing custom sources and explicit opt-outs are preserved. Choose **Use GitHub → Save & check** to switch.
 2. Select **Daily** or **Weekly** for a startup check and regular checks while the app is open, including in the tray. **Manual** disables scheduled checks. **Save & check** checks immediately.
-3. The About badge indicates a newer stable version for your platform. The Signature card shows the package, download progress and verification status. Choose **Remind me tomorrow** to delay for 24 hours or expand **What's new** (or **Version options**) to **Skip version**. **Check for updates** brings a dismissed update back.
+3. The Updates badge indicates a newer stable version for your platform. The Signature card shows the package, download progress and verification status. Choose **Remind me tomorrow** to delay for 24 hours or expand **What's new** (or **Version options**) to **Skip version**. **Check for updates** brings a dismissed update back.
 4. **Auto-download updates** is on by default. Starting in 3.4.1, turning it back on starts an available GitHub update immediately. Skipped and deferred versions stay dismissed until the next eligible check. You can cancel a transfer or turn this option off and use **Download update** instead. QuantumOps checks the signed manifest and verifies the file's size and SHA-256. Retry a failed transfer to download a fresh copy. Completed downloads are checked again before use.
 5. Select **Update & Restart** when your Expo downloads have finished. This also downloads the package if needed. Approve the Windows or macOS installer when prompted. QuantumOps quits for setup and the installer reopens it after a successful interactive upgrade. On Linux, the updater replaces a dedicated writable `QuantumOps` directory containing only the four supplied files, keeps a sibling backup and starts the new executable. For a custom or system-managed installation, upgrade manually.
 
-Installation always needs your approval. The release manifest signature is separate from Windows publisher signing and Apple notarization. If an installer is canceled, reopen QuantumOps and check **About** for recovery information. **Settings → Copy report** includes update outcomes without private download URLs. GitHub may limit anonymous requests. Try again later if this happens.
+Installation always needs your approval. The release manifest signature is separate from Windows publisher signing and Apple notarization. If an installer is canceled, reopen QuantumOps and check **Updates** for recovery information. **Settings → Copy report** includes update outcomes without private download URLs. GitHub may limit anonymous requests. Try again later if this happens.
 
 ## What's new in 3.3
 
@@ -101,8 +112,8 @@ The app checks permissions on sign-in, project switches and full build refreshes
 
 ## What's new in 3.0
 
-- **About → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
-- **About → Release history** includes offline notes for 2.0.0 through 3.6.0.
+- **Updates → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
+- **About → Release history** includes offline notes for 2.0.0 through 3.6.1.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -110,7 +121,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 
 ### Trying the local update feed
 
-Put `updates.json` and the matching packages together in a trusted directory. Open **About → Update settings → Browse**, select the directory and choose **Save & check**. **Get update** opens the folder or the HTTPS download in your browser. Custom sources never run installers automatically. Clear the field and choose **Save & check** to disable the source.
+Put `updates.json` and the matching packages together in a trusted directory. Open **Updates → Update settings → Browse**, select the directory and choose **Save & check**. **Get update** opens the folder or the HTTPS download in your browser. Custom sources never run installers automatically. Clear the field and choose **Save & check** to disable the source.
 
 ## Features introduced in 2.11
 
@@ -119,7 +130,7 @@ The sidebar groups pages into **Workspace**, **Insights** and **System**. Use th
 - Click the QuantumOps logo or use **Ctrl+B** to toggle sidebar labels. The app remembers the choice on this device. Below 1200 logical pixels wide, the sidebar switches to icons. Open the drawer to see labels. Pick a page, press Escape or click outside to close it. Widening the window restores your preference.
 - **Favorites** has independent search, platform and environment filters. Build actions and stars are shared with Builds. A refresh fetches older favorites online. Offline, saved favorites with available metadata remain browsable. Switching projects resets the Favorites filters. To start Expo on Favorites, select it in **Settings → Open with Expo**.
 - Click **Quick search** or press **Ctrl+K** to find pages and actions. Type a few words, use the arrow keys to select a result and press Enter to run it. Escape dismisses the palette. Actions include switching projects, finding or refreshing builds, applying saved filters, opening comparison when two builds are available, toggling the sidebar and opening startup settings.
-- Use Command in place of Ctrl on macOS. Existing shortcuts still work. **Ctrl+8** opens Favorites and **Ctrl+9** opens About. **Ctrl+F** focuses the Favorites search on that page and the Builds search elsewhere.
+- Use Command in place of Ctrl on macOS. Existing shortcuts still work. **Ctrl+8** opens Favorites and **Ctrl+9** opens About. **Ctrl+F** focuses the Favorites search on that page and the Builds search elsewhere in Expo.
 
 ## Features introduced in 2.10
 
@@ -197,7 +208,7 @@ Click the Q to restore the window. Right-click it for **Show QuantumOps**, **Ref
 
 ## First launch
 
-QuantumOps opens **Home** even with a saved Expo token. The Expo sidebar appears only inside Expo. Select **Home** or press **Ctrl+0** (**Command+0** on macOS) to return to the toolbox. Search by tool name or purpose and press Enter to open the first match. Pin tools to keep them at the top across restarts. Tool pins are separate from favorite Expo builds.
+QuantumOps opens **Home** even with a saved Expo token. The sidebar keeps Home and Quick search at the top and the System pages at the bottom. The project selector, Expo and Insights groups appear only inside Expo. Select **Home** or press **Ctrl+0** (**Command+0** on macOS) to return to the toolbox. Search by tool name or purpose and press Enter to open the first match. Pin tools to keep them at the top across restarts. Tool pins are separate from favorite Expo builds.
 
 **Timestamp converter** works offline without an account. Choose seconds or milliseconds and enter a Unix timestamp to see UTC and local time. Select **Use current time** for a fresh value.
 
@@ -224,14 +235,14 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.0` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.1` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.6.0-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.6.0-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.6.0-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.6.0-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.6.1-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.6.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.6.1-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.6.1-osx-x64.pkg | /Applications/QuantumOps.app |
 
 Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 

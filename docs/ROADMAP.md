@@ -1,5 +1,10 @@
 # QuantumOps roadmap
 
+## 3.6.1 · System navigation
+
+- Keep Home, Quick search and System navigation available across tools without Expo sign-in.
+- Move update checks, downloads, preferences, history and rollback to Updates. Keep release notes and application details in About.
+
 ## 3.6.0 · Toolbox
 
 - Launch Expo and local utilities from searchable Home cards. Pin favorite tools across sessions.

@@ -35,6 +35,10 @@ Use this map to choose focused tests during development. Run the whole solution 
 
 For native trials, use a disposable profile on each target OS. Verify credential storage across restart, login registration and removal, file pickers, desktop alerts and tray or taskbar restoration. Check the platform upgrade scenarios in the [packaging guide](../packaging/README.md). Headless fixtures and simulated installers cannot establish these results. Live Expo downloads require the explicit opt-in described below.
 
+## 3.6.1 system navigation
+
+NavigationTests checks that System stays docked across Home, local tools and Expo, and that opening System pages does not start Expo refresh. UpdateWindowTests and UpdateSecurityTests exercise the Updates page and Store behavior before Expo sign-in.
+
 ## 3.6 Service Monitor
 
 Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
@@ -51,9 +55,9 @@ In disposable OS test environments, compare the installed app with Settings diag
 
 ## 3.4 update checks
 
-The Signature tests render the About card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
+The Signature tests render the Updates card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
 
-Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless About interactions. No real installers run.
+Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
 
 - To include an anonymous live metadata check, set `QUANTUMOPS_TEST_PUBLIC_UPDATES=1` on the test process.
 - To verify a local release with the embedded key, set `QUANTUMOPS_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.

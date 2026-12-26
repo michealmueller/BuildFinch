@@ -29,6 +29,8 @@ partial class MainWindow
     bool narrow, drawer;
     readonly List<Grid> sectionHeadings = [];
     StackPanel sidebarHeader = null!;
+    readonly StackPanel expoMenu = new() { Margin = new(12, 7, 12, 8) };
+    readonly ScrollViewer expoScroll = new();
     Border sidebarFooter = null!;
     Control contentHost = null!;
     Button? switchProject;
@@ -93,7 +95,7 @@ partial class MainWindow
         } };
         paletteButton.Height = 38;
         paletteButton.Click += (_, _) => ShowCommands();
-        var top = Stack(false, 7, sidebarToggle, ProjectButton(), paletteButton);
+        var top = Stack(false, 7, sidebarToggle, SidebarItem(Destinations.Single(d => d.Page == Section.Home)), paletteButton);
         top.Margin = new(12, 12, 12, 0);
         return sidebarHeader = top;
     }
@@ -114,7 +116,7 @@ partial class MainWindow
     Control SidebarItem(Destination item)
     {
         var button = SideButton(item.Page.ToString());
-        ToolTip.SetTip(button, $"{item.Title}    {ModKey}+{item.Key}");
+        ToolTip.SetTip(button, $"{item.Title}    {item.Shortcut}");
         var text = Label(item.Title, 14, NavText, true);
         text.Margin = new(46, 0, 8, 0);
         var icon = StrokeIcon(item.Icon, Quiet);
@@ -141,9 +143,11 @@ partial class MainWindow
     Control SetupSidebar(Control host)
     {
         contentHost = host;
-        var items = new StackPanel { Spacing = 3, Margin = new(12, 0, 12, 8) };
-        foreach (var group in Destinations.GroupBy(d => d.Group))
+        var system = new StackPanel { Spacing = 3, Margin = new(12, 0, 12, 8) };
+        expoMenu.Children.Add(ProjectButton());
+        foreach (var group in Destinations.Where(d => d.Page != Section.Home).GroupBy(d => d.Group))
         {
+            var items = group.Key == "System" ? system : expoMenu;
             var caption = Label(group.Key.ToUpperInvariant(), 11, Quiet, true);
             caption.LetterSpacing = 1.1;
             caption.Margin = new(15, 0, 0, 0);
@@ -159,7 +163,8 @@ partial class MainWindow
         var footer = SidebarFooter();
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(footer, Dock.Bottom);
-        sidebar.Child = new DockPanel { Children = { header, footer, new ScrollViewer { Content = items } } };
+        DockPanel.SetDock(system, Dock.Bottom);
+        sidebar.Child = new DockPanel { Children = { header, footer, system, expoScroll } };
         var shell = new Grid { Children = { host, shade, sidebar } };
         shade.PointerPressed += (_, e) => { e.Handled = true; CloseDrawer(); };
         narrow = Width < CompactAt;
@@ -182,16 +187,17 @@ partial class MainWindow
 
     void FitSidebar(double height)
     {
-        // Keep all destinations reachable without scrolling on short displays.
-        var small = height < 691;
+        // Home and System stay docked while the Expo menu can scroll.
+        var small = height < 725;
+        expoMenu.Spacing = small ? 1 : 3;
         sidebarHeader.Margin = new(12, small ? 3 : 12, 12, 0);
         sidebarHeader.Spacing = small ? 2 : 7;
         sidebarToggle.Height = small ? 35 : 44;
         paletteButton.Height = small ? 31 : 38;
         sidebarFooter.Padding = new(12, small ? 4 : 14);
-        var density = Math.Clamp((height - 540) / 185, 0, 1);
-        foreach (var heading in sectionHeadings) heading.Height = 19 + 16 * density;
-        foreach (var entry in entries.Values) entry.Button.Height = 30 + 11 * density;
+        var density = Math.Clamp((height - (small ? 540 : 610)) / 235, 0, 1);
+        foreach (var heading in sectionHeadings) heading.Height = 16 + 19 * density;
+        foreach (var entry in entries.Values) entry.Button.Height = 26 + 15 * density;
     }
 
     void LayoutSidebar()
@@ -233,10 +239,10 @@ partial class MainWindow
 
     void UpdateSidebarStatus()
     {
-        var status = ProjectDenied ? "Access denied" : busy && offline ? "Reconnecting…" : offline ? "Offline" : lastRefresh == null ? "Connecting…" :
+        var status = !inExpo ? "Toolbox" : ProjectDenied ? "Access denied" : busy && offline ? "Reconnecting…" : offline ? "Offline" : lastRefresh == null ? "Connecting…" :
             dataSource == "Sample data" ? "Sample data" : sessionOnly ? "Expo · Session only" : "Connected to Expo";
         connectionLabel.Text = status;
-        signal.Background = Color(offline && !busy ? "#FF9DAE" : lastRefresh == null || offline ? "#FFD180" : Mint);
+        signal.Background = Color(!inExpo ? Mint : offline && !busy ? "#FF9DAE" : lastRefresh == null || offline ? "#FFD180" : Mint);
         ToolTip.SetTip(signal, $"{status} · QuantumOps {AppPreferences.Version}");
         if (switchProject != null)
         {
@@ -247,6 +253,8 @@ partial class MainWindow
 
     void UpdateNavigation()
     {
+        expoScroll.Content = inExpo ? expoMenu : null;
+        UpdateSidebarStatus();
         foreach (var (section, item) in entries)
         {
             var active = current == section;
@@ -255,17 +263,17 @@ partial class MainWindow
             item.Tile.Opacity = available ? 1 : 0.52;
             var destination = Destinations.First(d => d.Page == section);
             var reason = section == Section.Costs ? access.CostStatus : access.BuildStatus;
-            ToolTip.SetTip(item.Button, available ? $"{destination.Title}    {ModKey}+{destination.Key}" :
+            ToolTip.SetTip(item.Button, available ? $"{destination.Title}    {destination.Shortcut}" :
                 $"{destination.Title} · {reason}. See Settings for permissions.");
             item.Tile.Background = Color(active ? "#194650" : Palette.Header);
             item.Title.Foreground = Color(active ? Mint : NavText);
             item.Icon.Stroke = Color(active ? Mint : Quiet);
             var n = section switch { Section.Notifications => VisibleUnread, Section.Downloads => downloads.Jobs.Count,
-                Section.About when update.State is UpdateState.Available or UpdateState.Downloading or UpdateState.Ready or UpdateState.InstallFailed or UpdateState.PublisherBlocked => 1, _ => 0 };
+                Section.Updates when update.State is UpdateState.Available or UpdateState.Downloading or UpdateState.Ready or UpdateState.InstallFailed or UpdateState.PublisherBlocked => 1, _ => 0 };
             item.Number.Text = n > 0 ? n.ToString() : "";
             item.Badge.IsVisible = n > 0;
             AutomationProperties.SetHelpText(item.Button, (!available ? reason : active ? "Current page" : "Open page") +
-                (section == Section.About && n > 0 ? " · Update available" : n > 0 ? $" · {n} {(section == Section.Downloads ? "in queue" : "unread")}" : ""));
+                (section == Section.Updates && n > 0 ? " · Update available" : n > 0 ? $" · {n} {(section == Section.Downloads ? "in queue" : "unread")}" : ""));
         }
         UpdateTray();
     }

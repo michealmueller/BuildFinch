@@ -35,9 +35,9 @@ partial class MainWindow
             $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}",
             RuntimeInformation.FrameworkDescription,
             $"Theme   {configuration.Value.Theme} ({ActualThemeVariant})",
-            $"Build source   {dataSource}",
-            (includePermissions && api is ExpoClient ? access.Overview + Environment.NewLine : "") +
-            $"Last refresh   {(ProjectDenied ? "Access denied" : offline ? "Failed" : lastRefresh == null ? "Pending" : "Successful")}",
+            workspaceReady ? $"Build source   {dataSource}" : "Expo   Not connected",
+            (includePermissions && workspaceReady && api is ExpoClient ? access.Overview + Environment.NewLine : "") +
+            $"Last refresh   {(!workspaceReady ? "Inactive" : ProjectDenied ? "Access denied" : offline ? "Failed" : lastRefresh == null ? "Pending" : "Successful")}",
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
@@ -145,21 +145,30 @@ partial class MainWindow
                 IsEnabled = true;
             }
         };
-        permissionsCard.IsVisible = api is ExpoClient;
+        var projectPanel = DefaultProjectPanel();
         DrawPermissions();
         var connection = Stack(false, 12, Label("Expo connection", 18, Ink, true),
             credentialInfo, Tip("Forget token removes the credential and offline catalog, then closes QuantumOps. Local history and favorites stay on this device."),
-            forget, preferencesStatus);
+            forget);
+        var connectionPanel = Box(connection, "White", new(20), 12);
+        appSettings.Children.Add(preferencesStatus);
         var left = new StackPanel { Spacing = 14, Children =
-            { Box(appSettings, "White", new(20), 12), DefaultProjectPanel(), BackgroundPanel(background, destination),
+            { Box(appSettings, "White", new(20), 12), projectPanel, BackgroundPanel(background, destination),
                 Box(backup, "White", new(20), 12),
-                Box(connection, "White", new(20), 12),
+                connectionPanel,
                 Box(Stack(false, 12, Label("More settings", 16, Ink, true),
                     Stack(true, 10, notificationOptions, transferOptions)), "White", new(20), 12) } };
         var run = ActionButton("Run diagnostics", primary: true);
         var copy = ActionButton("Copy report");
+        panel.AttachedToVisualTree += (_, _) =>
+        {
+            permissionsCard.IsVisible = projectPanel.IsVisible = connectionPanel.IsVisible = workspaceReady && api is ExpoClient;
+            transferOptions.IsVisible = workspaceReady;
+            run.IsVisible = workspaceReady;
+        };
         run.Click += async (_, _) =>
         {
+            if (!workspaceReady) return;
             run.IsEnabled = false;
             diagnosticsStatus.Text = "Checking Expo access and build list…";
             try
@@ -207,10 +216,11 @@ partial class MainWindow
             catch { diagnosticsStatus.Text = "Cannot access clipboard."; }
         };
         var right = Box(Stack(false, 14, Label("Diagnostics", 19, Ink, true),
-            Tip("Check the active connection and copy a support report. Addresses, paths and project data are excluded."),
+            Tip("Copy a support report or check a connected Expo project. Addresses, paths and project data are excluded."),
             Stack(true, 10, run, copy), diagnosticsStatus, diagnostics), "White", new(20), 12);
         right.VerticalAlignment = VerticalAlignment.Top;
         var shortcuts = Box(Stack(false, 10, Label("Keyboard shortcuts", 17, Ink, true),
+            Tip($"{ModKey}+U   Updates"),
             Tip($"{ModKey}+0   Home     ·     {ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
             Tip($"{ModKey}+F   Find builds     ·     {ModKey}+R or F5   Refresh"),
             Tip($"{ModKey}+D   Downloads     ·     {ModKey}+,   Settings"),
@@ -231,6 +241,7 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
+            Note("3.6.1  ·  System navigation", "Open Notifications, Updates, Settings and About from any tool. Check for updates and manage rollback on the Updates page."),
             Note("3.6.0  ·  Toolbox", "Search and pin tools on Home. Open Expo, monitor HTTP services and certificate expiry, or convert Unix timestamps."),
             Note("3.5.4  ·  Release verification", "GitHub Actions now verifies all eight release files, including the Microsoft Store package. Standalone installations can roll back to 3.5.3."),
             Note("3.5.3  ·  Microsoft Store packaging", "Microsoft Store installations receive updates through the Store. Standalone installations use the signed GitHub update feed."),
@@ -263,13 +274,24 @@ partial class MainWindow
         var system = Box(Stack(false, 18, Label("Application", 19, Ink, true),
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
-            Note("Components", "Avalonia UI   ·   QRCoder   ·   .NET")), "White", new(24), 12);
-        var updates = AppPreferences.StoreBuild
-            ? Note("Software updates", "Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")
-            : UpdatePanel();
-        var app = Stack(false, 16, updates, system);
-        features.VerticalAlignment = app.VerticalAlignment = VerticalAlignment.Top;
+            Note("License", "MIT License · Copyright (c) 2026 QuantumOps copyright holders. See the included license for the full terms."),
+            Note("Acknowledgments", "QuantumOps uses Avalonia UI, QRCoder and .NET. These components retain their respective licenses.")), "White", new(24), 12);
+        features.VerticalAlignment = system.VerticalAlignment = VerticalAlignment.Top;
         return new ScrollViewer { Content = new StackPanel { Spacing = 20, Margin = new(30, 20),
-            Children = { heading, LineUp("*,*", app, features) } } };
+            Children = { heading, LineUp("*,*", system, features) } } };
+    }
+
+    Control SetupUpdates()
+    {
+        Control updates = AppPreferences.StoreBuild
+            ? Box(Stack(false, 12, Label("Microsoft Store", 19, Ink, true),
+                Description("Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")),
+                "White", new(24), 12)
+            : UpdatePanel();
+        return new ScrollViewer { Content = new StackPanel
+        {
+            Spacing = 16, Margin = new(30, 20), MaxWidth = 760,
+            Children = { Label("Updates", 29, Ink, true), Description($"Installed version   ·   QuantumOps {AppPreferences.Version}"), updates }
+        } };
     }
 }
