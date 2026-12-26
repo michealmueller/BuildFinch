@@ -127,6 +127,7 @@ public partial class WindowTests
             Press(w, "About");
             Assert.True(Has(w, $"{next} is available"));
             Assert.True(Has(w, "3.3.2  ·  Installer launch"));
+            Assert.True(Has(w, "MIT License"));
             Assert.True(Has(w, "3.3.1  ·  Download filenames"));
             Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
             for (int i = 0; i <= 11; i++) Assert.True(Has(w, $"2.{i}.0  ·"));

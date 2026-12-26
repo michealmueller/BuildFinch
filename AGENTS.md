@@ -19,8 +19,9 @@ SDK. The app connects directly to Expo and needs no Docker service.
 
 ## Privacy and user data
 
-The repository is private and the [license](LICENSE) is proprietary. Preserve
-both unless the maintainer explicitly requests a change. Keep real tokens,
+The repository is private. QuantumOps uses the [MIT License](LICENSE) starting
+with 3.3.2. Preserve the copyright and permission notices in every distribution.
+Keep the repository private unless the maintainer requests a change. Keep real tokens,
 project IDs, private upgrade profiles, signing keys and installers out of Git.
 Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
 credential store or a session-only token. Keep Expo authorization headers off

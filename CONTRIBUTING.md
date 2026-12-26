@@ -1,7 +1,8 @@
 # Contributing to QuantumOps
 
-QuantumOps is proprietary. Only authorized collaborators may contribute. Read
-[the license](LICENSE) and obtain permission before working on the source.
+QuantumOps is licensed under the [MIT License](LICENSE). Keep the copyright
+and permission notices with copies and substantial portions of the software.
+Contributions must be compatible with MIT. This repository remains private.
 
 1. Start from the current main branch. Create a short-lived branch for your change.
 2. Use fictional accounts, projects and build records in tests. Keep real credentials,

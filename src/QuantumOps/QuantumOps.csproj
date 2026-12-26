@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Version>3.3.2</Version>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon>QuantumOps.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -9,6 +10,8 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../LICENSE" Link="QuantumOps-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="QuantumOps.Tests" />
     <InternalsVisibleTo Include="Transfer" />
     <InternalsVisibleTo Include="TraySmoke" />

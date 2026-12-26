@@ -18,6 +18,13 @@ Each run uses a fresh staging folder under packaging/bin. By default the finishe
 
 Linux x64 ships as a self-contained tar.gz with executable permissions. The dist directory contains the installers, Linux archive and SHA256SUMS.txt. Staging and release outputs are ignored by Git. On first launch, each user connects their own Expo account with a token. Confirm a second launch reuses the OS credential, and that Settings → Forget token removes it. Verify Keychain access again after upgrades on a Mac.
 
+## MIT license
+
+Each 3.3.2 or later package includes a copy of the root `LICENSE` named
+`QuantumOps-LICENSE.txt` beside the executable on Windows and Linux and inside
+`QuantumOps.app/Contents/Resources` on macOS. Keep this file with the distribution.
+Verification compares the packaged bytes with the source license.
+
 ## Launch after installation
 
 The Windows MSI starts the installed executable on successful completion of a full interactive install or major upgrade. Its UI action runs once and lets setup finish without waiting for the app to close. Use `msiexec /i QuantumOps-3.3.2-win-x64.msi QOPS_NO_LAUNCH=1` to opt out. Reduced, basic and silent modes, repairs, patches and removals skip launch.

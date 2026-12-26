@@ -22,7 +22,12 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 - Download names use the selected build’s project slug, platform, version, build number and short ID. Older records without a slug use the prefix **Expo**.
 - Upgrades use neutral application identifiers. See [upgrade instructions](packaging/README.md#upgrading-from-older-installations) for existing credentials and startup entries.
 
-This repository is proprietary. See [LICENSE](LICENSE) and the [contribution guidelines](CONTRIBUTING.md).
+## License
+
+Starting with 3.3.2, you can use, modify and redistribute QuantumOps under the
+[MIT License](LICENSE). Include the copyright and permission notices with copies
+or substantial portions of the software. Third-party components retain their
+own licenses. See the [contribution guidelines](CONTRIBUTING.md).
 
 ## What's new in 3.2
 

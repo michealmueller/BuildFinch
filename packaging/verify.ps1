@@ -11,6 +11,8 @@ $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid()
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
+    $licenseName = 'QuantumOps-LICENSE.txt'
+    $licenseHash = (Get-FileHash -LiteralPath LICENSE -Algorithm SHA256).Hash
     $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
     $base = "$out/QuantumOps-$version"
     & "$tools/wix.exe" msi decompile "$base-win-x64.msi" -x "$work/windows" -o "$work/installer.wxs"
@@ -90,6 +92,10 @@ try {
     foreach ($name in 'QuantumOps.exe','QuantumOps.dll','coreclr.dll','Avalonia.Controls.dll','QuantumOps.runtimeconfig.json') {
         if ($files.Name -notcontains $name) { throw "Missing $name" }
     }
+    $licenseFile = @($files | Where-Object Name -eq $licenseName)
+    if ($licenseFile.Count -ne 1 -or (Get-FileHash -LiteralPath "$work/windows/File/$($licenseFile[0].Id)").Hash -ne $licenseHash) {
+        throw 'The Windows installer must include the current QuantumOps license.'
+    }
     Write-Output "Windows $version MSI verified ($($files.Count) files)."
     foreach ($target in 'arm64','x64') {
         $arch = if ($target -eq 'arm64') { 'arm64' } else { 'x86_64' }
@@ -117,6 +123,9 @@ try {
         }
         & $mac extract --verify --component "QuantumOps-$arch.pkg" $pkg "$work/$target"
         $contents="$work/$target/QuantumOps.app/Contents"
+        if ((Get-FileHash -LiteralPath "$contents/Resources/$licenseName").Hash -ne $licenseHash) {
+            throw "Incorrect QuantumOps license in the $arch package."
+        }
         foreach ($name in 'Info.plist','Resources/QuantumOps.icns','_CodeSignature/CodeResources','MacOS/libAvaloniaNative.dylib','MacOS/libSkiaSharp.dylib','MacOS/libHarfBuzzSharp.dylib') {
             if (!(Test-Path -LiteralPath "$contents/$name")) { throw "Missing $name" }
         }
@@ -138,6 +147,10 @@ try {
         while ($entry = $reader.GetNextEntry()) {
             if ($entry.Name -notlike 'QuantumOps/*' -or $entry.Name -match '\.env|\.key$|\.pfx$|QuantumOps\.Api|\.\./') {
                 throw "Unexpected Linux payload $($entry.Name)"
+            }
+            if ($entry.Name -eq "QuantumOps/$licenseName" -and
+                (!$entry.DataStream -or (Get-FileHash -InputStream $entry.DataStream).Hash -ne $licenseHash)) {
+                throw 'Incorrect QuantumOps license in the Linux archive.'
             }
             if ($entry.Name -eq 'QuantumOps/QuantumOps') {
                 $bytes = [byte[]]::new(20)
@@ -161,10 +174,11 @@ try {
             $names += $entry.Name
         }
     } finally { $reader.Dispose() }
-    foreach ($name in 'QuantumOps','libSkiaSharp.so','libHarfBuzzSharp.so') {
+    foreach ($name in 'QuantumOps','libSkiaSharp.so','libHarfBuzzSharp.so',$licenseName) {
         if ($names -notcontains "QuantumOps/$name") { throw "Missing Linux $name" }
     }
     Write-Output "Linux x64 $version archive verified."
+    Write-Output 'Verified the QuantumOps license in all four packages.'
     Get-FileHash "$base-win-x64.msi","$base-osx-arm64.pkg","$base-osx-x64.pkg",$linux |
         ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii

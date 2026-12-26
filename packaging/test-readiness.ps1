@@ -38,8 +38,14 @@ try {
     foreach ($file in 'src/QuantumOps/LoginStartup.cs','src/QuantumOps/CredentialStore.cs','src/QuantumOps/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
         if (!(Get-Content $file -Raw).Contains('org.quantumops.desktop')) { throw "Unexpected identifier in $file" }
     }
-    Confirm-ReleaseCheck ((Get-Content LICENSE -Raw) -match 'All rights reserved' -and (Get-Content CONTRIBUTING.md -Raw) -match 'authorized collaborators') 'proprietary license and contribution policy'
-    Confirm-ReleaseCheck ((Get-Content packaging/README.md -Raw) -notmatch '## Internal update distribution' -and (Get-Content README.md -Raw).Contains('[LICENSE](LICENSE)')) 'separate private operator notes from user documentation'
+    $license = (Get-Content LICENSE -Raw) -replace '\s+', ' '
+    Confirm-ReleaseCheck ($license.StartsWith('MIT License Copyright (c) 2026 QuantumOps copyright holders') -and
+        $license.Contains('Permission is hereby granted, free of charge') -and
+        $license.Contains('The above copyright notice and this permission notice shall be included in all copies or substantial portions') -and
+        $license.Contains('THE SOFTWARE IS PROVIDED "AS IS"') -and
+        ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.PackageLicenseExpression -eq 'MIT' -and
+        (Get-Content CONTRIBUTING.md -Raw).Contains('[MIT License](LICENSE)')) 'MIT license, attribution and contribution policy'
+    Confirm-ReleaseCheck ((Get-Content packaging/README.md -Raw) -notmatch '## Internal update distribution' -and (Get-Content README.md -Raw).Contains('[MIT License](LICENSE)')) 'separate private operator notes from user documentation'
     $workflow = Get-Content -Raw .github/workflows/secret-scan.yml
     foreach ($expected in '  push:', '  pull_request:', 'contents: read', 'fetch-depth: 0', 'persist-credentials: false', 'sha256sum -c', 'gitleaks" git --redact=100', '--log-opts=--all') {
         if (!$workflow.Contains($expected)) { throw "Missing secret scanning requirement $expected" }

@@ -18,6 +18,7 @@ foreach ($rid in $Targets) {
     dotnet publish "$root/src/QuantumOps" -c Release -r $rid --self-contained -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o "$app/Contents/MacOS"
     New-Item -ItemType Directory "$app/Contents/Resources" | Out-Null
     Copy-Item "$PSScriptRoot/QuantumOps.icns" "$app/Contents/Resources/"
+    Move-Item -LiteralPath "$app/Contents/MacOS/QuantumOps-LICENSE.txt" -Destination "$app/Contents/Resources/"
     (Get-Content "$PSScriptRoot/Info.plist" -Raw).Replace('@VERSION@',$version) |
         Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
     $pkg = "$work/QuantumOps-$version-$rid.pkg"

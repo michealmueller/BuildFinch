@@ -61,6 +61,7 @@ try {
         $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
         New-Item -ItemType Directory -Force "$app/Contents/Resources" | Out-Null
         Copy-Item packaging/QuantumOps.icns "$app/Contents/Resources/"
+        Move-Item -LiteralPath "$publish/QuantumOps-LICENSE.txt" -Destination "$app/Contents/Resources/"
         (Get-Content packaging/Info.plist -Raw).Replace('@VERSION@',$version) | Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
         & $sign sign $app
         $component = "$work/QuantumOps-$arch.pkg"
