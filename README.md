@@ -1,4 +1,4 @@
-# QuantumOps 3.4.0
+# QuantumOps 3.4.1
 
 QuantumOps connects directly to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
@@ -15,12 +15,12 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 
 ## What's new in 3.4
 
-**Automatic updates from [GitHub Releases](https://github.com/michealmueller/qops/releases)** are available without a GitHub account or token. If you have 3.3.2 or earlier, install 3.4.0 manually once after it is published. The older updater cannot follow GitHub download redirects.
+**Automatic updates from [GitHub Releases](https://github.com/michealmueller/qops/releases)** are available without a GitHub account or token. If you have 3.3.2 or earlier, install the latest version manually once. The older updater cannot follow GitHub download redirects.
 
 1. No setup is required. QuantumOps checks GitHub on startup and daily, then downloads verified updates in the background. To change this, open **About → Update settings**. Existing custom sources and explicit opt-outs are preserved. Choose **Use GitHub → Save & check** to switch.
 2. Select **Daily** or **Weekly** for a startup check and regular checks while the app is open, including in the tray. **Manual** disables scheduled checks. **Save & check** checks immediately.
 3. The About badge indicates a newer stable version for your platform. The Signature card shows the package, download progress and verification status. Choose **Remind me tomorrow** to delay for 24 hours or expand **What's new** (or **Version options**) to **Skip version**. **Check for updates** brings a dismissed update back.
-4. **Auto-download updates** is on by default. You can cancel a transfer or turn this option off and use **Download update** instead. QuantumOps checks the signed manifest and verifies the file's size and SHA-256. Retry a failed transfer to download a fresh copy. Completed downloads are checked again before use.
+4. **Auto-download updates** is on by default. Starting in 3.4.1, turning it back on starts an available GitHub update immediately. Skipped and deferred versions stay dismissed until the next eligible check. You can cancel a transfer or turn this option off and use **Download update** instead. QuantumOps checks the signed manifest and verifies the file's size and SHA-256. Retry a failed transfer to download a fresh copy. Completed downloads are checked again before use.
 5. Select **Update & Restart** when your Expo downloads have finished. This also downloads the package if needed. Approve the Windows or macOS installer when prompted. QuantumOps quits for setup and the installer reopens it after a successful interactive upgrade. On Linux, the updater replaces a dedicated writable `QuantumOps` directory containing only the four supplied files, keeps a sibling backup and starts the new executable. For a custom or system-managed installation, upgrade manually.
 
 Installation always needs your approval. The release manifest signature is separate from Windows publisher signing and Apple notarization. If an installer is canceled, reopen QuantumOps and check **About** for recovery information. **Settings → Copy report** includes update outcomes without private download URLs. GitHub may limit anonymous requests. Try again later if this happens.
@@ -68,7 +68,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 ## What's new in 3.0
 
 - **About → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
-- **About → Release history** includes offline notes for 2.0.0 through 3.4.0.
+- **About → Release history** includes offline notes for 2.0.0 through 3.4.1.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -172,14 +172,14 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.4.0` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.4.1` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.4.0-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.4.0-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.4.0-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.4.0-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.4.1-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.4.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.4.1-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.4.1-osx-x64.pkg | /Applications/QuantumOps.app |
 
 Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 

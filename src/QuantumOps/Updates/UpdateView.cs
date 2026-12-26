@@ -223,11 +223,15 @@ partial class MainWindow
             ScheduleUpdates(true);
             displayUpdate?.Invoke();
         };
-        automatic.IsCheckedChanged += (_, _) =>
+        automatic.IsCheckedChanged += async (_, _) =>
         {
             if (changing) return;
             configuration.Save(configuration.Value with { DownloadUpdates = automatic.IsChecked == true });
             displayUpdate?.Invoke();
+            if (configuration.Value is { AutoUpdates: true, DownloadUpdates: true } &&
+                source.Text == updateSource && updateSource == UpdateClient.GitHub &&
+                update is { State: UpdateState.Available, Asset: not null })
+                await FetchUpdate(false);
         };
         browse.Click += async (_, _) =>
         {

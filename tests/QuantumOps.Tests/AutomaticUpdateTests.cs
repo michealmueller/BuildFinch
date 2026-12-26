@@ -16,7 +16,12 @@ sealed class UpdateFixture : IDisposable
     public readonly DirectoryInfo Dir = Directory.CreateTempSubdirectory();
     public readonly ECDsa Signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     public byte[] Bytes = [1, 2, 3, 4];
-    public string Version = "3.4.1";
+    public string Version = NextVersion();
+    public static string NextVersion(int increment = 1)
+    {
+        var current = System.Version.Parse(AppPreferences.Version);
+        return $"{current.Major}.{current.Minor}.{current.Build + increment}";
+    }
     public string Platform = UpdateClient.Platform;
     public string Notes = "Fixes for project switching";
     public bool Draft, Preview;
