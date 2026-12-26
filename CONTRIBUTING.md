@@ -20,14 +20,15 @@ exposed credentials at the provider and coordinate cleanup before pushing fixes.
 
 ## Website
 
-GitHub Pages serves the contents of `docs/` from `main`. Treat every file in
-that directory as public. Keep links relative to support the `/qops/` base
+The [Pages workflow](.github/workflows/pages.yml) publishes `pages/` from
+`main`. Keep project documentation in `docs/`. Treat every file in
+`pages/` as public. Keep links relative to support the `/qops/` base
 path and preserve `privacy/` as a stable URL for the Store listing. The
 homepage gets package links from the latest complete stable GitHub release.
 Review the signing notice and privacy policy when app behavior changes.
 
 Run `node --test tests/site.test.mjs` with Node 22.7+ and preview locally with
-`python -m http.server 8000 --bind 127.0.0.1 --directory docs`. Check the
+`python -m http.server 8000 --bind 127.0.0.1 --directory pages`. Check the
 mobile menu, preview tabs, download targets and privacy link in a browser.
 No build step is needed. Inter is served locally under the
-[SIL Open Font License](docs/assets/inter-license.txt).
+[SIL Open Font License](pages/assets/inter-license.txt).

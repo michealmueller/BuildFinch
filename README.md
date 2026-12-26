@@ -18,6 +18,7 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 | [tests](tests/) | Automated tests, the transfer harness and Windows tray smoke checks |
 | [packaging](packaging/README.md) | Cross-platform packaging, signing and verification scripts |
 | [docs](docs/) | [Roadmap](docs/ROADMAP.md) and [testing guide](docs/TESTING.md) |
+| [pages](pages/) | [Website](https://michealmueller.github.io/qops/) and privacy policy |
 
 ## 3.6.3 test maintenance
 
