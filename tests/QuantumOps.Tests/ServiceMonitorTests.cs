@@ -6,6 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 
@@ -190,6 +191,170 @@ public sealed class ServiceMonitorTests : IDisposable
     }
 
     [Fact]
+    public async Task ExistingProfilesKeepDefaultsAndOriginalLatencyClassifications()
+    {
+        File.WriteAllText(Path.Combine(folder.FullName, "service-monitor.json"), """
+            {"Minutes":5,"Alerts":true,"Services":[{"Name":"Legacy","Url":"https://old.test/","Paused":false,
+              "History":[{"At":"2026-01-01T00:00:00Z","Result":"HTTP 200","Status":200,"Milliseconds":1000}]}]}
+            """);
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) =>
+            Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1000, null)));
+        var service = Assert.Single(session.Options.Services);
+        Assert.Equal(new ServiceRules(), service.Rules);
+        Assert.Equal("Ungrouped", service.GroupName);
+        Assert.Equal("Slow", service.State);
+        var rules = new ServiceRules("Production", 1200, 2, 3);
+        Assert.Null(session.SetRules(service, rules));
+        await session.CheckOne(service.Url);
+        var saved = Assert.Single(new ServiceMonitor(folder.FullName, default).Options.Services);
+        Assert.Equal(rules, saved.Rules);
+        Assert.Equal(["Slow", "Healthy"], saved.History.Select(r => r.State));
+    }
+
+    [Fact]
+    public async Task ServiceMonitorRestoresOnlyTheCurrentFailureStreakFromLegacyHistory()
+    {
+        var now = DateTimeOffset.UtcNow;
+        ServiceReading Failure(int minutes) => new(now.AddMinutes(-minutes), "HTTP 503", 503, 8, null);
+        var success = new ServiceReading(now.AddMinutes(-15), "HTTP 200", 200, 100, null);
+        var service = new MonitoredService("Legacy", "https://legacy.test/", false,
+            [Failure(20), success, Failure(10), Failure(5)]);
+        new LocalFile<MonitorOptions>(folder.FullName, "service-monitor.json").Save(new([service], Alerts: true));
+        var current = Failure(0);
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) => Task.FromResult(current));
+        var alerts = new List<ActivityItem>();
+        session.Alert += alerts.Add;
+        Assert.Equal(new ServiceOutage(now.AddMinutes(-10), 2, true), Assert.Single(session.Options.Services).Outage);
+        await session.CheckAll();
+        Assert.Empty(alerts);
+        current = success with { At = now.AddMinutes(5) };
+        await session.CheckAll();
+        Assert.Contains("15 min since first failure", Assert.Single(alerts).Description);
+    }
+
+    [Fact]
+    public void InvalidRulesNeverSendRequestsOrReplaceValidSettings()
+    {
+        int calls = 0;
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) =>
+            Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, ++calls, null)));
+        Assert.Null(session.Add("API", "https://api.test"));
+        var original = Assert.Single(session.Options.Services);
+        ServiceRules[] invalid = [new("bad\nname"), new(new string('x', 33)), new("All groups"), new("ungrouped"),
+            new(SlowAfterMs: 0), new(SlowAfterMs: 2000, TimeoutSeconds: 2), new(TimeoutSeconds: 0),
+            new(TimeoutSeconds: 61), new(AlertAfter: 0), new(AlertAfter: 11)];
+        foreach (var rules in invalid)
+        {
+            Assert.NotNull(session.Add("Other", "https://other.test", rules));
+            Assert.NotNull(session.SetRules(original, rules));
+        }
+        Assert.Same(original, Assert.Single(session.Options.Services));
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task SingleChecksRespectPauseRemovalAndExistingRequests()
+    {
+        var a = new MonitoredService("A", "https://a.test/", false, []);
+        var b = new MonitoredService("B", "https://b.test/", true, []);
+        new LocalFile<MonitorOptions>(folder.FullName, "service-monitor.json").Save(new([a, b]));
+        var response = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<string>();
+        var session = new ServiceMonitor(folder.FullName, default, (url, _) =>
+        {
+            calls.Add(url.Host);
+            return response.Task;
+        });
+        var running = session.CheckOne(a.Url);
+        Assert.True(session.IsChecking(a.Url));
+        await session.CheckOne(a.Url);
+        await session.CheckOne(b.Url);
+        Assert.Null(session.SetRules(a, new("Staging", 250)));
+        response.SetResult(new(DateTimeOffset.UtcNow, "HTTP 200", 200, 350, null));
+        await running;
+        Assert.False(session.Checking);
+        Assert.Equal("Healthy", session.Options.Services[0].State);
+        await session.CheckOne(a.Url);
+        Assert.Equal("Slow", session.Options.Services[0].State);
+        session.Change(a, remove: true);
+        await session.CheckOne(a.Url);
+        Assert.Equal(["a.test", "a.test"], calls);
+        Assert.Empty(Assert.Single(session.Options.Services).History);
+    }
+
+    [Fact]
+    public async Task PerServiceTimeoutAppliesToTheFirstRequest()
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var session = new ServiceMonitor(folder.FullName, stop.Token);
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.Changed += () =>
+        {
+            if (session.Options.Services.FirstOrDefault()?.Latest != null) done.TrySetResult();
+        };
+        Assert.Null(session.Add("Local", $"http://{listener.LocalEndpoint}/", new("Test", 500, 1)));
+        using var peer = await listener.AcceptTcpClientAsync(stop.Token);
+        await done.Task.WaitAsync(stop.Token);
+        Assert.Equal("Timeout", Assert.Single(session.Options.Services).Latest!.Result);
+    }
+
+    [Fact]
+    public async Task AlertThresholdSurvivesRestartAndRecoversOnlyAfterAnAnnouncedOutage()
+    {
+        var alerts = new List<ActivityItem>();
+        var now = DateTimeOffset.UtcNow;
+        var failure = new ServiceReading(now, "HTTP 503", 503, 5, now.AddDays(20));
+        var success = new ServiceReading(now.AddMinutes(5), "HTTP 200", 200, 120, now.AddDays(20));
+        var result = failure;
+        ServiceMonitor Start()
+        {
+            var monitor = new ServiceMonitor(folder.FullName, default, (_, _) => Task.FromResult(result));
+            monitor.Alert += alerts.Add;
+            return monitor;
+        }
+        var session = Start();
+        session.Configure(5, true);
+        Assert.Null(session.Add("Checkout", "https://checkout.test", new("Production", AlertAfter: 3)));
+        Assert.Equal("Down", Assert.Single(session.Options.Services).State);
+        result = success;
+        await session.CheckAll();
+        result = failure with { At = now.AddMinutes(10) };
+        await session.CheckAll();
+        await session.CheckAll();
+        Assert.Empty(alerts);
+        session = Start();
+        await session.CheckAll();
+        Assert.Contains("Checkout · Production · HTTP 503 · 3 consecutive failures", Assert.Single(alerts).Description);
+        Assert.Contains("Last OK", alerts.Single().Description);
+        for (int i = 0; i < 61; i++) await session.CheckAll();
+        session = Start();
+        result = success with { At = now.AddMinutes(25) };
+        await session.CheckAll();
+        await session.CheckAll();
+        Assert.Equal(["Service down", "Service recovered"], alerts.Select(a => a.Title));
+        Assert.Contains("120 ms · 15 min since first failure", alerts.Last().Description);
+        Assert.All(alerts, a => Assert.DoesNotContain("checkout.test", a.Description));
+    }
+
+    [Fact]
+    public async Task CertificateWarningsDoNotWaitForTheFailureThreshold()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var session = new ServiceMonitor(folder.FullName, default, (_, _) =>
+            Task.FromResult(new ServiceReading(now, "TLS failure", null, 5, now.AddDays(3))));
+        var alerts = new List<ActivityItem>();
+        session.Alert += alerts.Add;
+        session.Configure(1, true);
+        Assert.Null(session.Add("Test", "https://test.example", new(AlertAfter: 3)));
+        await session.CheckAll();
+        Assert.Equal("Certificate expiring", Assert.Single(alerts).Title);
+        await session.CheckAll();
+        Assert.Equal("Service down", alerts.Last().Title);
+    }
+
+    [Fact]
     public async Task HistoryAlertsPauseAndStorageSurviveRestart()
     {
         var now = DateTimeOffset.UtcNow;
@@ -312,6 +477,77 @@ public sealed class ServiceMonitorTests : IDisposable
 public partial class WindowTests
 {
     [AvaloniaFact]
+    public async Task ServiceMonitorGroupsFiltersAndChecksOnlyTheSelectedService()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var calls = new List<string>();
+        var w = new MainWindow(Direct(), vault: new Vault { FailRead = true },
+            historyFile: Path.Combine(dir.FullName, "downloads.json"), store: new Favorites(dir.FullName),
+            settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),
+            serviceProbe: (uri, _) =>
+            {
+                calls.Add(uri.Host);
+                return Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 350, null));
+            });
+        try
+        {
+            w.Width = w.MinWidth;
+            w.Show();
+            Press(w, "Open Service Monitor");
+            TextBox Input(string field) => Find<TextBox>(w).Single(b => AutomationProperties.GetName(b) == field && b.IsEffectivelyVisible);
+            ComboBox FilterBy(string field) => Find<ComboBox>(w).Single(b => AutomationProperties.GetName(b) == field);
+            void Add(string name, string url)
+            {
+                Input("Service name").Text = name;
+                Input("Service URL").Text = url;
+                Press(w, "Add service");
+            }
+            var advanced = Assert.Single(Find<Expander>(w));
+            advanced.IsExpanded = true;
+            await Until(() => Find<TextBox>(w).Any(b => AutomationProperties.GetName(b) == "New service · Service group" && b.IsEffectivelyVisible));
+            Input("New service · Service group").Text = " Production ";
+            Input("New service · Slow at (ms)").Text = "350";
+            Add("Checkout API", "https://checkout.test/health");
+            Add("Inventory", "https://inventory.test/health");
+            await Until(() => Has(w, "1 slow") && Has(w, "1 healthy"));
+            using var frame = w.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Assert.True(Assert.Single(Buttons(w, "Check Checkout API")).Bounds.Width > 0);
+            FilterBy("Filter by group").SelectedItem = "Production";
+            Assert.Empty(Buttons(w, "Check Inventory"));
+            FilterBy("Filter by status").SelectedItem = "Healthy";
+            Assert.True(Has(w, "No services match"));
+            FilterBy("Filter by status").SelectedItem = "Slow";
+            Press(w, "Check Checkout API");
+            Assert.Equal(["checkout.test", "inventory.test", "checkout.test"], calls);
+            Press(w, "Check settings");
+            Input("Timeout (seconds)").Text = "0";
+            Press(w, "Save settings");
+            Assert.True(Has(w, "Enter a timeout"));
+            Input("Timeout (seconds)").Text = "2";
+            Input("Service group").Text = "Staging";
+            Input("Failures before alert").Text = "3";
+            Press(w, "Save settings");
+            await Until(() => Has(w, "Staging"));
+            Assert.Equal("All groups", FilterBy("Filter by group").SelectedItem);
+            Assert.Equal("Slow", FilterBy("Filter by status").SelectedItem);
+            Assert.Equal(new ServiceRules("Staging", 350, 2, 3),
+                new ServiceMonitor(dir.FullName, default).Options.Services[0].Rules);
+            Press(w, "Clear filters");
+            Input("Search services").Text = "INVENTORY.TEST";
+            await Until(() => Buttons(w, "Check Checkout API").Length == 0);
+            Assert.Single(Buttons(w, "Check Inventory"));
+            Press(w, "Pause");
+            await Until(() => Has(w, "1 paused"));
+            Assert.False(Assert.Single(Buttons(w, "Check Inventory")).IsEnabled);
+            Press(w, "Clear filters");
+            Assert.Single(Buttons(w, "Check Checkout API"));
+            Assert.Equal(3, calls.Count);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
     public async Task ServiceMonitorTimerChecksWhileHiddenAndStopsOnPauseAndQuit()
     {
         var dir = Directory.CreateTempSubdirectory();
@@ -331,7 +567,7 @@ public partial class WindowTests
             Find<TextBox>(w).Single(b => AutomationProperties.GetName(b) == "Service URL").Text = "https://demo.test";
             Press(w, "Add service");
             Assert.Equal(TimeSpan.FromMinutes(5), w.ServiceTimer.Interval);
-            Assert.Single(Find<ComboBox>(w)).SelectedIndex = 2;
+            Find<ComboBox>(w).Single(b => AutomationProperties.GetName(b) == "Check interval").SelectedIndex = 2;
             Assert.Equal(TimeSpan.FromMinutes(15), w.ServiceTimer.Interval);
             Press(w, "Back to Home");
             w.SendToTray();

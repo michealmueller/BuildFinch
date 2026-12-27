@@ -240,14 +240,18 @@ partial class MainWindow
     void ShowPopup(ActivityItem item)
     {
         popupWindow?.Close();
+        var message = new TextBlock { Text = item.Description, TextWrapping = TextWrapping.Wrap,
+            Foreground = Color("White"), FontSize = 13 };
+        const int width = 385, padding = 16;
+        message.Measure(new Size(width - 2 * padding, double.PositiveInfinity));
         var popup = new Window
         {
-            Width = 385, Height = 104, ShowActivated = false, Topmost = true, ShowInTaskbar = false,
+            Width = width, Height = Math.Clamp(Math.Ceiling(message.DesiredSize.Height) + 60, 104, 200),
+            ShowActivated = false, Topmost = true, ShowInTaskbar = false,
             CanResize = false, SystemDecorations = SystemDecorations.None,
             Title = "QuantumOps", Background = Color(Palette.Header),
             Content = Box(Stack(false, 6, Label($"QuantumOps   ·   {item.Title}", 15,
-                item.Failure ? "#FFB2B2" : "#68DFCE", true), new TextBlock { Text = item.Description,
-                TextWrapping = TextWrapping.Wrap, Foreground = Color("White"), FontSize = 13 }), Palette.Header, new(16))
+                item.Failure ? "#FFB2B2" : "#68DFCE", true), message), Palette.Header, new(padding))
         };
         var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen != null)

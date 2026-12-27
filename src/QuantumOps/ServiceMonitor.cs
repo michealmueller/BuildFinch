@@ -3,17 +3,41 @@ using System.Net.Security;
 
 namespace QuantumOps;
 
-record ServiceReading(DateTimeOffset At, string Result, int? Status, long Milliseconds, DateTimeOffset? Expires)
+record ServiceReading(DateTimeOffset At, string Result, int? Status, long Milliseconds, DateTimeOffset? Expires,
+    int SlowAfterMs = 1000)
 {
     public bool Up => Status is >= 200 and < 300;
-    public bool Slow => Up && Milliseconds >= 1000;
+    public bool Slow => Up && Milliseconds >= SlowAfterMs;
     public bool Expiring => Expires is { } end && end <= At.AddDays(14);
     public string State => !Up ? "Down" : Slow ? "Slow" : "Healthy";
 }
 
+record ServiceRules(string Group = "", int SlowAfterMs = 1000, int TimeoutSeconds = 10, int AlertAfter = 1)
+{
+    public string? Validate()
+    {
+        if (Group is null || Group.Length > 32 || Group.Any(char.IsControl) || Group != Group.Trim())
+            return "Enter a group up to 32 characters or leave it blank.";
+        if (Group.Equals("All groups", StringComparison.OrdinalIgnoreCase) ||
+            Group.Equals("Ungrouped", StringComparison.OrdinalIgnoreCase))
+            return "Choose a different group name or leave it blank for Ungrouped.";
+        if (TimeoutSeconds is < 1 or > 60) return "Enter a timeout from 1 to 60 seconds.";
+        if (SlowAfterMs < 1 || SlowAfterMs >= TimeoutSeconds * 1000)
+            return "Enter a positive slow threshold in milliseconds below the timeout.";
+        if (AlertAfter is < 1 or > 10) return "Choose 1 to 10 consecutive failures before an alert.";
+        return null;
+    }
+}
+
+record ServiceOutage(DateTimeOffset FirstFailure, int Failures, bool Announced);
+
 record MonitoredService(string Name, string Url, bool Paused, ServiceReading[] History)
 {
+    public ServiceRules Rules { get; init; } = new();
+    public ServiceOutage? Outage { get; init; }
     public ServiceReading? Latest => History.LastOrDefault();
+    public string State => Paused ? "Paused" : Latest?.State ?? "Pending";
+    public string GroupName => Rules.Group.Length == 0 ? "Ungrouped" : Rules.Group;
 }
 
 record MonitorOptions(MonitoredService[] Services, int Minutes = 5, bool Alerts = false);
@@ -29,7 +53,7 @@ static class ServiceProbe
         return uri;
     }
 
-    public static async Task<ServiceReading> Check(Uri endpoint, CancellationToken stop)
+    public static async Task<ServiceReading> Check(Uri endpoint, CancellationToken stop, int timeoutSeconds = 10)
     {
         DateTimeOffset? expiry = null;
         // A fresh connection gives each check the current leaf certificate, even after renewal.
@@ -42,7 +66,7 @@ static class ServiceProbe
                 return errors == SslPolicyErrors.None;
             }
         };
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
         var timer = Stopwatch.StartNew();
         var (result, status) = await Request(client, endpoint, stop);
         return new(DateTimeOffset.UtcNow, result, status, timer.ElapsedMilliseconds, expiry);
@@ -73,13 +97,14 @@ static class ServiceProbe
 sealed class ServiceMonitor
 {
     readonly LocalFile<MonitorOptions> file;
-    readonly Func<Uri, CancellationToken, Task<ServiceReading>> probe;
+    readonly Func<Uri, CancellationToken, Task<ServiceReading>>? probe;
     readonly CancellationToken stop;
     readonly Dictionary<string, CancellationTokenSource> pending = new(StringComparer.Ordinal);
     readonly SemaphoreSlim slots = new(4);
     public MonitorOptions Options { get; private set; } = new([]);
     public string? Warning => file.Warning;
     public bool Checking => pending.Count > 0;
+    public bool IsChecking(string url) => pending.ContainsKey(url);
     public event Action? Changed;
     public event Action<ActivityItem>? Alert;
 
@@ -87,13 +112,23 @@ sealed class ServiceMonitor
         Func<Uri, CancellationToken, Task<ServiceReading>>? probe = null)
     {
         this.stop = stop;
-        this.probe = probe ?? ServiceProbe.Check;
+        this.probe = probe;
         file = new(folder, "service-monitor.json");
         if (file.Read() is not { Services.Length: <= 32, Minutes: 1 or 5 or 15 } saved) return;
         Options = saved with { Services = saved.Services.Where(s =>
             s is { Name.Length: > 0 and <= 48, History.Length: <= 60 } && ServiceProbe.Endpoint(s.Url) != null &&
             s.History.All(r => r is { Result.Length: > 0 } && r.At < DateTimeOffset.MaxValue.AddDays(-14)))
-            .DistinctBy(s => s.Url).ToArray() };
+            .DistinctBy(s => s.Url).Select(s =>
+            {
+                if (s.Rules == null || s.Rules.Validate() != null) s = s with { Rules = new() };
+                // Older profiles stored only the readings and alerted on the first failure.
+                if (s.Latest is { Up: false } && s.Outage == null)
+                {
+                    int first = Array.FindLastIndex(s.History, r => r.Up) + 1;
+                    s = s with { Outage = new(s.History[first].At, s.History.Length - first, saved.Alerts) };
+                }
+                return s;
+            }).ToArray() };
     }
 
     void Save(MonitorOptions next)
@@ -125,15 +160,25 @@ sealed class ServiceMonitor
         return null;
     }
 
-    public string? Add(string name, string url)
+    public string? SetRules(MonitoredService service, ServiceRules rules)
     {
+        if (rules.Validate() is { } error) return error;
+        if (Current(service.Url) is not { } current) return "This service is no longer monitored.";
+        Replace(current, current with { Rules = rules });
+        return null;
+    }
+
+    public string? Add(string name, string url, ServiceRules? rules = null)
+    {
+        rules ??= new();
+        if (rules.Validate() is { } invalid) return invalid;
         name = name.Trim();
         if (NameError(name) is { } error) return error;
         if (ServiceProbe.Endpoint(url.Trim()) is not { } uri)
             return "Use an HTTP or HTTPS URL without credentials, query parameters or a fragment.";
         if (Options.Services.Length >= 32) return "You can monitor up to 32 services.";
         if (Options.Services.Any(s => s.Url == uri.AbsoluteUri)) return "That endpoint is already monitored.";
-        var service = new MonitoredService(name, uri.AbsoluteUri, false, []);
+        var service = new MonitoredService(name, uri.AbsoluteUri, false, []) { Rules = rules };
         Save(Options with { Services = [.. Options.Services, service] });
         _ = Check(service);
         return null;
@@ -158,12 +203,14 @@ sealed class ServiceMonitor
 
     public Task CheckAll() => Task.WhenAll(Options.Services.Select(Check));
 
+    public Task CheckOne(string url) => Current(url) is { } service ? Check(service) : Task.CompletedTask;
+
     async Task Check(MonitoredService service)
     {
         if (stop.IsCancellationRequested || service.Paused || pending.ContainsKey(service.Url)) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
         pending.Add(service.Url, cancel);
-        if (pending.Count == 1) Changed?.Invoke();
+        Changed?.Invoke();
         ServiceReading result;
         try
         {
@@ -172,7 +219,11 @@ sealed class ServiceMonitor
             {
                 // A slot can be granted just before a queued service is paused or removed.
                 cancel.Token.ThrowIfCancellationRequested();
-                result = await probe(new Uri(service.Url), cancel.Token);
+                var rules = Current(service.Url)!.Rules;
+                var endpoint = new Uri(service.Url);
+                result = probe == null ? await ServiceProbe.Check(endpoint, cancel.Token, rules.TimeoutSeconds)
+                    : await probe(endpoint, cancel.Token);
+                result = result with { SlowAfterMs = rules.SlowAfterMs };
             }
             finally { slots.Release(); }
         }
@@ -184,16 +235,42 @@ sealed class ServiceMonitor
             if (pending.GetValueOrDefault(service.Url) == cancel) pending.Remove(service.Url);
         }
         if (cancel.IsCancellationRequested || Current(service.Url) is not { } current) return;
-        service = current;
-        Replace(service, service with { History = [.. service.History.TakeLast(59), result] });
+        Record(current, result);
+    }
+
+    void Record(MonitoredService service, ServiceReading result)
+    {
+        // Track the incident separately so truncating the chart never repeats an alert.
+        var previous = service.Outage;
+        var failures = (previous?.Failures ?? 0) + 1;
+        bool down = !result.Up && Options.Alerts && previous?.Announced != true && failures >= service.Rules.AlertAfter;
+        ServiceOutage? outage = result.Up ? null : new(previous?.FirstFailure ?? result.At, failures,
+            down || previous?.Announced == true);
+        Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage });
         if (!Options.Alerts) return;
-        var previous = service.Latest;
-        var title = !result.Up && previous?.Up != false ? "Service down" :
-            result.Up && previous?.Up == false ? "Service recovered" :
-            result.Expiring && previous?.Expiring != true ? "Certificate expiring" : null;
-        if (title != null)
-            Alert?.Invoke(new(title, $"{service.Name} · {result.Result}" +
-                (result.Expiring ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : ""),
-                result.At, !result.Up || result.Expiring));
+        bool recovered = result.Up && previous?.Announced == true;
+        bool expiring = result.Expiring && service.Latest?.Expiring != true;
+        if (!down && !recovered && !expiring) return;
+
+        var title = down ? "Service down" : recovered ? "Service recovered" : "Certificate expiring";
+        var group = service.Rules.Group.Length > 0 ? $" · {service.Rules.Group}" : "";
+        string detail = "";
+        if (down)
+        {
+            detail = failures == 1 ? " · 1 failure" : $" · {failures} consecutive failures";
+            if (service.History.LastOrDefault(r => r.Up) is { } last)
+                detail += $" · Last OK {last.At.LocalDateTime:g}";
+        }
+        else if (recovered)
+        {
+            var elapsed = result.At - previous!.FirstFailure;
+            detail = $" · {result.Milliseconds} ms";
+            // Pauses and time away from the app can occur between observations.
+            if (elapsed >= TimeSpan.Zero)
+                detail += $" · {(elapsed.TotalMinutes < 1 ? "<1" : Math.Floor(elapsed.TotalMinutes).ToString())} min since first failure";
+        }
+        var expiry = result.Expiring ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : "";
+        Alert?.Invoke(new(title, $"{service.Name}{group} · {result.Result}{detail}{expiry}",
+            result.At, !result.Up || result.Expiring));
     }
 }

@@ -20,6 +20,10 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 | [docs](docs/) | [Roadmap](docs/ROADMAP.md) and [testing guide](docs/TESTING.md) |
 | [pages](pages/) | [Website](https://michealmueller.github.io/qops/) and privacy policy |
 
+## 3.6.4 Service Monitor
+
+Group services by environment, search by name or URL, and filter by status. Use **Check** on a single service to see whether it has recovered. Each service can have its own slow response threshold, timeout and number of consecutive failures before a desktop alert. Existing services keep their settings and history. See the [Service Monitor guide](#service-monitor).
+
 ## 3.6.3 test maintenance
 
 QuantumOps now uses xUnit v3 for automated tests, including headless desktop checks. The migration removed five deprecated test packages. Desktop features and runtime dependencies are unchanged. See the [test results](docs/TESTING.md#xunit-v3-migration-sec-002).
@@ -65,7 +69,7 @@ Maintainers can review the [installer pipeline and draft process](packaging/READ
 
 ### Recover a previous version
 
-Use **Updates → Roll back to a previous version** after completing build downloads. This release targets **3.6.2**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.3 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
+Use **Updates → Roll back to a previous version** after completing build downloads. This release targets **3.6.3**. The rollback button starts the operation, including closing QuantumOps. Both versions must remain available from GitHub for Windows recovery. A local 3.6.4 test build cannot remove the installed version without a matching published fallback. Older releases may lack fixes or newer security controls.
 
 On Windows, QuantumOps verifies both MSIs, checks the installed product identity, then removes the current version and runs the previous installer. If installation fails or is canceled, the worker attempts to reinstall the current version. Complete any Windows prompts. If both installers fail, the verified packages are in `%LOCALAPPDATA%\QuantumOps\updates`. On macOS, finish the previous package in Installer. Linux uses the dedicated directory replacement and restores the backup if startup fails. Rollback skips the version you left on automatic checks. A manual check can offer it again.
 
@@ -126,7 +130,7 @@ The app checks permissions on sign-in, project switches and full build refreshes
 ## What's new in 3.0
 
 - **Updates → Update settings** also supports manual installation from a trusted folder or HTTPS directory. See [automatic updates](#whats-new-in-34).
-- **About → Release history** includes offline notes for 2.0.0 through 3.6.3.
+- **About → Release history** includes offline notes for 2.0.0 through 3.6.4.
 - **Settings → Settings backup** exports a versioned JSON file with appearance, startup page, tray and sidebar preferences, automatic update preference, alert rules, refresh interval and parallel download limit. Restore previews changes and asks before applying them. Credentials, project data, saved searches, history, paths, update sources, login registration and offline cache preferences remain on the device.
 - **Settings → Copy report** includes the last 12 session events with UTC times. Connection, update and download outcomes use fixed descriptions. The log is kept in memory and cleared on exit.
 - **Upgrading from 2.11.0** keeps the existing user data and credential identifiers. Finish transfers and choose **Quit QuantumOps** from the tray before installing. For portable builds, quit before replacing the application files and update any login shortcut if the path changes. Leave the per-user QuantumOps data directory intact.
@@ -229,11 +233,14 @@ QuantumOps opens **Home** even with a saved Expo token. The sidebar keeps Home a
 
 Open **Home → Service Monitor** without an Expo account. Enter a name and a read-only HTTP or HTTPS health URL for a service you manage, then choose **Add service**. Use a path without secrets. The app rejects embedded credentials, query strings and fragments.
 
-- QuantumOps sends a GET immediately and when you launch the app again. Choose a 1, 5 (default) or 15 minute interval, or **Check now** to refresh active services. Up to four checks run at once across 32 services.
-- A 2xx response counts as successful. A successful response taking at least one second is marked **Slow**. Other status codes, failed connections and ten-second timeouts count as **Down**. The app measures time to response headers and never follows redirects.
+- Expand **Group and check settings** before adding a service, or select **Check settings** on a saved service. Enter a group such as Production or Staging, up to 32 characters. Names differing only in case share a group. Leave the field empty for **Ungrouped**.
+- Filter by group and status, or search by name or URL. The top counts cover all services. Group counts reflect the visible rows. Filtering leaves checks and alerts running.
+- QuantumOps sends a GET immediately and on launch. Choose a 1, 5 (default) or 15 minute interval. **Check** refreshes one service. **Check now** refreshes all active services, including hidden rows. Up to four checks run at once across 32 services.
+- A 2xx response counts as successful. **Slow at** defaults to 1,000 ms and must be positive and shorter than the timeout (1–60 seconds, default 10). The app measures time to response headers and never follows redirects. Other status codes, failed connections and timeouts count as **Down**. Changes to response thresholds apply to new requests. Earlier readings keep their classification.
 - The chart shows up to 60 checks, newest on the right. Hover for details or open **History** for a list. The percentage measures successful checks, including manual checks. Gaps while the app is closed or the service is paused are excluded.
 - Choose **Rename** on a service, edit its name (up to 48 characters) and select **Save name**. The URL, history and pause state stay the same. Checks already in progress continue, and future alerts use the new name.
-- Turn on **Desktop alerts** for failures, recovery and certificate expiry within 14 days. Alerts include the service name. **Keep running on close** shares the app’s background preference. Quit QuantumOps to stop all checks.
+- Turn on **Desktop alerts** and set **Failures before alert** from 1 to 10 (default 1). The first failure shows **Down** immediately. Consecutive failed checks, including manual ones, trigger one alert at the threshold. A successful check resets the count. Recovery alerts follow an announced outage and show time since the first observed failure, which can include gaps between checks. Certificate warnings within 14 days of expiry are independent of the failure count.
+- Alerts can show service and group names. Keep secrets out of both fields. **Keep running on close** shares the app’s background preference. Quit QuantumOps to stop all checks.
 - **Pause** stops checks for a service until you resume it. **Remove** asks for confirmation before deleting its local history and configuration. Names, URLs, monitor preferences and readings are stored in `service-monitor.json` in the local QuantumOps folder, separate from Expo data and settings backups.
 
 ## Connect to Expo
@@ -249,14 +256,14 @@ Desktop authentication uses the app's connection screen and OS credential store.
 
 ## Installers
 
-The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.3` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
+The packaging scripts write to `dist/` by default. Use `-OutputDirectory dist/3.6.4` with both scripts to keep this release separate. Each package contains the desktop client and its .NET runtime. The separate desktop launch instructions below are for development.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.6.3-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.6.3-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.6.3-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.6.3-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.6.4-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.6.4-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.6.4-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.6.4-osx-x64.pkg | /Applications/QuantumOps.app |
 
 Quit QuantumOps before upgrading. An interactive Windows MSI or macOS Installer session opens QuantumOps for the signed-in user after installation. Silent deployments and Windows maintenance operations skip launch. Use `QOPS_NO_LAUNCH=1` with msiexec to suppress it during an interactive install. Linux users launch the extracted executable manually.
 
