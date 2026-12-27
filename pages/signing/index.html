@@ -19,6 +19,7 @@
     <h1>Code signing policy</h1>
     <p>QuantumOps signs the list of files used for in-app updates. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
 
+    <p>We plan to use the <a href="https://signpath.org/">SignPath Foundation</a> for Windows code signing, subject to approval. The Foundation has not signed the current release.</p>
     <h2>What’s signed in 3.6.6</h2>
     <p><b>Windows</b> · The MSI has no Authenticode publisher signature. The unsigned MSIX on GitHub is for Microsoft Store submission. Choose the MSI for a standalone installation.</p>
     <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
@@ -39,7 +40,7 @@
   </main>
   <footer><div class="wrap">
     <a href="../" class="brand"><img alt="" src="../assets/q.svg">QuantumOps</a>
-    <a href="../#downloads">Downloads</a><a href="../privacy/">Privacy policy</a>
+    <a href="../downloads/">Downloads</a><a href="../privacy/">Privacy policy</a>
     <a href="https://github.com/michealmueller/qops/issues">Support</a>
   </div></footer>
 </body>

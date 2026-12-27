@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download QuantumOps · Windows, macOS and Linux</title>
+  <meta name="description" content="Download QuantumOps for Windows, macOS or Linux and verify your installer.">
+  <meta name="theme-color" content="#050c0d">
+  <link rel="icon" href="../assets/q.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script type="module" src="../assets/site.js"></script>
+</head>
+<body>
+  <header><div class="bar wrap">
+    <a class="brand" href="../"><img src="../assets/q.svg" alt="">QuantumOps</a>
+    <a class="github" href="../">Back to home</a>
+  </div></header>
+  <main class="wrap">
+    <div class="download-intro">
+      <p class="kicker">Free and open source</p>
+      <h1>Download QuantumOps</h1>
+      <p>Manage Expo builds, monitor services and run developer tools from your desktop.</p>
+    </div>
+    <section aria-label="Desktop downloads">
+      <div class="packages">
+        <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/qops/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
+        <article id="mac"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
+      </div>
+      <p class="release">Includes the .NET runtime · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
+    </section>
+    <section class="policy wrap">
+      <h2>Code signing policy</h2>
+      <p>We plan to use the <a href="https://signpath.org/">SignPath Foundation</a> for Windows code signing, subject to approval. The current Windows MSI has no publisher signature. The macOS installers lack Developer ID signatures and Apple notarization.</p>
+      <p>Before installing, compare your file’s SHA-256 checksum with the entry in <code>SHA256SUMS.txt</code> from the same release. Our <a href="../signing/">code signing policy</a> includes commands for each platform and explains how QuantumOps verifies in-app updates.</p>
+      <h2>Installation</h2>
+      <p>Quit any running copy of QuantumOps, including the tray app. On Windows, run the MSI. On macOS, choose the package for your Mac’s processor and open the PKG. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p>
+      <p><a href="../#guide">Connect your first Expo project</a></p>
+    </section>
+  </main>
+  <footer><div class="wrap">
+    <a href="../" class="brand"><img alt="" src="../assets/q.svg">QuantumOps</a>
+    <a href="../signing/">Code signing policy</a><a href="../privacy/">Privacy policy</a>
+    <a href="https://github.com/michealmueller/qops/issues">Support</a>
+  </div></footer>
+</body>
+</html>

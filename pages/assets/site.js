@@ -95,12 +95,12 @@ function initLighting() {
 }
 
 if (typeof document !== 'undefined') {
-  initMenu();
-  initTour();
-  initLighting();
-  const platform = desktopPlatform(navigator.userAgent, navigator.maxTouchPoints);
+  if (document.querySelector('#menu')) initMenu();
+  if (document.querySelector('.tour')) initTour();
+  if (document.querySelector('.glass')) initLighting();
+  const primary = document.querySelector('#primary');
+  const platform = primary && desktopPlatform(navigator.userAgent, navigator.maxTouchPoints);
   if (platform) {
-    const primary = document.querySelector('#primary');
     primary.querySelector('span').textContent = 'Download for ' + platform.name;
     primary.querySelector('use').setAttribute('href', 'assets/icons.svg#' + platform.icon);
     if (!platform.file) primary.href = '#mac';
