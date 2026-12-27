@@ -15,6 +15,8 @@ Open [Builds](Expo-Build-Manager.md) to find a specific artifact. If access fail
 
 ## Move around quickly
 
+Press **F1** to open the current tool’s guide. Open **About → Keyboard shortcuts** to search by key or action. Home shows a short release summary until you dismiss it for that version. You can read it again in **About**.
+
 Use Ctrl on Windows and Linux or Command on macOS. Combine it with **0** for Home, **K** for Quick search, **B** to toggle the sidebar or **F** to search. In Quick search, choose a result with the arrow keys and press Enter. Escape closes the palette.
 
 To work without an Expo account, try the [timestamp converter](Developer-Tools.md) or [Service Monitor](Service-Monitor.md).

@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.6.7", "win-x64", "Current")]
     [InlineData("3.6.6", "win-x64", "Current")]
     [InlineData("3.6.5", "win-x64", "Current")]
     [InlineData("3.6.4", "win-x64", "Current")]
@@ -350,7 +351,7 @@ public partial class WindowTests
             Assert.False(alerts.Value.Includes("Other"));
             Assert.Equal("About", new AppPreferences(Local("settings.json")).Value.StartPage);
             Press(w, "Downloads");
-            Assert.Equal(0, Assert.Single(Find<ComboBox>(w)).SelectedIndex);
+            Assert.Equal(0, Find<ComboBox>(w).Single(c => c.Items.Contains("4")).SelectedIndex);
             using var api = Direct();
             var saved = new DownloadManager(api, history);
             Assert.Equal(BuildId, Assert.Single(saved.History).BuildId);

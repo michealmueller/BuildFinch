@@ -12,6 +12,8 @@ Use **Home → Service Monitor** to check a service you manage. Checks run direc
 
 ## Interpret the results
 
+**Uptime** is the share of successful HTTP 2xx checks among the most recent 60 samples, including manual checks. This percentage does not measure elapsed time. **Avg** includes only checks that returned an HTTP status. The countdown shows the next scheduled check. A manual check leaves the schedule unchanged.
+
 **Check** refreshes one service. **Check now** includes every active service, even rows hidden by a filter. A slow response and a failed request have different meanings. Review the HTTP status and latency before changing thresholds.
 
 With **Desktop alerts** enabled, the failure count controls when an alert appears. A service can show Down before reaching that count. Recovery alerts follow an announced outage. Certificate warnings begin within 14 days of expiry.

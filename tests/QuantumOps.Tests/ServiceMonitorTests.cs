@@ -510,6 +510,9 @@ public partial class WindowTests
             Add("Checkout API", "https://checkout.test/health");
             Add("Inventory", "https://inventory.test/health");
             await Until(() => Has(w, "1 slow") && Has(w, "1 healthy"));
+            Assert.True(Has(w, "Next check in"));
+            Assert.True(Has(w, "Avg 350 ms"));
+            Assert.True(Has(w, "uptime"));
             using var frame = w.CaptureRenderedFrame();
             Assert.NotNull(frame);
             Assert.True(Assert.Single(Buttons(w, "Check Checkout API")).Bounds.Width > 0);

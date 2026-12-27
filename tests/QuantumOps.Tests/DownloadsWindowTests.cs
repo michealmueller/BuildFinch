@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.Input.Platform;
 using Avalonia.Headless.XUnit;
 using System.Net;
 using static QuantumOps.Tests.DesktopTests;
@@ -29,6 +31,23 @@ public partial class WindowTests
             Assert.Equal(2, calls);
             Assert.Single(Buttons(w, "Download again"));
             Assert.Single(Buttons(w, "Open folder"));
+            Press(w, "Copy SHA-256");
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new byte[] { 80, 75, 3, 4 }));
+            Assert.Equal(hash, await w.Clipboard!.TryGetTextAsync(), ignoreCase: true);
+            var status = Find<ComboBox>(w).Single(c => AutomationProperties.GetName(c) == "Download status");
+            status.SelectedItem = "Failed";
+            Assert.Empty(Buttons(w, "Verify"));
+            Assert.Single(Buttons(w, "Retry"));
+            var search = Find<TextBox>(w).Single(c => AutomationProperties.GetName(c) == "Search download history");
+            NavKey(w, Avalonia.Input.Key.F);
+            Assert.True(search.IsFocused);
+            search.Text = "no-match";
+            await Until(() => Has(w, "No matching downloads"));
+            Assert.False(Buttons(w, "Clear history").Single().IsEnabled);
+            search.Text = "BUILD.APK";
+            await Until(() => Has(w, "1 of 2 in history"));
+            Press(w, "Reset");
+            await Until(() => Has(w, "2 in history") && Buttons(w, "Clear history").Single().IsEnabled);
             Click(Assert.Single(Buttons(w, "Verify")));
             await Until(() => Has(w, "SHA-256 matches"));
             File.WriteAllText(dest, "oops");
@@ -62,7 +81,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, "2 of 2 loaded"));
             Click(Assert.Single(Buttons(w, "Downloads")));
-            Assert.Single(Find<ComboBox>(w)).SelectedIndex = 0;
+            Find<ComboBox>(w).Single(c => AutomationProperties.GetName(c) == "Parallel downloads").SelectedIndex = 0;
             Click(Assert.Single(Buttons(w, "Builds")));
             Click(Buttons(w, "Download")[0]);
             Assert.False(Buttons(w, "Download")[0].IsEnabled);

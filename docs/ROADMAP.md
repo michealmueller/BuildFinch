@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.6.7 · Everyday improvements
+
+- Open contextual Wiki guides with F1, search keyboard shortcuts in About and dismiss the Home release summary.
+- Track sampled uptime, average response time and the next scheduled service check.
+- Convert ISO dates and Unix timestamps in either direction, filter download history and copy checksums.
+
 ## 3.6.6 · Home improvements
 
 - Open tools from the whole card, highlight hovered cards and show favorite status with pushpin icons.

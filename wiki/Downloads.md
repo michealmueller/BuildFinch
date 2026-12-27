@@ -10,6 +10,10 @@ To install QuantumOps itself, see [Installation](Installation.md). The **Downloa
 
 ## Recover or check a transfer
 
+Press **Ctrl+F** (**Command+F** on macOS) to search history by filename, platform, version, build ID or profile. Combine the search with **Completed**, **Failed** or **Canceled**. Choose **Reset** before clearing the full project history.
+
+Use **Copy SHA-256** to copy the original recorded checksum. Choose **Verify** to check the file as it exists now.
+
 Pause keeps the connection and its queue slot. If it times out, use **Retry** with the original project selected. Quitting the app cancels unfinished transfers. They do not resume across restarts.
 
 **Saved locally** means a previously downloaded file still exists. Select **Verify** in History to compare its contents with the checksum recorded at download time. If the check fails, download a fresh copy before using it.
