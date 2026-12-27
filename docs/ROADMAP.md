@@ -1,5 +1,10 @@
 # QuantumOps roadmap
 
+## 3.6.6 · Home improvements
+
+- Open tools from the whole card, highlight hovered cards and show favorite status with pushpin icons.
+- Show the search shortcut in the empty field and a clear button while filtering.
+
 ## 3.6.5 · Midnight Mint
 
 - Refresh dark mode, the app and tray icons, and the update banner with the same mint palette.

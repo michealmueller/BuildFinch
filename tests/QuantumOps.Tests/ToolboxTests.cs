@@ -1,12 +1,61 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using static QuantumOps.Tests.DesktopTests;
 
 namespace QuantumOps.Tests;
 
 public partial class WindowTests
 {
+    [AvaloniaFact]
+    public async Task HomeCardsOpenOnClickButPinAndClearStayOnHome()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = Launch(new Vault(), dir, openExpo: false);
+        try
+        {
+            void Tap(Control target)
+            {
+                w.UpdateLayout();
+                var point = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), w)!.Value;
+                w.MouseMove(point);
+                w.MouseDown(point, MouseButton.Left);
+                w.MouseUp(point, MouseButton.Left);
+            }
+            var filter = Assert.Single(Find<TextBox>(w));
+            Assert.NotNull(filter.InnerLeftContent);
+            var actions = Assert.IsType<Grid>(filter.InnerRightContent);
+            var clear = Assert.Single(actions.Children.OfType<Button>());
+            var shortcut = Assert.Single(actions.Children.OfType<Border>());
+            Assert.Equal(OperatingSystem.IsMacOS() ? "⌘+F" : "Ctrl+F", Assert.IsType<TextBlock>(shortcut.Child).Text);
+            Assert.True(shortcut.IsVisible);
+            Assert.False(clear.IsVisible);
+            filter.Text = "unix";
+            await Until(() => clear.IsVisible && Buttons(w, "Open Expo").Length == 0);
+            Assert.False(shortcut.IsVisible);
+            var pin = Assert.Single(Buttons(w, "Pin Timestamp converter"));
+            Assert.Equal("Pin Timestamp converter", ToolTip.GetTip(pin));
+            var card = pin.FindLogicalAncestorOfType<Border>()!;
+            w.UpdateLayout();
+            w.MouseMove(card.TranslatePoint(new Point(10, 30), w)!.Value);
+            Assert.True(card.BoxShadow.Count > 0);
+            w.MouseMove(filter.TranslatePoint(new Point(10, 10), w)!.Value);
+            Assert.Equal(0, card.BoxShadow.Count);
+            Tap(pin);
+            Assert.Single(Buttons(w, "Unpin Timestamp converter"));
+            Tap(clear);
+            await Until(() => !clear.IsVisible && Buttons(w, "Open Expo").Length == 1);
+            Assert.True(shortcut.IsVisible);
+            Assert.True(filter.IsFocused);
+            Tap(Find<TextBlock>(w).Single(t => t.Text == "Timestamp converter"));
+            Assert.Single(Buttons(w, "Back to Home"));
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [AvaloniaFact]
     public async Task HomeKeyboardSearchOpensPinnedResultAndRestoresHome()
     {
@@ -15,6 +64,11 @@ public partial class WindowTests
         try
         {
             Press(w, "Pin Service Monitor");
+            foreach (var name in new[] { "Expo", "Service Monitor", "Timestamp converter" })
+            {
+                var open = Assert.Single(Buttons(w, $"Open {name}"));
+                Assert.Equal("Open", Assert.IsType<TextBlock>(open.Content).Text);
+            }
             var filter = Assert.Single(Find<TextBox>(w));
             filter.Focus();
             filter.Text = "missing";

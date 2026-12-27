@@ -1,13 +1,28 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace QuantumOps;
 
 partial class MainWindow
 {
     record Tool(string Id, string Name, string Summary, string Icon, Action Open);
+
+    static Button ToolIconButton(string name, string path, bool filled = false)
+    {
+        var icon = StrokeIcon(path, filled ? Accent : Muted);
+        if (filled) icon.Fill = Color(Accent);
+        var button = SideButton(name);
+        button.Width = button.Height = 36;
+        button.VerticalAlignment = VerticalAlignment.Center;
+        button.Cursor = new Cursor(StandardCursorType.Hand);
+        button.Content = new Viewbox { Width = 18, Height = 18, Child = icon };
+        return button;
+    }
 
     IEnumerable<Tool> Tools(Action openExpo, Action<Func<Action, Control>> openLocal)
     {
@@ -22,12 +37,31 @@ partial class MainWindow
     Control Toolbox(Action openExpo, Action<Func<Action, Control>> openLocal)
     {
         var tools = Tools(openExpo, openLocal).ToArray();
-        var filter = new TextBox { Watermark = "Search tools", MaxLength = 100, Padding = new(14, 10) };
+        var searchIcon = SideIcon(SearchIcon, Muted);
+        searchIcon.Margin = new(12, 0, 0, 0);
+        searchIcon.IsHitTestVisible = false;
+        var filter = new TextBox
+        {
+            Watermark = "Search tools", MaxLength = 100, Padding = new(10, 10),
+            InnerLeftContent = searchIcon
+        };
         AutomationProperties.SetName(filter, "Search tools");
+        var shortcut = Box(Label(ModKey + "+F", 11, Muted, true), "#EFF2F6", new(7, 3), 5);
+        shortcut.VerticalAlignment = VerticalAlignment.Center;
+        shortcut.Margin = new(0, 0, 10, 0);
+        shortcut.IsHitTestVisible = false;
+        var clear = ToolIconButton("Clear search", "M5 5L19 19M19 5L5 19");
+        clear.IsVisible = false;
+        clear.Click += (_, _) =>
+        {
+            filter.Text = "";
+            filter.Focus();
+        };
+        filter.InnerRightContent = new Grid { Children = { shortcut, clear } };
+        var hoverShadow = BoxShadows.Parse("0 4 14 -3 #30051310");
         var cards = new StackPanel { Spacing = 12 };
         var message = Description("");
-        var body = Stack(false, 18, Label("QUANTUMOPS", 13, Accent, true), Label("Home", 30, Ink, true),
-            filter, cards, message);
+        var body = Stack(false, 18, Label("Home", 30, Ink, true), filter, cards, message);
         body.MaxWidth = 840;
         body.Margin = new(36);
         var view = new ScrollViewer { Content = body };
@@ -44,6 +78,8 @@ partial class MainWindow
         void Draw()
         {
             cards.Children.Clear();
+            clear.IsVisible = !string.IsNullOrEmpty(filter.Text);
+            shortcut.IsVisible = !clear.IsVisible;
             first = null;
             var pins = configuration.Value.PinnedTools ?? [];
             var words = (filter.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -55,10 +91,14 @@ partial class MainWindow
                 foreach (var tool in group)
                 {
                     first ??= tool;
-                    var open = ActionButton("Open " + tool.Name, primary: true);
+                    var open = ActionButton("Open", primary: true);
+                    open.Width = 84;
+                    open.Height = 36;
+                    open.HorizontalContentAlignment = HorizontalAlignment.Center;
+                    AutomationProperties.SetName(open, $"Open {tool.Name}");
                     open.Click += (_, _) => tool.Open();
-                    var favorite = ActionButton(group.Key ? "Unpin" : "Pin");
-                    AutomationProperties.SetName(favorite, $"{AutomationProperties.GetName(favorite)} {tool.Name}");
+                    var favorite = ToolIconButton($"{(group.Key ? "Unpin" : "Pin")} {tool.Name}",
+                        "M7 3H17L16 5V10L20 14V15H4V14L8 10V5ZM12 15V22", group.Key);
                     favorite.Click += (_, _) =>
                     {
                         configuration.Save(configuration.Value with
@@ -69,9 +109,27 @@ partial class MainWindow
                     };
                     var icon = Box(SideIcon(tool.Icon, Accent), "#EFF4FC", new(13), 12);
                     icon.VerticalAlignment = VerticalAlignment.Center;
-                    cards.Children.Add(Box(LineUp("Auto,*,Auto,Auto", icon,
+                    var card = Box(LineUp("Auto,*,Auto,Auto", icon,
                         Stack(false, 5, Label(tool.Name, 18, Ink, true), Description(tool.Summary)), favorite, open),
-                        "White", new(22), 14));
+                        "White", new(21), 14);
+                    card.Cursor = new Cursor(StandardCursorType.Hand);
+                    card.BorderThickness = new(1);
+                    card.PointerEntered += (_, _) =>
+                    {
+                        card.BorderBrush = Color(Palette.Mint);
+                        card.BoxShadow = hoverShadow;
+                    };
+                    card.PointerExited += (_, _) =>
+                    {
+                        card.BorderBrush = null;
+                        card.BoxShadow = default;
+                    };
+                    card.Tapped += (_, e) =>
+                    {
+                        if (e.Source is Visual source && !source.GetSelfAndVisualAncestors().OfType<Button>().Any())
+                            tool.Open();
+                    };
+                    cards.Children.Add(card);
                 }
             }
             message.Text = first == null ? "No matching tools. Try another search." : configuration.Warning ?? "";
@@ -79,7 +137,7 @@ partial class MainWindow
         filter.TextChanged += (_, _) => Draw();
         filter.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter && first != null) { e.Handled = true; first.Open(); }
+            if (e.Key == Key.Enter && filter.IsFocused && first != null) { e.Handled = true; first.Open(); }
         };
         view.AttachedToVisualTree += (_, _) => filter.Focus();
         Draw();
