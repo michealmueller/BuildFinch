@@ -11,7 +11,7 @@ namespace QuantumOps;
 partial class MainWindow
 {
     const double SidebarWidth = 230, RailWidth = 72, CompactAt = 1200;
-    const string Mint = "#68DFCE", Quiet = "#A1B5CE", NavText = "#D4E1F1";
+    const string Mint = Palette.Mint, Quiet = "#A1B5CE", NavText = "#D4E1F1";
     const string SwitchIcon = "M4 8L12 3L20 8L12 13Z M4 12L12 17L20 12 M4 16L12 21L20 16";
     const string SearchIcon = "M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10 M15 15L21 21";
     const string PanelIcon = "M3 4H21V20H3Z M10 4V20";

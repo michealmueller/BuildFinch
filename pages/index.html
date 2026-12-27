@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QuantumOps · Expo build manager for Windows, macOS and Linux</title>
   <meta name="description" content="Find, compare, share and download Expo builds from your desktop. QuantumOps is a free, open-source app for Windows, macOS and Linux.">
-  <meta name="theme-color" content="#080f1c">
+  <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="assets/q.svg">
   <link rel="stylesheet" href="assets/site.css">
   <script type="module" src="assets/site.js"></script>
@@ -21,91 +21,147 @@
     <button hidden type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
   </div></header>
   <main id="main">
-    <section class="hero" aria-labelledby="title">
-      <svg id="waves" viewBox="0 0 1600 690" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="ocean">
-            <stop stop-color="#19e1c4"/><stop offset=".32" stop-color="#1289ba"/>
-            <stop offset=".65" stop-color="#517cfb"/><stop offset="1" stop-color="#9c7bff"/>
-          </linearGradient>
-        </defs>
-      </svg>
-      <div class="intro wrap">
-        <a class="version" href="https://github.com/michealmueller/qops/releases/latest"><i></i><span data-version>Latest release</span> <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
-        <h1 id="title">Expo builds, <span>in one place.</span></h1>
-        <p>Track, compare, and download Expo builds on your desktop. Share a link or scan a QR code to open a build on your phone.</p>
-        <div class="actions">
-          <a class="button primary" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download QuantumOps</a>
-          <a class="button" href="#guide">Quick start <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
-        </div>
-        <div class="platforms"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg> Windows</span><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg> macOS</span><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg> Linux</span></div>
+    <section class="hero wrap" aria-labelledby="title">
+      <div>
+        <h1 id="title">Expo builds<br>on your<br><span>desktop.</span></h1>
+        <p>Track, compare and share Expo builds from one place.</p>
+        <a class="button" id="primary" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get QuantumOps</span></a>
+        <small>Free and open source · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a></small>
       </div>
-      <figure class="wrap" id="preview" aria-label="Interactive preview with fictional data">
-        <div class="window">
-          <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div>QuantumOps</div>
-          <div class="app">
-            <aside>
-              <div class="brand"><img alt="" src="assets/q.svg">QuantumOps</div>
-              <div class="pages" role="group" aria-label="Preview screens">
-                <button type="button" aria-pressed="true" data-view="dashboard"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#grid"/></svg> Dashboard</button>
-                <button type="button" aria-pressed="false" data-view="builds"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#box"/></svg> Builds</button>
-                <button type="button" aria-pressed="false" data-view="downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Downloads</button>
-                <button type="button" aria-pressed="false" data-view="analytics"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#analytics"/></svg> Analytics</button>
-              </div>
-            </aside>
-            <div class="screen" aria-live="polite">
-              <div class="heading"><h2>Dashboard</h2><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg> atlas-mobile</span></div>
-              <div class="metrics">
-                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#box"/></svg> Total builds</small><strong>128</strong></div>
-                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#check"/></svg> Success rate</small><strong>96.1%</strong></div>
-                <div><small><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#clock"/></svg> Avg. duration</small><strong>6m 42s</strong></div>
-              </div>
-              <div class="builds">
-                <h3>Recent builds</h3>
-                <table>
-                  <thead><tr><th>Platform</th><th>Version</th><th>Environment</th><th>Status</th><th>Created</th></tr></thead>
-                  <tbody>
-                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#android"/></svg> Android</td><td>2.4.0 (84)</td><td>Production</td><td><span>Finished</span></td><td>5 min ago</td></tr>
-                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg> iOS</td><td>2.4.0 (83)</td><td>Preview</td><td><span class="running">In progress</span></td><td>8 min ago</td></tr>
-                    <tr><td><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#android"/></svg> Android</td><td>2.3.9 (82)</td><td>Development</td><td><span>Finished</span></td><td>1 hr ago</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-        <figcaption>Interactive preview · Sample project</figcaption>
-      </figure>
+      <div class="glass" aria-hidden="true"><img src="assets/glass.png" fetchpriority="high" alt=""></div>
     </section>
-    <section class="wrap block" id="features">
-      <p class="kicker">Features</p>
-      <h2>From build to device</h2>
-      <div class="columns features">
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg><h3>Find the right build</h3><p>Filter by platform, environment, or installable format. Compare two builds side by side and star the ones you need again.</p></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#qr"/></svg><h3>Share with testers</h3><p>Copy an Expo build link or show its QR code. Expo still controls who can access the build.</p></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg><h3>Manage downloads</h3><p>Queue transfers, pause a download, or retry a failed one. Verify saved files against their original checksums.</p></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bell"/></svg><h3>Choose your alerts</h3><p>Keep QuantumOps in the tray and get notified when a build finishes or fails in the environments you follow.</p></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#analytics"/></svg><h3>Spot trends</h3><p>Review build durations and success rates for the selected project. See how much time builds spend in the queue.</p></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#grid"/></svg><h3>Track spending</h3><p>Set budgets and review build costs when your Expo account has access to usage data.</p></article>
+    <section class="wrap" id="downloads" aria-label="Downloads">
+      <div class="packages">
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/qops/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article id="mac"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
       </div>
+      <p class="release">Includes the .NET runtime · <a href="#signing">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
     </section>
-    <section class="wrap block" id="downloads">
-      <p class="kicker">Downloads</p>
-      <h2>Get QuantumOps</h2>
-      <p class="lead">Free and open source. Each package includes the .NET runtime.</p>
-      <div class="columns packages">
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><h3>Windows</h3><p>64-bit · MSI installer</p>
-          <a class="button" data-file="win-x64.msi" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Windows x64</a>
-        </article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><h3>macOS</h3><p>macOS 15 or later · PKG installer</p>
-          <a class="button" data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Apple silicon</a>
-          <a class="button" data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Intel</a>
-        </article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><h3>Linux</h3><p>64-bit · tar.gz archive</p>
-          <a class="button" data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Linux x64</a>
-        </article>
-      </div>
-      <p class="release"><a href="https://github.com/michealmueller/qops/releases/latest" data-version>Choose a package on GitHub Releases</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a> · <a href="#signing">Code signing policy</a></p>
+    <section class="wrap tour" id="features" aria-label="Feature tour">
+      <article>
+        <button aria-controls="view-0" aria-expanded="true"><span>01</span>Track builds</button>
+        <p>Filter by platform, environment or file type. Star builds you want to find again.</p>
+        <div class="window" id="view-0" aria-label="Example Recent builds" role="group">
+          <h3>Recent builds</h3>
+          <table>
+            <thead><tr><th>Platform</th><th>Version</th><th>Profile</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Android</td><td>2.4.0 (84)</td><td>Production</td><td>Finished</td></tr>
+              <tr><td>iOS</td><td>2.4.0 (83)</td><td>Production</td><td>Finished</td></tr>
+              <tr><td>Android</td><td>2.3.9 (82)</td><td>Preview</td><td>Finished</td></tr>
+              <tr><td>iOS</td><td>2.3.8 (81)</td><td>Preview</td><td>Finished</td></tr>
+            </tbody>
+          </table><div class="toast"><img src="assets/q.svg" alt="">Android build ready</div>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-1" aria-expanded="false"><span>02</span>Compare versions</button>
+        <p>Select two builds to see what changed between releases.</p>
+        <div class="window" id="view-1" aria-label="Example Compare builds" role="group">
+          <h3>Compare builds</h3>
+          <table>
+            <thead><tr><th>Android</th><th>Build 82</th><th>Build 84</th></tr></thead>
+            <tbody>
+              <tr><td>Version</td><td>2.3.9</td><td>2.4.0</td></tr>
+              <tr><td>Profile</td><td>Preview</td><td>Production</td></tr>
+              <tr><td>Format</td><td>APK</td><td>AAB</td></tr>
+              <tr><td>Duration</td><td>5m 12s</td><td>5m 34s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-2" aria-expanded="false"><span>03</span>Share with testers</button>
+        <p>Copy an Expo link or show a QR code for an installable build. Expo controls access.</p>
+        <div class="window" id="view-2" aria-label="Example Details + QR" role="group">
+          <h3>Details + QR</h3>
+          <table>
+            <thead><tr><th>Android</th><th>2.3.9 (82)</th></tr></thead>
+            <tbody>
+              <tr><td>Profile</td><td>Preview</td></tr>
+              <tr><td>Format</td><td>APK</td></tr>
+              <tr><td>Status</td><td>Finished</td></tr>
+            </tbody>
+          </table><div class="share"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#qr"/></svg> Show QR code · Copy link</div>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-3" aria-expanded="false"><span>04</span>Manage downloads</button>
+        <p>Queue, pause or retry transfers. Verify saved files against their original checksums.</p>
+        <div class="window" id="view-3" aria-label="Example Downloads" role="group">
+          <h3>Downloads</h3>
+          <table>
+            <thead><tr><th>File</th><th>Size</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>atlas-84.aab</td><td>42 MB</td><td>Verified</td></tr>
+              <tr><td>atlas-82.apk</td><td>68 MB</td><td>Verified</td></tr>
+              <tr><td>atlas-80.apk</td><td>65 MB</td><td>Paused</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-4" aria-expanded="false"><span>05</span>Explore analytics</button>
+        <p>Compare success rates, queue times and build durations across platforms.</p>
+        <div class="window" id="view-4" aria-label="Example Analytics" role="group">
+          <h3>Analytics</h3>
+          <table>
+            <thead><tr><th>Platform</th><th>Builds</th><th>Success</th><th>Avg. time</th></tr></thead>
+            <tbody>
+              <tr><td>Android</td><td>72</td><td>96%</td><td>5m 32s</td></tr>
+              <tr><td>iOS</td><td>56</td><td>95%</td><td>8m 12s</td></tr>
+            </tbody>
+          </table><div class="chart" aria-label="Builds by day"><i style="height:32%"></i><i style="height:48%"></i><i style="height:25%"></i><i style="height:63%"></i><i style="height:42%"></i><i style="height:76%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:72%"></i><i style="height:61%"></i><i style="height:95%"></i><i style="height:84%"></i></div>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-5" aria-expanded="false"><span>06</span>Track costs</button>
+        <p>Review estimated spending and set budgets when your Expo account has usage access.</p>
+        <div class="window" id="view-5" aria-label="Example Costs" role="group">
+          <h3>Costs</h3>
+          <table>
+            <thead><tr><th>Month to date</th><th>Estimate</th></tr></thead>
+            <tbody>
+              <tr><td>Android</td><td>$24.00</td></tr>
+              <tr><td>iOS</td><td>$36.00</td></tr>
+              <tr><td>Total before credits</td><td>$60.00</td></tr>
+            </tbody>
+          </table><label>Monthly budget · $60 of $100 <progress value="60" max="100"></progress></label>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-6" aria-expanded="false"><span>07</span>Choose alerts</button>
+        <p>Keep QuantumOps in the tray and get notified when a build finishes or fails.</p>
+        <div class="window" id="view-6" aria-label="Example Notifications" role="group">
+          <h3>Notifications</h3>
+          <table>
+            <thead><tr><th>Environment</th><th>Finished</th><th>Failed</th></tr></thead>
+            <tbody>
+              <tr><td>Production</td><td>On</td><td>On</td></tr>
+              <tr><td>Preview</td><td>Off</td><td>On</td></tr>
+              <tr><td>Development</td><td>Off</td><td>Off</td></tr>
+            </tbody>
+          </table><div class="toast"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bell"/></svg> Production build finished</div>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-7" aria-expanded="false"><span>08</span>Monitor services</button>
+        <p>Group services by environment and set thresholds for slow responses and repeated failures.</p>
+        <div class="window" id="view-7" aria-label="Example Service Monitor" role="group">
+          <h3>Service Monitor</h3>
+          <table>
+            <thead><tr><th>Service</th><th>Group</th><th>Latency</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>API</td><td>Production</td><td>142 ms</td><td>Healthy</td></tr>
+              <tr><td>Website</td><td>Production</td><td>83 ms</td><td>Healthy</td></tr>
+              <tr><td>API</td><td>Staging</td><td>910 ms</td><td>Slow</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+    <section class="wrap">
       <details id="signing" open><summary>Code signing policy</summary>
         <p>QuantumOps verifies a signed update manifest and file checksums for in-app updates. The Windows MSI has no publisher signature. The macOS packages lack Developer ID signing and notarization. Your operating system may block installation. Review the <a href="https://github.com/michealmueller/qops/releases/latest">release notes and checksums</a> before installing.</p>
       </details>

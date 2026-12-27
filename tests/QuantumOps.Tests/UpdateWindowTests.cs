@@ -64,8 +64,8 @@ public partial class WindowTests
             SKColor Pixel(double x, double y) => bitmap.GetPixel(
                 (int)((origin.X + x * banner.Bounds.Width) * w.RenderScaling),
                 (int)((origin.Y + y * banner.Bounds.Height) * w.RenderScaling));
-            Assert.Equal(new SKColor(21, 35, 59), Pixel(.02, .5));
-            Assert.Equal(new SKColor(104, 223, 206), Pixel(.06, .5));
+            Assert.Equal(new SKColor(5, 12, 13), Pixel(.02, .5));
+            Assert.Equal(new SKColor(100, 225, 207), Pixel(.06, .5));
             Assert.True(Has(w, "GitHub Releases"));
             Assert.True(Assert.Single(Buttons(w, "Update & Restart")).IsEffectivelyVisible);
             var remind = Assert.Single(Buttons(w, "Remind me tomorrow"));

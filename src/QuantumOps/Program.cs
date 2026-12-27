@@ -38,7 +38,9 @@ public class App : Application
 
     public override void Initialize()
     {
-        Styles.Add(new FluentTheme());
+        var theme = new FluentTheme();
+        theme.Palettes[ThemeVariant.Dark] = new ColorPaletteResources { Accent = Avalonia.Media.Color.Parse(Palette.Mint) };
+        Styles.Add(theme);
         RequestedThemeVariant = ThemeVariant.Default;
     }
 

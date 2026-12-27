@@ -10,18 +10,24 @@ namespace QuantumOps;
 static class Palette
 {
     public const string Surface = "Surface", Header = "Header", Primary = "Primary";
+    public const string Mint = "#64E1CF", OnPrimary = "OnPrimary";
     static readonly Dictionary<string, (string Light, string Dark)> Colors = new()
     {
-        [Surface] = ("#FFFFFF", "#1B293D"), [Header] = ("#15233B", "#101C2E"),
-        [Primary] = ("#175BD4", "#215DC4"),
-        ["#15233B"] = ("#15233B", "#EBF2FC"), ["#576B83"] = ("#576B83", "#B4C5DC"),
-        ["#DEE5EE"] = ("#DEE5EE", "#344862"), ["#175BD4"] = ("#175BD4", "#93C2FF"),
-        ["#D3DDE9"] = ("#D3DDE9", "#46617F"), ["#EFF4FC"] = ("#EFF4FC", "#304663"),
-        ["#F4F7FB"] = ("#F4F7FB", "#0E1726"), ["#F8FAFD"] = ("#F8FAFD", "#202F45"),
+        [Surface] = ("#FFFFFF", "#101B1C"), [Header] = ("#15233B", "#070F10"),
+        [Primary] = ("#175BD4", Mint), [OnPrimary] = ("#FFFFFF", "#041210"),
+        ["#124CB3"] = ("#124CB3", "#91F3E1"),
+        ["#194650"] = ("#194650", "#153E36"), ["#253B56"] = ("#253B56", "#142D29"),
+        ["#2A3D56"] = ("#2A3D56", "#243733"), ["#354860"] = ("#354860", "#324843"),
+        ["#A1B5CE"] = ("#A1B5CE", "#A1BAB6"),
+        ["#B0C5DA"] = ("#B0C5DA", "#AEC5C0"), ["#D4E1F1"] = ("#D4E1F1", "#DBEAE7"),
+        ["#15233B"] = ("#15233B", "#F3FBFA"), ["#576B83"] = ("#576B83", "#AEC1BF"),
+        ["#DEE5EE"] = ("#DEE5EE", "#304442"), ["#175BD4"] = ("#175BD4", Mint),
+        ["#D3DDE9"] = ("#D3DDE9", "#47625E"), ["#EFF4FC"] = ("#EFF4FC", "#1D3532"),
+        ["#F4F7FB"] = ("#F4F7FB", "#050C0D"), ["#F8FAFD"] = ("#F8FAFD", "#142223"),
         ["#087253"] = ("#087253", "#68DFB5"), ["#E1F7EE"] = ("#E1F7EE", "#113F38"),
         ["#AC3041"] = ("#AC3041", "#FF9DAE"), ["#FFECEF"] = ("#FFECEF", "#512636"),
         ["#98362D"] = ("#98362D", "#FFBAA0"), ["#FFECE6"] = ("#FFECE6", "#492E26"),
-        ["#EFF2F6"] = ("#EFF2F6", "#304055"), ["#E6F0FF"] = ("#E6F0FF", "#193A68"),
+        ["#EFF2F6"] = ("#EFF2F6", "#233532"), ["#E6F0FF"] = ("#E6F0FF", "#113C34"),
         ["#6B50AE"] = ("#6B50AE", "#CCB7FF"), ["#D48900"] = ("#D48900", "#F8BE4A")
     };
     static readonly Dictionary<string, SolidColorBrush> Brushes = Colors.ToDictionary(

@@ -73,8 +73,15 @@ public partial class WindowTests
             theme.SelectedItem = "Light";
             var surface = Assert.IsType<SolidColorBrush>(w.Background);
             var light = surface.Color;
+            var primary = Assert.IsType<SolidColorBrush>(Palette.Get(Palette.Primary));
+            var foreground = Assert.IsType<SolidColorBrush>(Palette.Get(Palette.OnPrimary));
+            Assert.Equal(Color.Parse("#175BD4"), primary.Color);
+            Assert.Equal(Colors.White, foreground.Color);
             theme.SelectedItem = "Dark";
             Assert.NotEqual(light, surface.Color);
+            Assert.Equal(Color.Parse("#050C0D"), surface.Color);
+            Assert.Equal(Color.Parse("#64E1CF"), primary.Color);
+            Assert.Equal(Color.Parse("#041210"), foreground.Color);
             Assert.Equal(ThemeVariant.Dark, w.RequestedThemeVariant);
             Assert.True(Has(w, "Appearance updated"));
             Find<ComboBox>(w).Single(c => c.Items.Contains("Dashboard")).SelectedItem = "Builds";
