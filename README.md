@@ -4,7 +4,7 @@
 [![Build Installers](https://github.com/michealmueller/qops/actions/workflows/installers.yml/badge.svg?branch=main)](https://github.com/michealmueller/qops/actions/workflows/installers.yml)
 [![MIT License](https://img.shields.io/github/license/michealmueller/qops)](https://github.com/michealmueller/qops/blob/main/LICENSE)
 
-[Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/#downloads) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/signing/)
+[Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/downloads/) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/signing/)
 
 QuantumOps is a desktop toolbox with local utilities and direct access to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. No separate QuantumOps server, Docker, Expo CLI or local project checkout is needed to use the published app. First connection and project switching require internet access and permission to read the chosen project.
 
