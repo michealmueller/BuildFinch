@@ -287,7 +287,7 @@ public partial class WindowTests
         {
             w.PrepareLogin();
             w.Show();
-            await Until(() => w.RefreshTimer.IsEnabled && Has(w, "Open Expo"));
+            await Until(() => w.RefreshTimer.IsEnabled && Buttons(w, "Open Expo").Length == 1);
             Assert.True(w.IsVisible);
             Assert.Equal(WindowState.Minimized, w.WindowState);
             Assert.Equal(chooseTaskbar, w.TrayAvailable);
