@@ -128,7 +128,11 @@ partial class MainWindow : Window
         monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
         monitor.Alert += TryPopup;
         monitor.Changed += ScheduleServices;
-        ServiceTimer.Tick += async (_, _) => await monitor.CheckAll();
+        ServiceTimer.Tick += async (_, _) =>
+        {
+            ScheduleNextCheck();
+            await monitor.CheckAll();
+        };
         downloads = new DownloadManager(client, historyFile);
         downloads.Changed += () => displayUpdate?.Invoke();
         favorites = store ?? new Favorites();

@@ -30,7 +30,7 @@ partial class MainWindow
             SwitchIcon, openExpo);
         yield return new("monitor", "Service Monitor", "Track HTTP health, response times and TLS certificate expiry.",
             "M2 12H7L10 4L14 20L17 12H22", () => openLocal(ServiceMonitorView));
-        yield return new("time", "Timestamp converter", "Convert Unix seconds or milliseconds to UTC and local time.",
+        yield return new("time", "Timestamp converter", "Convert between Unix seconds or milliseconds, UTC and local time.",
             "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2 M12 6V12L16 14", () => openLocal(TimestampConverter));
     }
 
@@ -61,7 +61,26 @@ partial class MainWindow
         var hoverShadow = BoxShadows.Parse("0 4 14 -3 #30051310");
         var cards = new StackPanel { Spacing = 12 };
         var message = Description("");
-        var body = Stack(false, 18, Label("Home", 30, Ink, true), filter, cards, message);
+        var body = Stack(false, 18, Label("Home", 30, Ink, true));
+        if (configuration.Value.DismissedRelease != AppPreferences.Version)
+        {
+            var dismiss = ActionButton("Dismiss");
+            ToolTip.SetTip(dismiss, "Hide this summary until the next release. Find it again in About.");
+            var news = Box(LineUp("*,Auto", Stack(false, 5,
+                Label($"What’s new in {AppPreferences.Version}", 16, Ink, true),
+                Description(ReleaseHighlights)), dismiss), "#E1F7EE", new(20, 14), 12);
+            dismiss.Click += (_, _) =>
+            {
+                configuration.Save(configuration.Value with { DismissedRelease = AppPreferences.Version });
+                news.IsVisible = false;
+                message.Text = configuration.Warning ?? "";
+                filter.Focus();
+            };
+            body.Children.Add(news);
+        }
+        body.Children.Add(filter);
+        body.Children.Add(cards);
+        body.Children.Add(message);
         body.MaxWidth = 840;
         body.Margin = new(36);
         var view = new ScrollViewer { Content = body };
@@ -114,6 +133,11 @@ partial class MainWindow
                         "White", new(21), 14);
                     card.Cursor = new Cursor(StandardCursorType.Hand);
                     card.BorderThickness = new(1);
+                    card.Transitions = [new Avalonia.Animation.DoubleTransition
+                        { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(120) }];
+                    card.PointerPressed += (_, _) => card.Opacity = .88;
+                    card.PointerReleased += (_, _) => card.Opacity = 1;
+                    card.PointerCaptureLost += (_, _) => card.Opacity = 1;
                     card.PointerEntered += (_, _) =>
                     {
                         card.BorderBrush = Color(Palette.Mint);
@@ -121,6 +145,7 @@ partial class MainWindow
                     };
                     card.PointerExited += (_, _) =>
                     {
+                        card.Opacity = 1;
                         card.BorderBrush = null;
                         card.BoxShadow = default;
                     };

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
 using static QuantumOps.Tests.DesktopTests;
 
@@ -10,6 +11,41 @@ namespace QuantumOps.Tests;
 
 public partial class WindowTests
 {
+    [Theory]
+    [InlineData("1704067200", "Auto", 1704067200000L)]
+    [InlineData("1704067200000", "Auto", 1704067200000L)]
+    [InlineData("-1000", "Milliseconds", -1000)]
+    [InlineData("2024-01-01", "Auto", 1704067200000L)]
+    [InlineData("2024-01-01T00:00:00Z", "Auto", 1704067200000L)]
+    [InlineData("2024-01-01 01:00:00.123 +01:00", "Date & time", 1704067200123L)]
+    public void ConvertsUnixAndIsoDates(string text, string mode, long expected)
+    {
+        Assert.Equal(expected, MainWindow.ParseTimestamp(text, mode, out _)?.ToUnixTimeMilliseconds());
+    }
+
+    [AvaloniaFact]
+    public async Task ReleaseSummaryStaysDismissedAndTimeCopiesOnlyTheValue()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = Launch(new Vault(), dir, openExpo: false);
+        try
+        {
+            Assert.True(Has(w, $"What’s new in {AppPreferences.Version}"));
+            Press(w, "Dismiss");
+            w.Quit();
+            w = Launch(new Vault(), dir, openExpo: false);
+            Assert.Empty(Buttons(w, "Dismiss"));
+            Press(w, "Open Timestamp converter");
+            Find<TextBox>(w).Single().Text = "2024-01-01T01:00:00+01:00";
+            await Until(() => Find<SelectableTextBlock>(w).Single().Text!.Contains("1704067200000"));
+            Press(w, "Copy milliseconds");
+            Assert.Equal("1704067200000", await w.Clipboard!.TryGetTextAsync());
+            Press(w, "Copy UTC");
+            Assert.Equal("2024-01-01 00:00:00.000Z", await w.Clipboard!.TryGetTextAsync());
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [AvaloniaFact]
     public async Task HomeCardsOpenOnClickButPinAndClearStayOnHome()
     {

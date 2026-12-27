@@ -2,6 +2,14 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.6.7 Everyday improvements
+
+- Press **F1** for the current page’s Wiki guide. Open **About → Keyboard shortcuts** to search by action or key.
+- Review the release summary on Home and dismiss it for this version.
+- See sampled uptime, average HTTP response time and the next scheduled check in Service Monitor.
+- Convert Unix timestamps and ISO dates in both directions. Copy UTC, local time, seconds or milliseconds.
+- Search download history, filter by outcome and copy the SHA-256 recorded at download time.
+
 ## 3.6.6 Home improvements
 
 Click a tool card or its **Open** button to launch it. A mint outline and soft shadow highlight the card under your pointer. Use the pushpin to keep a tool at the top of Home. A filled pin marks a favorite.

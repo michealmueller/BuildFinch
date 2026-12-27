@@ -224,6 +224,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.6.7  ·  Everyday improvements"));
             Assert.True(Has(w, "3.6.6  ·  Home improvements"));
             Assert.True(Has(w, "3.6.5  ·  Midnight Mint"));
             Assert.True(Has(w, "3.6.4  ·  Service Monitor"));

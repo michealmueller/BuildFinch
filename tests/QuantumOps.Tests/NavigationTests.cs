@@ -13,6 +13,47 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [AvaloniaFact]
+    public async Task HelpTracksCurrentToolAndShortcutsAreSearchable()
+    {
+        Uri? requested = null;
+        var w = Open(_ => new("expo", "mobile", [Item()]), browser: uri =>
+        {
+            requested = uri;
+            return Task.FromResult(true);
+        });
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            void Guide(string slug)
+            {
+                requested = null;
+                NavKey(w, Key.F1, false);
+                Assert.Equal("https://github.com/michealmueller/qops/wiki" + slug, requested?.AbsoluteUri);
+            }
+            Guide("/Expo-Build-Manager");
+            Press(w, "Downloads");
+            Guide("/Downloads");
+            Press(w, "Home");
+            Press(w, "Open Service Monitor");
+            Guide("/Service-Monitor");
+            Press(w, "Back to Home");
+            Guide("");
+            Press(w, "Open Timestamp converter");
+            Guide("/Developer-Tools");
+            Press(w, "About");
+            Press(w, "Keyboard shortcuts");
+            var query = Find<TextBox>(w).Single(b => AutomationProperties.GetName(b) == "Search shortcuts");
+            query.Text = "unknown shortcut";
+            await Until(() => Has(w, "No shortcuts found"));
+            query.Text = "F1";
+            await Until(() => Has(w, "Open the current guide"));
+            NavKey(w, Key.Escape, false);
+            Assert.Empty(Buttons(w, "Close"));
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public void AboutOpensThePublicWikiAndShowsTheAddressOnFailure()
     {
         const string wiki = "https://github.com/michealmueller/qops/wiki";

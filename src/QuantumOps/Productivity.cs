@@ -85,6 +85,12 @@ partial class MainWindow
 
     void Shortcut(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None && !closing && !quitting)
+        {
+            e.Handled = true;
+            _ = OpenGuide();
+            return;
+        }
         if (closePrompt.IsVisible)
         {
             if (e.Key == Key.Escape) { e.Handled = true; DismissClosePrompt(); }
@@ -107,6 +113,7 @@ partial class MainWindow
         if (e.KeyModifiers != modifier) return;
         switch (e.Key)
         {
+            case Key.F when showingDownloads: historySearch.Focus(); historySearch.SelectAll(); break;
             case Key.F when inExpo: FocusBuildSearch(); break;
             case Key.K: ShowCommands(); break;
             case Key.B: ToggleSidebar(); break;

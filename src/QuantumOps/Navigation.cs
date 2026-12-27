@@ -66,6 +66,7 @@ partial class MainWindow
             if (section == Section.Home) inExpo = false;
             if (ExpoPage(section)) inExpo = true;
             current = section;
+            localGuide = null;
             switch (section)
             {
                 case Section.Home:

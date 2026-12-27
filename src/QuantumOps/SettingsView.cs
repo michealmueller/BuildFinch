@@ -241,6 +241,7 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
+            Note("3.6.7  ·  Everyday improvements", ReleaseHighlights),
             Note("3.6.6  ·  Home improvements", $"Click a tool card or its Open button to launch it. Use the pushpin to keep favorites at the top. Press {ModKey}+F to search and use the clear button to show all tools again."),
             Note("3.6.5  ·  Midnight Mint", "Dark mode now pairs near-black backgrounds with mint buttons and highlights. The app and tray icons and the update banner match. Choose Dark under Settings → Appearance or keep System to follow your desktop."),
             Note("3.6.4  ·  Service Monitor", "Group services, filter by status and check one endpoint at a time. Set a slow response threshold, timeout and failure count for each service."),
@@ -276,20 +277,15 @@ partial class MainWindow
             Note("2.1.0  ·  Build details", "Scan QR codes, filter environments and mark favorites."),
             Note("2.0.0  ·  Expo builds", "Browse builds, copy links and download archives."));
         var features = Box(history, "White", new(24), 12);
-        const string wiki = "https://github.com/michealmueller/qops/wiki";
         var help = ActionButton("Help and documentation");
+        ToolTip.SetTip(help, "Press F1 on any page to open its guide.");
+        var shortcuts = ActionButton("Keyboard shortcuts");
+        shortcuts.Click += (_, _) => ShowShortcuts(shortcuts);
         var helpStatus = Description("");
         helpStatus.IsVisible = false;
-        help.Click += async (_, _) =>
-        {
-            helpStatus.IsVisible = false;
-            try { if (await openUri(new Uri(wiki))) return; }
-            catch (Exception) { /* Show the address if the desktop has no browser. */ }
-            helpStatus.Text = $"Open this address in your browser: {wiki}";
-            helpStatus.IsVisible = true;
-        };
+        help.Click += async (_, _) => await OpenGuide(helpStatus);
         var system = Box(Stack(false, 18, Label("Application", 19, Ink, true),
-            help, helpStatus,
+            Stack(true, 8, help, shortcuts), helpStatus,
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
             Note("License", "MIT License · Copyright (c) 2026 QuantumOps copyright holders. See the included license for the full terms."),

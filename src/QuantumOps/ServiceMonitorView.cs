@@ -9,6 +9,8 @@ partial class MainWindow
 {
     readonly ServiceMonitor monitor;
     internal readonly DispatcherTimer ServiceTimer = new();
+    long nextCheck;
+    void ScheduleNextCheck() => nextCheck = Environment.TickCount64 + (long)ServiceTimer.Interval.TotalMilliseconds;
     bool HasServices => monitor.Options.Services.Any(s => !s.Paused);
 
     void ScheduleServices()
@@ -17,12 +19,14 @@ partial class MainWindow
         ServiceTimer.Stop();
         if (!HasServices || lifetime.IsCancellationRequested) return;
         ServiceTimer.Interval = TimeSpan.FromMinutes(monitor.Options.Minutes);
+        ScheduleNextCheck();
         ServiceTimer.Start();
     }
 
     static Control ServiceTimeline(ServiceReading[] history)
     {
-        var bars = new Avalonia.Controls.Primitives.UniformGrid { Columns = 60, Rows = 1, Height = 16 };
+        var bars = new Avalonia.Controls.Primitives.UniformGrid
+            { Columns = 60, Rows = 1, Height = 16, UseLayoutRounding = false, ClipToBounds = true };
         for (int i = history.Length; i < 60; i++)
             bars.Children.Add(new Border { Background = Color("#EFF2F6"), CornerRadius = new(2), Margin = new(1, 0) });
         foreach (var sample in history)
@@ -72,6 +76,17 @@ partial class MainWindow
 
     Control ServiceMonitorView(Action home)
     {
+        localGuide = "Service-Monitor";
+        var countdown = Label("", 13, Muted);
+        ToolTip.SetTip(countdown, "Time until the next scheduled check of all active services.");
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        void UpdateClock()
+        {
+            countdown.IsVisible = ServiceTimer.IsEnabled && HasServices;
+            var seconds = Math.Max(0, (nextCheck - Environment.TickCount64 + 999) / 1000);
+            countdown.Text = $"Next check in {seconds / 60}:{seconds % 60:00}";
+        }
+        clock.Tick += (_, _) => UpdateClock();
         var back = ActionButton("Back to Home");
         back.Click += (_, _) => home();
         var check = ActionButton("Check now");
@@ -109,6 +124,7 @@ partial class MainWindow
         filters.Changed += Draw;
         void Draw()
         {
+            UpdateClock();
             var services = monitor.Options.Services;
             var visible = filters.Apply(services);
             int Count(string state) => services.Count(s => s.State == state);
@@ -119,6 +135,7 @@ partial class MainWindow
             summary.Text = $"Showing {visible.Length} of {services.Length} services" +
                 (Count("Pending") > 0 ? $" · {Count("Pending")} pending" : "") + (monitor.Checking ? " · Checking…" : "");
             check.IsEnabled = HasServices && !monitor.Checking;
+            if (check.Content is TextBlock caption) caption.Text = monitor.Checking ? "Checking…" : "Check now";
             totals.IsVisible = filters.Bar.IsVisible = services.Length > 0;
             feedback.Text = error ?? monitor.Warning ?? configuration.Warning ?? "";
             feedback.IsVisible = feedback.Text.Length > 0;
@@ -177,10 +194,16 @@ partial class MainWindow
                 var cert = last.Expires is { } end ? $"TLS expires {end:yyyy-MM-dd}" :
                     service.Url.StartsWith("https:") ? "TLS unavailable" : "No TLS";
                 var ratio = (double)service.History.Count(r => r.Up) / service.History.Length;
-                body.Children.Add(LineUp("*,*,*,*", Label($"{last.Result} · {last.Milliseconds} ms", 13, Ink, true),
-                    Label($"{ratio:P1} OK · {service.History.Length} {(service.History.Length == 1 ? "check" : "checks")}", 13, Muted),
-                    Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted)));
-                body.Children.Add(ServiceTimeline(service.History));
+                var responses = service.History.Where(r => r.Status.HasValue).ToArray();
+                var average = responses.Length == 0 ? "No HTTP response" : $"Avg {responses.Average(r => r.Milliseconds):N0} ms";
+                var metrics = LineUp("*,*,*,*,1.3*", Label($"{last.Result} · {last.Milliseconds} ms", 13, Ink, true),
+                    Label($"{ratio:P1} uptime", 13, Muted, true), Label(average, 13, Muted),
+                    Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted));
+                ToolTip.SetTip(metrics, $"Uptime is the share of successful checks in the last {service.History.Length} samples. Average includes HTTP responses only.");
+                body.Children.Add(metrics);
+                var count = service.History.Length;
+                body.Children.Add(LineUp("Auto,*", Label($"{count} {(count == 1 ? "check" : "checks")}", 12, Muted),
+                    ServiceTimeline(service.History)));
                 if (expanded == service.Url)
                 {
                     var readings = new StackPanel { Spacing = 6 };
@@ -228,7 +251,7 @@ partial class MainWindow
             }
             Draw();
         };
-        var heading = LineUp("*,Auto,Auto", Label("Service Monitor", 29, Ink, true), interval, check);
+        var heading = LineUp("*,Auto,Auto,Auto", Label("Service Monitor", 29, Ink, true), countdown, interval, check);
         ToolTip.SetTip(check, "Check all active services, including those hidden by filters.");
         var intro = Box(Stack(false, 10, LineUp("2*,4*,Auto", name, url, add), advanced,
             Description("Use a read-only health URL without secrets. Names, URLs and the last 60 checks are saved on this device."),
@@ -252,8 +275,8 @@ partial class MainWindow
                 if (view.IsLoaded) Draw();
             }, DispatcherPriority.Background);
         }
-        view.AttachedToVisualTree += (_, _) => { monitor.Changed += Refresh; Draw(); };
-        view.DetachedFromVisualTree += (_, _) => monitor.Changed -= Refresh;
+        view.AttachedToVisualTree += (_, _) => { monitor.Changed += Refresh; Draw(); clock.Start(); };
+        view.DetachedFromVisualTree += (_, _) => { clock.Stop(); monitor.Changed -= Refresh; };
         return view;
     }
 }

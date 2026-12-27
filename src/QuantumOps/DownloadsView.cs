@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -17,6 +18,10 @@ partial class MainWindow
     readonly Dictionary<DownloadJob, (TextBlock Text, ProgressBar Bar)> meters = [];
     readonly Dictionary<DownloadRecord, string> checks = [];
     readonly Button clearHistory = ActionButton("Clear history");
+    readonly TextBox historySearch = new() { Watermark = "Search files, versions or builds", MaxLength = 160 };
+    readonly ComboBox historyStatus = Filter(148, "All statuses", "Completed", "Failed", "Canceled");
+    readonly Button resetHistoryFilter = ActionButton("Reset");
+    string? historyProject;
     bool showingDownloads => current == Section.Downloads;
 
     void Message(string text)
@@ -28,6 +33,7 @@ partial class MainWindow
     {
         var page = new DockPanel { Margin = new(30, 20, 30, 0) };
         var limit = Filter(68, "1", "2", "3", "4");
+        AutomationProperties.SetName(limit, "Parallel downloads");
         limit.SelectedIndex = downloads.Limit - 1;
         refreshLimit = () => limit.SelectedIndex = downloads.Limit - 1;
         limit.SelectionChanged += (_, _) =>
@@ -61,10 +67,22 @@ partial class MainWindow
             downloads.ClearHistory(path);
             Message(downloads.Warning ?? "History cleared. Saved files are unchanged.");
         };
-        ToolTip.SetTip(clearHistory, "Remove this project’s history and checksums. Keep downloaded files.");
+        ToolTip.SetTip(clearHistory, "Reset filters before clearing this project’s history and checksums. Saved files stay on disk.");
+        AutomationProperties.SetName(historySearch, "Search download history");
+        AutomationProperties.SetName(historyStatus, "Download status");
+        ToolTip.SetTip(resetHistoryFilter, "Show all downloads for this project.");
+        historySearch.TextChanged += (_, _) => { if (showingDownloads) DrawHistory(); };
+        historyStatus.SelectionChanged += (_, _) => { if (showingDownloads) DrawHistory(); };
+        resetHistoryFilter.Click += (_, _) =>
+        {
+            historySearch.Clear();
+            historyStatus.SelectedIndex = 0;
+            historySearch.Focus();
+        };
+        var filters = LineUp("*,Auto,Auto", historySearch, historyStatus, resetHistoryFilter);
         var historyTitle = LineUp("*,Auto", Label("History", 19, Ink, true), clearHistory);
         var list = new StackPanel { Spacing = 14, Children =
-            { Label("Queue", 19, Ink, true), activeRows, historyTitle, historyRows } };
+            { Label("Queue", 19, Ink, true), activeRows, historyTitle, filters, historyRows } };
         page.Children.Add(new ScrollViewer { Content = list });
 
         downloads.Finished += record =>
@@ -129,10 +147,13 @@ partial class MainWindow
     {
         folderName.Text = downloads.Folder ?? "Use the system Save As folder";
         ToolTip.SetTip(folderName, folderName.Text);
-        var history = downloads.History.Where(r => r.Project == path).ToArray();
-        downloadSummary.Text = $"{downloads.Jobs.Count} in queue   ·   {history.Length} in history";
+        if (historyProject != path)
+        {
+            historyProject = path;
+            historySearch.Clear();
+            historyStatus.SelectedIndex = 0;
+        }
         if (downloads.Warning != null) downloadNotice.Text = downloads.Warning;
-        clearHistory.IsEnabled = history.Length != 0;
         meters.Clear();
         activeRows.Children.Clear();
         if (downloads.Jobs.Count == 0)
@@ -155,11 +176,28 @@ partial class MainWindow
             var info = Stack(false, 7, LineUp("*,Auto", title, statusText), bar, Label(job.Destination, 12, Muted));
             activeRows.Children.Add(Box(LineUp("*,Auto", info, actions), "White", new(18, 14), 10));
         }
+        DrawHistory();
+    }
+
+    void DrawHistory()
+    {
+        var query = historySearch.Text?.Trim() ?? "";
+        var filtered = historyStatus.SelectedIndex > 0 || query.Length > 0;
+        var history = downloads.History.Where(r => r.Project == path).ToArray();
+        var selectedStatus = historyStatus.SelectedItem as string;
+        var visible = history.Where(r =>
+            (historyStatus.SelectedIndex <= 0 || r.State.ToString() == selectedStatus) &&
+            $"{r.Destination} {r.Platform} {r.FileType} {r.Version} {r.Number} {r.BuildId} {r.Profile}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        resetHistoryFilter.IsEnabled = filtered;
+        clearHistory.IsEnabled = !filtered && history.Length > 0;
+        var matches = filtered ? $"{visible.Length} of " : "";
+        downloadSummary.Text = $"{downloads.Jobs.Count} in queue   ·   {matches}{history.Length} in history";
         historyRows.Children.Clear();
-        if (history.Length == 0)
-            historyRows.Children.Add(Box(Label("Completed, canceled and failed downloads will appear here.", 14, Muted),
-                "White", new(18), 10));
-        foreach (var entry in history) historyRows.Children.Add(HistoryRow(entry));
+        if (visible.Length == 0)
+            historyRows.Children.Add(Box(Description(filtered ? "No matching downloads. Reset the filters to see all history." :
+                "Completed, canceled and failed downloads will appear here."), "White", new(18), 10));
+        foreach (var entry in visible) historyRows.Children.Add(HistoryRow(entry));
     }
 
     Control HistoryRow(DownloadRecord entry)
@@ -177,8 +215,11 @@ partial class MainWindow
             var verified = Label($"{TransferProgress.Size(result.Bytes)}   ·   {statusText}", 13,
                 !exists || statusText is "Checksum mismatch" or "Cannot read file" ? "#AC3041" : "#087253", true);
             info.Children.Add(verified);
-            info.Children.Add(new SelectableTextBlock { Text = $"SHA-256   {result.Sha256}", FontSize = 12,
-                TextWrapping = TextWrapping.Wrap, Foreground = Color(Muted) });
+            var copy = ActionButton("Copy SHA-256");
+            ToolTip.SetTip(copy, "Copy the original checksum recorded when this file was downloaded.");
+            copy.Click += async (_, _) => Message(await CopyText(result.Sha256) ? "SHA-256 copied." : "Clipboard unavailable.");
+            info.Children.Add(LineUp("*,Auto", new SelectableTextBlock { Text = $"SHA-256   {result.Sha256}", FontSize = 12,
+                TextWrapping = TextWrapping.Wrap, Foreground = Color(Muted) }, copy));
             var verify = ActionButton("Verify");
             verify.IsEnabled = exists && statusText != "Checking SHA-256…";
             verify.Click += async (_, _) =>
