@@ -1,5 +1,10 @@
 # QuantumOps roadmap
 
+## 3.6.5 · Midnight Mint
+
+- Refresh dark mode, the app and tray icons, and the update banner with the same mint palette.
+- Add an interactive feature tour and platform-specific download suggestions to the website.
+
 ## 3.6.4 · Service Monitor
 
 - Group services, search by name or URL and filter by status. Check one service without refreshing the others.
