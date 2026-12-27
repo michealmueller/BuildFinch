@@ -36,7 +36,7 @@
         <article id="mac"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
         <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
       </div>
-      <p class="release">Includes the .NET runtime · <a href="#signing">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
+      <p class="release">Includes the .NET runtime · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
     </section>
     <section class="wrap tour" id="features" aria-label="Feature tour">
       <article>
@@ -162,8 +162,8 @@
       </article>
     </section>
     <section class="wrap">
-      <details id="signing" open><summary>Code signing policy</summary>
-        <p>QuantumOps verifies a signed update manifest and file checksums for in-app updates. The Windows MSI has no publisher signature. The macOS packages lack Developer ID signing and notarization. Your operating system may block installation. Review the <a href="https://github.com/michealmueller/qops/releases/latest">release notes and checksums</a> before installing.</p>
+      <details id="signing" open><summary>Installer signatures</summary>
+        <p>QuantumOps verifies a signed manifest for in-app updates. Windows and macOS installers lack publisher signatures, so your operating system may block installation. Read the <a href="signing/">code signing policy</a> to learn how to check your download.</p>
       </details>
     </section>
     <section class="wrap block" id="guide">
@@ -179,7 +179,7 @@
   </main>
   <footer><div class="wrap">
     <a href="./" class="brand"><img alt="" src="assets/q.svg">QuantumOps</a>
-    <a href="privacy/">Privacy policy</a><a href="#signing">Code signing policy</a>
+    <a href="privacy/">Privacy policy</a><a href="signing/">Code signing policy</a>
     <a href="https://github.com/michealmueller/qops/issues">Support</a><a href="https://github.com/michealmueller/qops/blob/main/LICENSE">MIT License</a>
   </div></footer>
 </body>

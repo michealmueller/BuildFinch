@@ -6,6 +6,7 @@ import { desktopPlatform, releaseLinks } from '../pages/assets/site.js';
 
 const home = new URL('../pages/index.html', import.meta.url);
 const privacy = new URL('privacy/index.html', home);
+const signing = new URL('signing/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
 const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
@@ -32,7 +33,11 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
 test('public routes, fragments and assets resolve under the GitHub project path', () => {
   assert.match(html, /href="privacy\/">Privacy policy/);
   assert.match(readFileSync(privacy, 'utf8'), /<h1>Privacy policy<\/h1>/);
-  for (const page of [home, privacy]) {
+  assert.match(html, /href="signing\/">Code signing policy/);
+  assert.match(html, /id="signing"/);
+  assert.match(readFileSync(privacy, 'utf8'), /href="\.\.\/signing\/">Code signing policy/);
+  assert.match(readFileSync(signing, 'utf8'), /<h1>Code signing policy<\/h1>/);
+  for (const page of [home, privacy, signing]) {
     for (const [, link] of readFileSync(page, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (link.startsWith('https://')) continue;
       const path = new URL(link, page);

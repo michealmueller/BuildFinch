@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code signing policy · QuantumOps</title>
+  <meta name="description" content="Check the signing status of QuantumOps installers, verify a download and understand how the desktop app checks updates.">
+  <meta name="theme-color" content="#050c0d">
+  <link rel="icon" href="../assets/q.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header><div class="bar wrap">
+    <a class="brand" href="../"><img src="../assets/q.svg" alt="">QuantumOps</a>
+    <a class="github" href="../">Back to home</a>
+  </div></header>
+  <main class="policy wrap">
+    <p class="kicker">QuantumOps</p>
+    <h1>Code signing policy</h1>
+    <p>QuantumOps signs the list of files used for in-app updates. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
+
+    <h2>What’s signed in 3.6.6</h2>
+    <p><b>Windows</b> · The MSI has no Authenticode publisher signature. The unsigned MSIX on GitHub is for Microsoft Store submission. Choose the MSI for a standalone installation.</p>
+    <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
+    <p><b>Linux</b> · The signed update manifest includes the size and SHA-256 checksum of the x64 archive.</p>
+    <p>For other versions, check the <a href="https://github.com/michealmueller/qops/releases">release notes</a>. If you need a verified publisher, wait for a release that meets that requirement.</p>
+
+    <h2>How to check a manual download</h2>
+    <p>Open the <a href="https://github.com/michealmueller/qops/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The checksum list covers the MSI, both macOS packages and the Linux archive.</p>
+    <p>In the download folder, replace <code>FILE</code> with the package filename in the command for your system.</p>
+    <p><b>Windows PowerShell</b> · <code>Get-FileHash -Algorithm SHA256 "FILE"</code><br>
+      <b>macOS Terminal</b> · <code>shasum -a 256 "FILE"</code><br>
+      <b>Linux terminal</b> · <code>sha256sum "FILE"</code></p>
+    <p>Compare the full result with the checksum beside that filename. <b>If they differ, do not install the file.</b> A match confirms that the file agrees with the published checksum. It cannot establish the publisher’s identity.</p>
+
+    <h2>How the app checks updates</h2>
+    <p>For standalone GitHub updates, QuantumOps verifies the signature in <code>updates.json.sig</code> against the manifest in <code>updates.json</code>. It then checks the downloaded package’s size and SHA-256 checksum against the signed values. You can review the results in <b>Updates → Update security</b>.</p>
+    <p>On Windows and macOS, turn on <b>Require a trusted publisher</b> to block unsigned installers, including rollbacks. This setting is off by default. It applies only to in-app installations. Microsoft Store installations receive updates through the Store.</p>
+  </main>
+  <footer><div class="wrap">
+    <a href="../" class="brand"><img alt="" src="../assets/q.svg">QuantumOps</a>
+    <a href="../#downloads">Downloads</a><a href="../privacy/">Privacy policy</a>
+    <a href="https://github.com/michealmueller/qops/issues">Support</a>
+  </div></footer>
+</body>
+</html>
