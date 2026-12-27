@@ -12,6 +12,26 @@ namespace QuantumOps.Tests;
 
 public partial class WindowTests
 {
+    [AvaloniaFact]
+    public void AboutOpensThePublicWikiAndShowsTheAddressOnFailure()
+    {
+        const string wiki = "https://github.com/michealmueller/qops/wiki";
+        Uri? requested = null;
+        var w = Open(_ => new("expo", "mobile", [Item()]), browser: uri =>
+        {
+            requested = uri;
+            return Task.FromResult(false);
+        });
+        try
+        {
+            Press(w, "About");
+            Press(w, "Help and documentation");
+            Assert.Equal(new Uri(wiki), requested);
+            Assert.True(Has(w, wiki));
+        }
+        finally { w.Quit(); }
+    }
+
     static void NavKey(Window w, Key key, bool modifier = true)
     {
         var mod = !modifier ? RawInputModifiers.None : OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;

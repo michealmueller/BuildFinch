@@ -1,0 +1,24 @@
+# Expo build manager
+
+Start on **Dashboard** for recent failures and available packages. Its totals cover all loaded builds, even if you have filtered the Builds page.
+
+![Builds table with Android and iOS packages and a failed build](images/Builds.png)
+
+## Find a release
+
+1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.
+2. Search for the version or build number. If it is missing, clear filters and load older builds.
+3. Check the build profile. Production and production-apk both appear under Production. A shared channel alone does not determine the environment.
+4. Choose **Download** to [save and verify the artifact](Downloads.md).
+
+## Compare or share
+
+Choose **Compare builds** and select two loaded builds. Hide matching fields to focus on changes. Reopen the comparison after a refresh to see new data.
+
+**Details + QR** and **Copy link** share the Expo build page. The recipient may need Expo access. The link can reveal project identifiers, so share it only with authorized people.
+
+## Keep track of a build
+
+Select the star next to the platform. **Favorites** has its own filters. Clearing a star leaves the Expo build intact. A favorite can still expire, so save any artifact you need before its expiration date.
+
+![Favorites showing a starred build and search controls](images/Favorites.png)

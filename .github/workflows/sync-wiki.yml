@@ -1,0 +1,51 @@
+name: Sync Wiki
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'wiki/**'
+      - 'docs/build-guides.ps1'
+      - 'docs/sync-wiki.sh'
+      - '.github/workflows/sync-wiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: node --test tests/site.test.mjs
+      - run: bash tests/wiki-sync.sh
+
+  publish:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'michealmueller/qops'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: quantumops-wiki
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - shell: pwsh
+        run: ./docs/build-guides.ps1 -OutputDirectory dist/guides
+      - name: Publish reviewed guides to the initialized Wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git --hostname github.com
+          bash docs/sync-wiki.sh dist/guides/wiki "https://github.com/$GITHUB_REPOSITORY.wiki.git" 974cbc3947f1a3eda99b3867bfb6507d75dc795a

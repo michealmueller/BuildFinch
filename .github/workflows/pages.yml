@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'pages/**'
+      - 'wiki/**'
+      - 'docs/build-guides.ps1'
       - 'tests/site.test.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -24,9 +26,11 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/site.test.mjs
+      - shell: pwsh
+        run: ./docs/build-guides.ps1 -OutputDirectory dist/guides
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: pages
+          path: dist/guides/site
 
   deploy:
     needs: package

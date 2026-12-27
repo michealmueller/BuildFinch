@@ -1,10 +1,18 @@
-// Run with Node.js 22.7+ using node --test tests/site.test.mjs
+// Requires Node.js 22.7+ and PowerShell 7. Run node --test tests/site.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { desktopPlatform, releaseLinks } from '../pages/assets/site.js';
 
-const home = new URL('../pages/index.html', import.meta.url);
+const root = new URL('../', import.meta.url);
+const preview = mkdtempSync(join(tmpdir(), 'qops-guides-'));
+test.after(() => rmSync(preview, { recursive: true, force: true }));
+execFileSync('pwsh', ['-NoProfile', '-File', 'docs/build-guides.ps1', '-OutputDirectory', preview], { cwd: root });
+const home = pathToFileURL(join(preview, 'site', 'index.html'));
 const privacy = new URL('privacy/index.html', home);
 const signing = new URL('signing/index.html', home);
 const downloads = new URL('downloads/index.html', home);
@@ -41,6 +49,48 @@ test('downloads page offers the same four packages and discloses planned signing
   }
 });
 
+const guides = new URL('docs/', home);
+const articles = readdirSync(guides).filter(name => name.endsWith('.html')).map(name => new URL(name, guides));
+test('every guide has a sidebar entry, a Wiki page and working screenshot references', () => {
+  assert.match(html, /href="docs\/">Documentation/);
+  const pages = readdirSync(new URL('wiki/', root)).filter(file => file.endsWith('.md'));
+  assert.ok(pages.includes('_Sidebar.md'));
+  assert.equal(articles.length, pages.length - 1);
+  for (const file of pages) {
+    const content = readFileSync(join(preview, 'wiki', file), 'utf8');
+    for (const [, link] of content.matchAll(/\]\(([^)]+)\)/g)) {
+      assert.equal(new URL(link).protocol, 'https:', link);
+      const prefix = 'https://github.com/michealmueller/qops/wiki/';
+      const images = 'https://raw.githubusercontent.com/wiki/michealmueller/qops/';
+      if (link.startsWith(prefix)) assert.ok(pages.includes(link.slice(prefix.length) + '.md'), link);
+      if (link.startsWith(images)) assert.ok(existsSync(join(preview, 'wiki', link.slice(images.length))), link);
+    }
+  }
+  for (const article of articles) {
+    const body = readFileSync(article, 'utf8');
+    assert.equal(body.match(/aria-current="page"/g)?.length, 1, article.href);
+    assert.match(body, /<h1\b/);
+  }
+});
+
+test('repository documentation links resolve', () => {
+  for (const name of ['README.md', 'CHANGELOG.md', 'docs/ROADMAP.md', 'docs/WIKI.md', 'docs/SIGNPATH.md']) {
+    const page = new URL(name, root);
+    for (const [, link] of readFileSync(page, 'utf8').replace(/`[^`\n]*`/g, '').matchAll(/\]\(([^)]+)\)/g)) {
+      const target = new URL(link, page);
+      if (target.protocol === 'https:') continue;
+      const fragment = target.hash.slice(1);
+      target.hash = '';
+      assert.ok(target.href.startsWith(root.href) && existsSync(target), name + ' ' + link);
+      if (fragment) {
+        const headings = [...readFileSync(target, 'utf8').matchAll(/^#+ (.+)$/gm)]
+          .map(([, title]) => title.toLowerCase().replace(/[^\w -]/g, '').replaceAll(' ', '-'));
+        assert.ok(headings.includes(fragment), name + ' ' + link);
+      }
+    }
+  }
+});
+
 test('public routes, fragments and assets resolve under the GitHub project path', () => {
   assert.match(html, /href="privacy\/">Privacy policy/);
   assert.match(readFileSync(privacy, 'utf8'), /<h1>Privacy policy<\/h1>/);
@@ -48,10 +98,10 @@ test('public routes, fragments and assets resolve under the GitHub project path'
   assert.match(html, /id="signing"/);
   assert.match(readFileSync(privacy, 'utf8'), /href="\.\.\/signing\/">Code signing policy/);
   assert.match(readFileSync(signing, 'utf8'), /<h1>Code signing policy<\/h1>/);
-  for (const page of [home, privacy, signing, downloads]) {
+  for (const page of [home, privacy, signing, downloads, ...articles]) {
     for (const [, link] of readFileSync(page, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
-      if (link.startsWith('https://')) continue;
       const path = new URL(link, page);
+      if (path.protocol === 'https:') continue;
       const id = path.hash.slice(1);
       path.hash = '';
       const file = path.pathname.endsWith('/') ? new URL('index.html', path) : path;
