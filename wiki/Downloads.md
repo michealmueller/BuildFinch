@@ -1,0 +1,17 @@
+# Downloads
+
+To install QuantumOps itself, see [Installation](Installation.md). The **Downloads** screen inside the app manages artifacts from Expo.
+
+1. In [Builds](Expo-Build-Manager.md), choose a finished build with an available file and select **Download**.
+2. Choose where to save the file. Use **Choose folder** to change where future save dialogs start.
+3. Open **Downloads** to see the queue. The default is two simultaneous downloads. Set **Parallel downloads** from one to four.
+
+![Downloads showing the queue, folder preferences and history](images/Downloads.png)
+
+## Recover or check a transfer
+
+Pause keeps the connection and its queue slot. If it times out, use **Retry** with the original project selected. Quitting the app cancels unfinished transfers. They do not resume across restarts.
+
+**Saved locally** means a previously downloaded file still exists. Select **Verify** in History to compare its contents with the checksum recorded at download time. If the check fails, download a fresh copy before using it.
+
+**Clear history** removes the records and checksums. Files stay in the destination folder.

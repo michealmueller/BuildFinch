@@ -1,0 +1,21 @@
+# Service Monitor
+
+Use **Home → Service Monitor** to check a service you manage. Checks run directly from this computer. A failed check can reflect a local network problem.
+
+![Service Monitor with two fictional healthy services](images/Monitor.png)
+
+## Add a check
+
+1. Enter a short name and a read-only HTTP or HTTPS health URL. Choose an endpoint that accepts GET requests. Leave credentials, query strings and fragments out of the URL.
+2. Expand **Group and check settings** to set a group, slow-response threshold, timeout and failure count.
+3. Select **Add service**. The first check runs immediately. Choose a recurring interval of 1, 5 or 15 minutes.
+
+## Interpret the results
+
+**Check** refreshes one service. **Check now** includes every active service, even rows hidden by a filter. A slow response and a failed request have different meanings. Review the HTTP status and latency before changing thresholds.
+
+With **Desktop alerts** enabled, the failure count controls when an alert appears. A service can show Down before reaching that count. Recovery alerts follow an announced outage. Certificate warnings begin within 14 days of expiry.
+
+## Stop checking
+
+Use **Pause** to retain the history or **Remove** to delete that service and its local history. Closing to the tray can leave monitoring active. Quit the app to stop all checks.

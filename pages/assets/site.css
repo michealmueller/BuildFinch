@@ -30,6 +30,9 @@ header { position: sticky; top: 0; z-index: 5; background: #050c0dda; backdrop-f
 .bar, nav, footer .wrap, .brand, .button, .toast, .packages article { display: flex; align-items: center; gap: 1em }
 .bar, nav, footer .wrap { gap: clamp(18px, 3vw, 48px); font-size: .94rem }
 .bar { min-height: 80px; font-weight: 560 }
+@media (min-width: 801px) and (max-width: 1040px) {
+  .bar, .bar nav { gap: 1.4vw; font-size: .86rem }
+}
 header a, footer a, .button, .packages a { text-decoration: none; color: inherit }
 header a:hover, footer a:hover { color: var(--mint) }
 .brand { gap: .42em; font-size: clamp(20px, 2vw, 28px); font-weight: 780; letter-spacing: -.04em; margin-right: auto; color: var(--ink) }
@@ -106,6 +109,23 @@ li h3 { display: inline }
 code { overflow-wrap: anywhere }
 .policy { max-width: 760px; line-height: 1.75 }
 .policy h2 { margin-top: 2em }
+.guides { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 6% }
+.guides aside { padding-top: 64px }
+.guides details { position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow: auto; padding: 14px 0 }
+.guides nav, .guides ol { display: block; margin: 1em 0 }
+.guides nav ul { list-style: none; padding: 0 }
+.guides nav li a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-radius: 6px }
+.guides nav li a:hover, .guides nav [aria-current] { background: var(--surface); color: var(--mint) }
+.guides article { overflow-wrap: anywhere }
+.guides article li { margin-bottom: .6em; color: var(--muted) }
+.guides strong { color: var(--ink) }
+.guides article img { display: block; width: 100%; margin: 2em 0; border: 1px solid var(--line); border-radius: 12px }
+@media (max-width: 800px) {
+  .guides { display: block }
+  .guides aside, .guides article { padding-top: 24px }
+  .guides nav ul { display: grid; grid-template-columns: 1fr 1fr }
+  .guides details { max-height: none }
+}
 footer { border-top: 1px solid var(--line); color: var(--muted) }
 footer .wrap { padding-block: 36px; flex-wrap: wrap }
 @media (min-width: 801px) {

@@ -52,14 +52,14 @@ Build and verify all four packages on main. Introduce the signing key for subseq
 - Keep dated update history, send ready alerts and offer rollback with a verified Windows reinstall fallback.
 - Exercise tampering, rejected signatures and failed recovery using isolated tests.
 
-See [update security](../README.md#whats-new-in-35). Production publisher signing and Apple notarization remain separate follow-ups.
+See [update security](../CHANGELOG.md#whats-new-in-35). Production publisher signing and Apple notarization remain separate follow-ups.
 
 ## 3.4.0 · Automatic updates
 
 QuantumOps checks the public GitHub release feed on startup and daily or weekly.
 Manual checks, release notes, reminders, skipped versions, cancellable background
 downloads, SHA-256 checks, signed manifests, Update & Restart and recovery diagnostics
-are covered in the [update guide](../README.md#whats-new-in-34).
+are covered in the [update guide](../CHANGELOG.md#whats-new-in-34).
 See [release signing](../packaging/README.md#signed-github-updates) for maintainer setup.
 
 ## 3.3.x · Project discovery, distribution and licensing
@@ -79,7 +79,7 @@ Version 3.3.2 introduced the MIT license and interactive installer launch hooks.
 - Offer taskbar minimization and keep the app reachable during tray outages.
 - Include registration, last check, recoveries and close behavior in diagnostics.
 
-See [Background activity](../README.md#whats-new-in-32) for the settings and platform differences.
+See [Background activity](../CHANGELOG.md#whats-new-in-32) for the settings and platform differences.
 
 ## 3.1.0 · Permission-aware navigation
 
@@ -91,11 +91,11 @@ See [Background activity](../README.md#whats-new-in-32) for the settings and pla
 - Distinguish explicit denials from connection failures and unavailable data.
 - Skip restricted usage, budget and payment queries and clear stale financial details.
 
-See the [permissions guide](../README.md#whats-new-in-31) for access requirements and recovery steps.
+See the [permissions guide](../CHANGELOG.md#whats-new-in-31) for access requirements and recovery steps.
 
 ## 3.0.0 · Application management
 
-QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](../README.md#whats-new-in-30).
+QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](../CHANGELOG.md#whats-new-in-30).
 
 | Feature | What users can expect |
 | --- | --- |
@@ -140,7 +140,7 @@ Help teams answer two questions. How much are we spending on builds, and which p
 
 ### 2.10.0 delivery notes
 
-The [Costs page](../README.md#features-introduced-in-210) uses authorized Expo usage queries. Monthly budgets use estimated pre-credit spend in UTC calendar months. Expo cycles, credit balances, estimated overage and account payment status stay separate. Confirm billed amounts in the original Expo receipt.
+The [Costs page](../CHANGELOG.md#features-introduced-in-210) uses authorized Expo usage queries. Monthly budgets use estimated pre-credit spend in UTC calendar months. Expo cycles, credit balances, estimated overage and account payment status stay separate. Confirm billed amounts in the original Expo receipt.
 
 Expo documents [invoice and receipt downloads](https://docs.expo.dev/billing/invoices-and-receipts/) as PDFs for owners and admins. Those account documents do not provide a reliable per-build data contract. No PDF or billing CSV import is included. Revisit import if a structured export provides build IDs, currencies, credits and billing dates.
 
@@ -151,9 +151,13 @@ Expo documents [invoice and receipt downloads](https://docs.expo.dev/billing/inv
 - A project switcher, unread and download badges, and connection status in the sidebar.
 - A searchable command palette for pages and actions. A compact drawer keeps navigation available on narrower windows.
 
-See the [navigation guide](../README.md#features-introduced-in-211) for shortcuts and responsive behavior.
+See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for shortcuts and responsive behavior.
 
 ## Backlog · Unscheduled
+
+**Local privacy controls** could include a session-only mode covering Expo credentials, project selections, favorites, saved searches, monitoring, budgets and histories. Decide which preferences should survive a restart and how to handle files people explicitly download or export. Explain what **Forget token** removes and report any cleanup failures. Test sign-in, tray use, project switching and restart with fictional data.
+
+**Optional engagement metrics** could help prioritize improvements by counting tool opens and completed actions. The proposal would keep collection off by default, require opt-in and avoid persistent identifiers, project data, URLs, paths and free text. Review provider logs, retention, withdrawal of consent and privacy disclosures before deciding whether to proceed. No provider or release is selected.
 
 **Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
 
