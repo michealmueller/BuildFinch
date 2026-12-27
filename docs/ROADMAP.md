@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.6.4 · Service Monitor
+
+- Group services, search by name or URL and filter by status. Check one service without refreshing the others.
+- Set slow response and timeout thresholds per service. Preserve existing readings and defaults across upgrades.
+- Choose how many consecutive failures trigger a desktop alert. Include the group and last known success, then report recovery once.
+
 ## 3.6.3 · Test maintenance
 
 - Replace the legacy xUnit v2 packages with xUnit v3 and keep headless Avalonia tests running under VSTest. See the [migration results](TESTING.md#xunit-v3-migration-sec-002).

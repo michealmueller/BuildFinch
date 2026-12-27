@@ -89,17 +89,37 @@ partial class MainWindow
         var add = ActionButton("Add service", primary: true);
         var feedback = Description("");
         feedback.Foreground = Color("#AC3041");
-        var summary = Label("", 15, Muted, true);
+        var fields = new ServiceFields(new(), compact: false);
+        var advanced = new Expander
+        {
+            Header = "Group and check settings", Content = fields.Form,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        var healthy = Label("", 15, "#087253", true);
+        var slow = Label("", 15, "#98362D", true);
+        var down = Label("", 15, "#AC3041", true);
+        var paused = Label("", 15, Muted, true);
+        var totals = LineUp("*,*,*,*", Box(healthy, "#E1F7EE", new(16, 10), 10),
+            Box(slow, "#FFECE6", new(16, 10), 10), Box(down, "#FFECEF", new(16, 10), 10),
+            Box(paused, "#EFF2F6", new(16, 10), 10));
+        var summary = Label("", 14, Muted, true);
         var rows = new StackPanel { Spacing = 10 };
         string? error = null, removing = null, expanded = null;
+        var filters = new ServiceFilters();
+        filters.Changed += Draw;
         void Draw()
         {
             var services = monitor.Options.Services;
-            var active = services.Where(s => !s.Paused).ToArray();
-            int Count(string state) => active.Count(s => s.Latest?.State == state);
-            summary.Text = $"{Count("Healthy")} healthy     {Count("Slow")} slow     {Count("Down")} down     " +
-                $"{services.Length - active.Length} paused" + (monitor.Checking ? "     Checking…" : "");
-            check.IsEnabled = active.Length > 0 && !monitor.Checking;
+            var visible = filters.Apply(services);
+            int Count(string state) => services.Count(s => s.State == state);
+            healthy.Text = $"{Count("Healthy")} healthy";
+            slow.Text = $"{Count("Slow")} slow";
+            down.Text = $"{Count("Down")} down";
+            paused.Text = $"{Count("Paused")} paused";
+            summary.Text = $"Showing {visible.Length} of {services.Length} services" +
+                (Count("Pending") > 0 ? $" · {Count("Pending")} pending" : "") + (monitor.Checking ? " · Checking…" : "");
+            check.IsEnabled = HasServices && !monitor.Checking;
+            totals.IsVisible = filters.Bar.IsVisible = services.Length > 0;
             feedback.Text = error ?? monitor.Warning ?? configuration.Warning ?? "";
             feedback.IsVisible = feedback.Text.Length > 0;
             rows.Children.Clear();
@@ -107,59 +127,78 @@ partial class MainWindow
                 rows.Children.Add(Box(Stack(false, 8, Label("No services yet", 18, Ink, true),
                     Description("Add a health endpoint above. The first check runs immediately, then repeats while QuantumOps is running.")),
                     "White", new(24), 12));
-            foreach (var service in services)
+            else if (visible.Length == 0)
+                rows.Children.Add(Description("No services match. Clear filters to see all services."));
+            foreach (var group in visible.GroupBy(s => s.GroupName, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
             {
-                var last = service.Latest;
-                string state = service.Paused ? "Paused" : last?.State ?? "Pending";
-                var (ink, fill) = state switch
-                {
-                    "Healthy" => ("#087253", "#E1F7EE"),
-                    "Down" => ("#AC3041", "#FFECEF"),
-                    "Slow" => ("#98362D", "#FFECE6"),
-                    _ => (Muted, "#EFF2F6")
-                };
-                var badge = Box(Label(state, 13, ink, true), fill, new(10, 5), 12);
-                badge.VerticalAlignment = VerticalAlignment.Center;
-                var identity = Stack(false, 4, Label(service.Name, 16, Ink, true), Label(service.Url, 13, Muted));
-                ToolTip.SetTip(identity, service.Url);
-                var rename = ActionButton("Rename");
-                rename.Click += (_, _) => ShowServiceRename(service, rename);
-                var pause = ActionButton(service.Paused ? "Resume" : "Pause");
-                pause.Click += (_, _) => { removing = null; monitor.Change(service, remove: false); };
-                var remove = ActionButton("Remove");
-                remove.Click += (_, _) => { removing = service.Url; Draw(); };
-                var history = ActionButton(expanded == service.Url ? "Hide history" : "History");
-                history.IsEnabled = last != null;
-                history.Click += (_, _) => { expanded = expanded == service.Url ? null : service.Url; Draw(); };
-                var body = Stack(false, 13, LineUp("Auto,*,Auto,Auto,Auto,Auto", badge, identity, history, rename, pause, remove));
-                if (last != null)
-                {
-                    var cert = last.Expires is { } end ? $"TLS expires {end:yyyy-MM-dd}" :
-                        service.Url.StartsWith("https:") ? "TLS unavailable" : "No TLS";
-                    var ratio = (double)service.History.Count(r => r.Up) / service.History.Length;
-                    body.Children.Add(LineUp("*,*,*,*", Label($"{last.Result} · {last.Milliseconds} ms", 13, Ink, true),
-                        Label($"{ratio:P1} OK · {service.History.Length} {(service.History.Length == 1 ? "check" : "checks")}", 13, Muted),
-                        Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted)));
-                    body.Children.Add(ServiceTimeline(service.History));
-                    if (expanded == service.Url)
-                    {
-                        var readings = new StackPanel { Spacing = 6 };
-                        foreach (var sample in service.History.Reverse())
-                            readings.Children.Add(LineUp("2*,*,*,*", Label(sample.At.LocalDateTime.ToString("G"), 13, Muted),
-                                Label(sample.State, 13, sample.Up ? Ink : "#AC3041"), Label(sample.Result, 13), Label($"{sample.Milliseconds} ms", 13)));
-                        body.Children.Add(new ScrollViewer { Content = readings, MaxHeight = 180 });
-                    }
-                }
-                if (removing == service.Url)
-                {
-                    var confirm = ActionButton("Confirm removal");
-                    confirm.Click += (_, _) => { removing = null; monitor.Change(service, remove: true); };
-                    var cancel = ActionButton("Cancel");
-                    cancel.Click += (_, _) => { removing = null; Draw(); };
-                    body.Children.Add(LineUp("*,Auto,Auto", Label("Remove this service and its local history?"), cancel, confirm));
-                }
-                rows.Children.Add(Box(body, "White", new(20, 16), 12));
+                var active = group.Count(s => !s.Paused);
+                var health = active == 0 ? "All paused" : $"{group.Count(s => s.State == "Healthy")} healthy · {active} active";
+                rows.Children.Add(LineUp("*,Auto", Label(group.Key, 16, Ink, true), Label(health, 13, Muted)));
+                foreach (var service in group) DrawService(service);
             }
+        }
+
+        void DrawService(MonitoredService service)
+        {
+            var last = service.Latest;
+            string state = service.State;
+            var (ink, fill) = state switch
+            {
+                "Healthy" => ("#087253", "#E1F7EE"),
+                "Down" => ("#AC3041", "#FFECEF"),
+                "Slow" => ("#98362D", "#FFECE6"),
+                _ => (Muted, "#EFF2F6")
+            };
+            var badge = Box(Label(state, 13, ink, true), fill, new(10, 5), 12);
+            badge.VerticalAlignment = VerticalAlignment.Center;
+            var identity = Stack(false, 4, Label(service.Name, 16, Ink, true), Label(service.Url, 13, Muted));
+            ToolTip.SetTip(identity, service.Url);
+            var checking = monitor.IsChecking(service.Url);
+            var single = ActionButton(checking ? "Checking…" : "Check");
+            single.IsEnabled = !service.Paused && !checking;
+            AutomationProperties.SetName(single, $"Check {service.Name}");
+            single.Click += async (_, _) => await monitor.CheckOne(service.Url);
+            var settings = ActionButton("Check settings");
+            settings.Click += (_, _) => ShowServiceRules(service, settings);
+            var rename = ActionButton("Rename");
+            rename.Click += (_, _) => ShowServiceRename(service, rename);
+            var pause = ActionButton(service.Paused ? "Resume" : "Pause");
+            pause.Click += (_, _) => { removing = null; monitor.Change(service, remove: false); };
+            var remove = ActionButton("Remove");
+            remove.Click += (_, _) => { removing = service.Url; Draw(); };
+            var history = ActionButton(expanded == service.Url ? "Hide history" : "History");
+            history.IsEnabled = last != null;
+            history.Click += (_, _) => { expanded = expanded == service.Url ? null : service.Url; Draw(); };
+            var body = Stack(false, 13, LineUp("Auto,*,Auto,Auto,Auto,Auto,Auto,Auto",
+                badge, identity, single, history, settings, rename, pause, remove));
+            if (last != null)
+            {
+                var cert = last.Expires is { } end ? $"TLS expires {end:yyyy-MM-dd}" :
+                    service.Url.StartsWith("https:") ? "TLS unavailable" : "No TLS";
+                var ratio = (double)service.History.Count(r => r.Up) / service.History.Length;
+                body.Children.Add(LineUp("*,*,*,*", Label($"{last.Result} · {last.Milliseconds} ms", 13, Ink, true),
+                    Label($"{ratio:P1} OK · {service.History.Length} {(service.History.Length == 1 ? "check" : "checks")}", 13, Muted),
+                    Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted)));
+                body.Children.Add(ServiceTimeline(service.History));
+                if (expanded == service.Url)
+                {
+                    var readings = new StackPanel { Spacing = 6 };
+                    foreach (var sample in service.History.Reverse())
+                        readings.Children.Add(LineUp("2*,*,*,*", Label(sample.At.LocalDateTime.ToString("G"), 13, Muted),
+                            Label(sample.State, 13, sample.Up ? Ink : "#AC3041"), Label(sample.Result, 13), Label($"{sample.Milliseconds} ms", 13)));
+                    body.Children.Add(new ScrollViewer { Content = readings, MaxHeight = 180 });
+                }
+            }
+            if (removing == service.Url)
+            {
+                var confirm = ActionButton("Confirm removal");
+                confirm.Click += (_, _) => { removing = null; monitor.Change(service, remove: true); };
+                var cancel = ActionButton("Cancel");
+                cancel.Click += (_, _) => { removing = null; Draw(); };
+                body.Children.Add(LineUp("*,Auto,Auto", Label("Remove this service and its local history?"), cancel, confirm));
+            }
+            rows.Children.Add(Box(body, "White", new(20, 16), 12));
         }
 
         void Configure()
@@ -177,21 +216,26 @@ partial class MainWindow
         };
         add.Click += (_, _) =>
         {
-            error = monitor.Add(name.Text ?? "", url.Text ?? "");
+            var rules = fields.Read();
+            error = monitor.Add(name.Text ?? "", url.Text ?? "", rules);
+            if (rules.Validate() != null) advanced.IsExpanded = true;
             if (error == null)
             {
                 name.Clear();
                 url.Clear();
+                fields.Set(new());
+                advanced.IsExpanded = false;
             }
             Draw();
         };
         var heading = LineUp("*,Auto,Auto", Label("Service Monitor", 29, Ink, true), interval, check);
-        var intro = Box(Stack(false, 10, LineUp("2*,4*,Auto", name, url, add),
+        ToolTip.SetTip(check, "Check all active services, including those hidden by filters.");
+        var intro = Box(Stack(false, 10, LineUp("2*,4*,Auto", name, url, add), advanced,
             Description("Use a read-only health URL without secrets. Names, URLs and the last 60 checks are saved on this device."),
             feedback), "White", new(18), 12);
-        var panel = Stack(false, 18, back, heading, intro,
+        var panel = Stack(false, 14, back, heading, totals, intro, filters.Bar,
             LineUp("*,Auto,Auto", summary, alerts, background), rows,
-            Description("HTTP 2xx is healthy. Responses taking at least 1 second are slow. Alerts cover failures, recovery and certificates expiring within 14 days."));
+            Description("HTTP 2xx counts as success. Check settings control slow responses, timeouts and failure alerts. Certificate alerts start 14 days before expiry."));
         panel.Margin = new(32);
         panel.MaxWidth = 1100;
         panel.VerticalAlignment = VerticalAlignment.Top;

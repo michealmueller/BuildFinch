@@ -51,6 +51,12 @@ Use this map to choose focused tests during development. Run the whole solution 
 
 For native trials, use a disposable profile on each target OS. Verify credential storage across restart, login registration and removal, file pickers, desktop alerts and tray or taskbar restoration. Check the platform upgrade scenarios in the [packaging guide](../packaging/README.md). Headless fixtures and simulated installers cannot establish these results. Live Expo downloads require the explicit opt-in described below.
 
+## 3.6.4 Service Monitor
+
+Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Headless tests exercise the group and status filters, search, single checks, paused rows and settings validation at the minimum window width. A loopback server accepts a request without responding to verify the configured timeout.
+
+Regression tests load a pre-3.6.4 profile, preserve historical latency classifications and change thresholds during a request. Simulated failures cover transient errors, threshold crossing across restarts, recovery after the 60-reading history rolls over and independent certificate warnings.
+
 ## 3.6.1 system navigation
 
 NavigationTests checks that System stays docked across Home, local tools and Expo, and that opening System pages does not start Expo refresh. UpdateWindowTests and UpdateSecurityTests exercise the Updates page and Store behavior before Expo sign-in.
