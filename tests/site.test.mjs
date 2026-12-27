@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { releaseLinks } from '../pages/assets/site.js';
+import { desktopPlatform, releaseLinks } from '../pages/assets/site.js';
 
 const home = new URL('../pages/index.html', import.meta.url);
 const privacy = new URL('privacy/index.html', home);
@@ -43,4 +43,21 @@ test('public routes, fragments and assets resolve under the GitHub project path'
       if (id) assert.ok(readFileSync(file, 'utf8').includes('id="' + id + '"'), link);
     }
   }
+});
+
+test('recommend desktop installers while leaving Mac processor selection to the visitor', () => {
+  assert.equal(desktopPlatform('Windows NT 10.0; Win64; x64').file, expected[0]);
+  assert.equal(desktopPlatform('X11; Linux x86_64').file, expected[3]);
+  assert.equal(desktopPlatform('Macintosh; Intel Mac OS X').name, 'macOS');
+  assert.equal(desktopPlatform('Macintosh; Intel Mac OS X').file, undefined);
+  assert.equal(desktopPlatform('Macintosh; Intel Mac OS X', 5), undefined);
+  for (const ua of ['Android; Linux x86_64', 'iPhone', 'Linux armv8', 'CrOS', ''])
+    assert.equal(desktopPlatform(ua), undefined);
+});
+
+test('each feature opens its own preview with one initial selection', () => {
+  const views = [...html.matchAll(/aria-controls="(view-\d+)"/g)].map(match => match[1]);
+  assert.equal(new Set(views).size, 8);
+  assert.equal(html.match(/aria-expanded="true"/g).length, 1);
+  for (const view of views) assert.ok(html.includes('id="' + view + '"'));
 });

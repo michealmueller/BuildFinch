@@ -33,8 +33,8 @@ public class IconTests
             Assert.NotNull(bitmap);
             Assert.Equal((size, size), (bitmap.Width, bitmap.Height));
             Assert.Equal(0, bitmap.GetPixel(0, 0).Alpha);
-            Assert.Equal(new SKColor(0x15, 0x23, 0x3B), bitmap.GetPixel(size / 2, size / 2));
-            Assert.Equal(new SKColor(0x68, 0xDF, 0xCE), bitmap.GetPixel(size / 4, size / 2));
+            Assert.Equal(new SKColor(0x05, 0x0C, 0x0D), bitmap.GetPixel(size / 2, size / 2));
+            Assert.Equal(new SKColor(0x64, 0xE1, 0xCF), bitmap.GetPixel(size / 4, size / 2));
         }
         int[] required = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
         Assert.Subset(sizes, required.ToHashSet());

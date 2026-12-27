@@ -5,6 +5,10 @@ Add-Type -AssemblyName System.Drawing,PresentationCore
 $source = Get-Content "$PSScriptRoot/../src/QuantumOps/MainWindow.cs" -Raw
 if ($source -notmatch 'const string LogoPath\s*=\s*"([^"]+)"') { throw 'Missing desktop LogoPath.' }
 $logo = [Windows.Media.Geometry]::Parse($Matches[1]).GetFlattenedPathGeometry()
+$palette = Get-Content "$PSScriptRoot/../src/QuantumOps/AppPreferences.cs" -Raw
+if ($palette -notmatch 'const string Mint\s*=\s*"(#[A-Fa-f0-9]{6})"') { throw 'Missing mint brand color.' }
+$brand = [Drawing.ColorTranslator]::FromHtml($Matches[1])
+$midnight = [Drawing.ColorTranslator]::FromHtml('#050C0D')
 $bounds = $logo.Bounds
 $figure = $logo.Figures[0]
 if ($logo.Figures.Count -ne 1 -or !$figure.IsClosed -or $figure.Segments.Count -ne 1 -or
@@ -16,14 +20,14 @@ if ($SignatureOnly) {
     # One high-resolution wordmark for Avalonia, Windows Installer and the Mac welcome page.
     $bitmap = [Drawing.Bitmap]::new(1500,300,[Drawing.Imaging.PixelFormat]::Format24bppRgb)
     $g = [Drawing.Graphics]::FromImage($bitmap)
-    $mint = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#68DFCE'))
-    $fine = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#335969'),1)
+    $mint = [Drawing.SolidBrush]::new($brand)
+    $fine = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#304442'),1)
     $line = [Drawing.Pen]::new($mint,1.4)
     $font = [Drawing.Font]::new('Segoe UI Semibold',25,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
     try {
         $g.SmoothingMode = 'AntiAlias'
         $g.TextRenderingHint = 'AntiAliasGridFit'
-        $g.Clear([Drawing.ColorTranslator]::FromHtml('#15233B'))
+        $g.Clear($midnight)
         $g.ScaleTransform(3,3)
         for ($x=286; $x -le 500; $x+=18) {
             for ($y=8; $y -lt 100; $y+=18) { $g.FillEllipse($fine.Brush,$x,$y,1.6,1.6) }
@@ -70,9 +74,9 @@ foreach ($size in $renderSizes) {
     $rect.AddArc(18,18,13,13,0,90)
     $rect.AddArc(1,18,13,13,90,90)
     $rect.CloseFigure()
-    $navy = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#15233B'))
-    $mint = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#68DFCE'))
-    $g.FillPath($navy,$rect)
+    $tile = [Drawing.SolidBrush]::new($midnight)
+    $mint = [Drawing.SolidBrush]::new($brand)
+    $g.FillPath($tile,$rect)
     $g.ResetTransform()
     $padding = if ($size -lt 32) { 0.14 } else { 0.17 }
     $margin = [Math]::Round($size * $padding)
@@ -84,7 +88,7 @@ foreach ($size in $renderSizes) {
     $stream = [IO.MemoryStream]::new()
     $bitmap.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
     $images[$size]=$stream.ToArray()
-    foreach ($resource in $stream,$g,$rect,$navy,$mint,$bitmap) { $resource.Dispose() }
+    foreach ($resource in $stream,$g,$rect,$tile,$mint,$bitmap) { $resource.Dispose() }
 }
 $ico = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/../src/QuantumOps/QuantumOps.ico"))
 $ico.Write([byte[]](0,0,1,0,$sizes.Count,0))

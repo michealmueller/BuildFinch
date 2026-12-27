@@ -73,7 +73,7 @@ partial class MainWindow : Window
         new() { Data = Geometry.Parse(data), Foreground = Color(color), Width = size, Height = size };
     static Button ActionButton(string text, string? icon = null, bool primary = false)
     {
-        var color = primary ? "White" : Ink;
+        var color = primary ? Palette.OnPrimary : Ink;
         var label = Label(text, 13, color, true);
         var b = new Button { Content = icon == null ? label : Stack(true, 7, Glyph(icon, color), label),
             Background = Color(primary ? Palette.Primary : Palette.Surface), BorderBrush = Color(primary ? Palette.Primary : "#D3DDE9"),

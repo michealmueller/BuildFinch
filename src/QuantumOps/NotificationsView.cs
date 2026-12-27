@@ -251,7 +251,7 @@ partial class MainWindow
             CanResize = false, SystemDecorations = SystemDecorations.None,
             Title = "QuantumOps", Background = Color(Palette.Header),
             Content = Box(Stack(false, 6, Label($"QuantumOps   ·   {item.Title}", 15,
-                item.Failure ? "#FFB2B2" : "#68DFCE", true), message), Palette.Header, new(padding))
+                item.Failure ? "#FFB2B2" : Palette.Mint, true), message), Palette.Header, new(padding))
         };
         var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen != null)
