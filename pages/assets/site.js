@@ -92,10 +92,14 @@ function initShowcase(showcase) {
   }
   showcase.querySelectorAll('.tour').forEach(initTour);
   for (const button of switches) button.addEventListener('click', () => show(button));
+  function showLinkedTour() {
+    const target = location.hash === '#monitoring' ? 'operations' : 'builds';
+    show(switches.find(button => button.getAttribute('aria-controls') === target));
+  }
   window.addEventListener('hashchange', () => {
-    if (location.hash === '#monitoring') show(switches[0]);
+    if (location.hash === '#monitoring' || location.hash === '#features') showLinkedTour();
   });
-  show(switches[0]);
+  showLinkedTour();
   showcase.classList.add('ready');
 }
 
