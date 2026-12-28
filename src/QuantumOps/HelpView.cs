@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Customize QA checks, track testing status and keep release notes and private annotations for each version.";
+    const string ReleaseHighlights = "See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

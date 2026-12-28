@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.8.2 · Build intelligence
+
+- See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile.
+
 ## 3.8.1 · Release checklists
 
 - Customize QA checks, track testing status and keep release notes and private annotations for each version.
