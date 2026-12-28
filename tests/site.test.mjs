@@ -121,6 +121,15 @@ test('recommend desktop installers while leaving Mac processor selection to the 
     assert.equal(desktopPlatform(ua), undefined);
 });
 
+test('3.7 highlights link to the published guides and signing information', () => {
+  assert.match(html, /id="whats-new"/);
+  assert.match(html, /releases\/tag\/3\.7\.4/);
+  for (const guide of ['Domain-Health', 'Service-Monitor', 'Privacy-and-Security'])
+    assert.ok(html.includes('href="docs/' + guide + '.html"'));
+  assert.match(readFileSync(downloads, 'utf8'), /href="\.\.\/#whats-new"/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.7\.4/);
+});
+
 test('each feature opens its own preview with one initial selection', () => {
   const views = [...html.matchAll(/aria-controls="(view-\d+)"/g)].map(match => match[1]);
   assert.equal(new Set(views).size, 8);
