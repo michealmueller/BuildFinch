@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.8.3 Release assistant
+
+- Prepare store notes and copy or export a release report with platform details, readiness and QA progress.
+
 ## 3.8.2 Build intelligence
 
 - See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile.

@@ -81,8 +81,11 @@ partial class MainWindow
                 edit.Click += (_, _) => EditReview(group, edit);
                 var reviews = ReadReviews();
                 var review = ReleaseReview.For(group, reviews?.FirstOrDefault(r => r.Matches(group)));
-                card.Children.Add(LineUp("*,Auto", Description(reviews == null ? "Local review unavailable" :
-                    $"QA · {review.Status} · {review.Steps.Count(s => s.Done)} of {review.Steps.Length} complete"), edit));
+                var assistant = ActionButton("Release assistant");
+                assistant.IsEnabled = reviews != null;
+                assistant.Click += (_, _) => ReleaseAssistant(group, review, assistant);
+                card.Children.Add(LineUp("*,Auto,Auto", Description(reviews == null ? "Local review unavailable" :
+                    $"QA · {review.Status} · {review.Steps.Count(s => s.Done)} of {review.Steps.Length} complete"), edit, assistant));
                 card.Children.Add(Description("Build intelligence · Last 10 loaded outcomes per platform and profile through this build, compared with the previous 10. Failure changes use percentage points."));
                 foreach (var build in group.Platforms)
                 {
