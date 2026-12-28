@@ -313,7 +313,7 @@ partial class MainWindow : Window
             }
             if (lifetime.IsCancellationRequested) return;
             var automaticFiles = !append && !offline && cached == null && target == path && page.Source == "expo"
-                ? BuildAutomation.Completions(fresh.Concat(extra), builds, lastRefresh != null).ToArray() : [];
+                ? BuildAutomation.Completions(fresh.Concat(extra), builds, lastRefresh != null, activity.WasRunning).ToArray() : [];
             var recovering = offline;
             offline = cached != null;
             path = target;

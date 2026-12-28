@@ -146,6 +146,7 @@ sealed class ActivityFeed(string? folder = null)
     int pendingIndex;
 
     // Keep polling work bounded, rotating past builds that can no longer be resolved.
+    public bool WasRunning(string id) => seen.TryGetValue(id, out var status) && Running(status);
     public string[] PendingOutside(IEnumerable<string> current)
     {
         var missing = seen.Where(pair => Running(pair.Value)).Select(pair => pair.Key).Except(current).ToArray();

@@ -5,7 +5,8 @@ namespace QuantumOps;
 
 record ReviewStep(string Name, bool Done);
 record ReleaseReview(string Version, string Environment, string? Android, string? Ios,
-    ReviewStep[] Steps, string Status, string Notes, string PrivateNotes)
+    ReviewStep[] Steps, string Status, string Notes, string PrivateNotes, bool Pinned = false, string Tags = "", string Target = "Both platforms",
+    string AndroidTags = "", string IosTags = "")
 {
     public static readonly string[] States = ["Untested", "Testing", "Passed", "Failed"];
     public bool Matches(ReleaseGroup group) => Version == group.Version && Environment == group.Environment;
@@ -14,13 +15,16 @@ record ReleaseReview(string Version, string Environment, string? Android, string
     {
         var current = new ReleaseReview(group.Version, group.Environment, group.Android?.Id, group.Ios?.Id,
             [new("Install and launch", false), new("Verify core flows", false), new("Review permissions", false)],
-            States[0], "", "");
+            States[0], "", "", Target: group.Target);
         if (prior == null || !prior.Matches(group)) return current;
-        if (current.Android == prior.Android && current.Ios == prior.Ios) return prior;
+        if (current.Android == prior.Android && current.Ios == prior.Ios && current.Target == prior.Target &&
+            (prior.Status != "Passed" || group.State == "Ready for review")) return prior;
         return current with
         {
             Steps = prior.Steps.Select(s => s with { Done = false }).ToArray(),
-            Notes = prior.Notes, PrivateNotes = prior.PrivateNotes
+            Notes = prior.Notes, PrivateNotes = prior.PrivateNotes, Tags = prior.Tags, Pinned = prior.Pinned,
+            AndroidTags = current.Android == prior.Android ? prior.AndroidTags : "",
+            IosTags = current.Ios == prior.Ios ? prior.IosTags : ""
         };
     }
 }
@@ -83,6 +87,10 @@ partial class MainWindow
             Text = value, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
             MinHeight = 80, MaxHeight = 150, MaxLength = 4000
         };
+        var pin = new CheckBox { Content = "Pin release", IsChecked = review.Pinned };
+        var tags = new TextBox { Text = review.Tags, MaxLength = 150, Watermark = "Tags separated by commas" };
+        var androidTags = new TextBox { Text = review.AndroidTags, Watermark = "Android build tags", MaxLength = 150, IsVisible = group.Android != null };
+        var iosTags = new TextBox { Text = review.IosTags, Watermark = "iOS build tags", MaxLength = 150, IsVisible = group.Ios != null };
         var notes = Editor(review.Notes);
         var annotations = Editor(review.PrivateNotes);
         var close = ActionButton("Cancel");
@@ -94,8 +102,17 @@ partial class MainWindow
             var updated = review with
             {
                 Steps = steps.Select(s => new ReviewStep((string)s.Content!, s.IsChecked == true)).ToArray(),
+                AndroidTags = androidTags.Text?.Trim() ?? "", IosTags = iosTags.Text?.Trim() ?? "",
+                Pinned = pin.IsChecked == true, Tags = tags.Text?.Trim() ?? "",
                 Status = (string)status.SelectedItem!, Notes = notes.Text ?? "", PrivateNotes = annotations.Text ?? ""
             };
+            if (updated.Status == "Passed" && !ReleaseGroup.From(builds).Any(g => updated.Matches(g) &&
+                g.Android?.Id == updated.Android && g.Ios?.Id == updated.Ios &&
+                (g with { Target = updated.Target }).State == "Ready for review"))
+            {
+                feedback.Text = "Check the latest builds. Every target needs an available package.";
+                return;
+            }
             if (updated.Status == "Passed" && (updated.Steps.Length == 0 || updated.Steps.Any(s => !s.Done)))
             {
                 feedback.Text = "Complete every check before marking testing as passed.";
@@ -119,7 +136,7 @@ partial class MainWindow
             if (current == Section.Releases) DrawReleases();
         };
         var body = Stack(false, 10, Label($"Review {group.Version} · {group.Environment}", 21, Ink, true),
-            LineUp("*,Auto", Label("Testing status", 15, Ink, true), status), list,
+            LineUp("Auto,*", pin, tags), androidTags, iosTags, LineUp("*,Auto", Label("Testing status", 15, Ink, true), status), list,
             LineUp("*,Auto", input, add), Label("Release notes", 14, Ink, true), notes,
             Label("Private annotations", 14, Ink, true), annotations, feedback, Stack(true, 8, save, close, clear));
         ShowOverlay(new ScrollViewer { Content = body }, close, from, 650);

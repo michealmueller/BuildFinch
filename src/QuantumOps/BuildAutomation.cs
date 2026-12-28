@@ -13,14 +13,14 @@ record BuildAutomation(bool Enabled = false, string Platform = "Any platform", s
         (Platform == AlertRule.AnyPlatform || build.PlatformName == Platform);
 
     public static IEnumerable<Build> Completions(IEnumerable<Build> incoming, IEnumerable<Build> previous,
-        bool hadSnapshot = false)
+        bool hadSnapshot = false, Func<string, bool>? wasRunning = null)
     {
         var known = previous.DistinctBy(b => b.Id).ToDictionary(b => b.Id);
         if (known.Count == 0 && !hadSnapshot) yield break;
         var newest = known.Count == 0 ? DateTimeOffset.MinValue : known.Values.Max(b => b.CreatedAt);
         foreach (var b in incoming.DistinctBy(b => b.Id))
             if (b.Available && (known.TryGetValue(b.Id, out var prior) ?
-                ActivityFeed.Running(prior.Status) : b.CreatedAt > newest)) yield return b;
+                ActivityFeed.Running(prior.Status) : wasRunning?.Invoke(b.Id) == true || b.CreatedAt > newest)) yield return b;
     }
 
     public bool Eligible(DownloadRecord record, string project, DateTimeOffset now) =>

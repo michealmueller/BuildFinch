@@ -2,6 +2,21 @@ namespace QuantumOps.Tests;
 
 public class ReleaseTests
 {
+    [Fact]
+    public void SinglePlatformReviewsAndOffPageCompletions()
+    {
+        var a = Sample("a", "ANDROID", 1);
+        var group = new ReleaseGroup("2", "Production", a, null, "Android");
+        Assert.Equal("Ready for review", group.State);
+        var passed = ReleaseReview.For(group, null) with { Status = "Passed", Pinned = true, Tags = "beta", AndroidTags = "QA" };
+        var reset = ReleaseReview.For(group with { Android = a with { Status = "ERRORED" } }, passed);
+        Assert.Equal("Untested", reset.Status);
+        Assert.True(reset.Pinned);
+        Assert.Empty(ReleaseReview.For(group with { Android = a with { Id = "next" } }, passed).AndroidTags);
+        Assert.Equal("beta", reset.Tags);
+        Assert.Equal([a], BuildAutomation.Completions([a], [Sample("b", "IOS", 2)], true, id => id == "a"));
+    }
+
     static Build Sample(string id, string platform, int day, string version = "2") =>
         new(id, platform, "FINISHED", "production", version, "20",
             DateTimeOffset.UnixEpoch.AddDays(day), false, platform == "IOS" ? "ipa" : "aab", null);
@@ -86,7 +101,7 @@ public class ReleaseTests
     [Fact]
     public void AReplacementBuildRequiresFreshTesting()
     {
-        var group = ReleaseGroup.From([Sample("a", "ANDROID", 1)]).Single();
+        var group = ReleaseGroup.From([Sample("a", "ANDROID", 1), Sample("old", "IOS", 1)]).Single();
         var review = ReleaseReview.For(group, null) with
         {
             Status = "Passed", Notes = "Visible", PrivateNotes = "Local", Steps = [new("Launch", true)]
