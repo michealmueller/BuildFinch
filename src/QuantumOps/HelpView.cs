@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Cancel active builds, retry failed Android or iOS builds and start builds from a trusted local project using EAS CLI.";
+    const string ReleaseHighlights = "Watch up to five Expo projects together, review recent activity and receive cross-project alerts without switching workspaces.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

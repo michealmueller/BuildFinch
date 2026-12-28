@@ -252,6 +252,7 @@ partial class MainWindow : Window
             CancelCosts();
             ClosePicker();
             tray?.Dispose();
+            StopWatching();
             RefreshTimer.Stop();
             expiryTimer.Stop();
             StopBuildClock();
@@ -269,7 +270,7 @@ partial class MainWindow : Window
 
     internal Task AutoRefresh() =>
         preferences.Value.Seconds == 0 || closing || lifetime.IsCancellationRequested
-            ? Task.CompletedTask : Load(false, true);
+            ? Task.CompletedTask : Task.WhenAll(Load(false, true), RefreshWatched());
 
     async Task Load(bool append, bool automatic = false, Page? initial = null, CachedCatalog? cached = null)
     {
