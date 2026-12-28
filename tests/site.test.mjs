@@ -121,10 +121,16 @@ test('recommend desktop installers while leaving Mac processor selection to the 
     assert.equal(desktopPlatform(ua), undefined);
 });
 
+test('Expo builds leads the tour and is selected by default', () => {
+  const switches = [...html.matchAll(/aria-controls="([^"]+)" aria-pressed="(true|false)"/g)];
+  assert.deepEqual(switches.map(m => m.slice(1)), [['builds', 'true'], ['operations', 'false']]);
+  assert.ok(html.indexOf('id="builds"') < html.indexOf('id="operations"'));
+});
+
 test('monitoring previews link to guides and release links stay current', () => {
-  const section = html.match(/<section[^>]+id="features"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(section, /Monitoring &amp; Diagnostics/);
-  assert.deepEqual([...section.matchAll(/<\/span>(.*?)<\/button>/g)].map(m => m[1]).slice(0, 6), [
+  const section = html.match(/<div class="tour" id="operations"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(html, /Monitoring &amp; Diagnostics<\/button>/);
+  assert.deepEqual([...section.matchAll(/<\/span>(.*?)<\/button>/g)].map(m => m[1]), [
     'Operations Dashboard', 'Domain Health', 'Service Monitoring',
     'Incident Management', 'Reporting &amp; Analytics', 'Privacy Controls'
   ]);
