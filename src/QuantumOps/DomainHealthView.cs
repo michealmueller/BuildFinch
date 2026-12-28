@@ -77,11 +77,29 @@ partial class MainWindow
         var reputationRows = Stack(false, 8);
         var copy = ActionButton("Copy report");
         var export = ActionButton("Export JSON");
+        var pdf = ActionButton("Export PDF");
         var preview = new SelectableTextBlock { Foreground = Color(Ink), TextWrapping = TextWrapping.Wrap };
         var report = Stack(false, 8, new Expander { Header = "Preview redacted JSON", Content = preview,
-            HorizontalAlignment = HorizontalAlignment.Stretch }, Stack(true, 10, copy, export));
+            HorizontalAlignment = HorizontalAlignment.Stretch }, Stack(true, 10, copy, export, pdf));
         report.IsVisible = false;
         DomainFinding[] checks = [], lists = [];
+        pdf.Click += async (_, _) =>
+        {
+            if (picking) return;
+            picking = true;
+            try
+            {
+                var bytes = AvailabilityRow.Pdf("Domain Health / redacted", DateTimeOffset.UtcNow,
+                    checks.Concat(lists).Select(f => (f.Check, f.Status)));
+                var path = await pickFile(new() { Title = "Save redacted PDF", SuggestedFileName = "domain-health.pdf",
+                    DefaultExtension = "pdf", ShowOverwritePrompt = true });
+                if (path == null) return;
+                await File.WriteAllBytesAsync(path, bytes);
+                feedback.Text = "Saved redacted PDF.";
+            }
+            catch (Exception) { feedback.Text = "Could not create PDF."; }
+            finally { picking = false; }
+        };
         CancellationTokenSource? active = null;
 
         void Draw(StackPanel panel, DomainFinding[] rows)

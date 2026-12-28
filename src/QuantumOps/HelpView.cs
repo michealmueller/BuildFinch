@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Review outage timelines, recovery times, notes and maintenance changes in Service Monitor.";
+    const string ReleaseHighlights = "Compare sampled uptime and response times and export reports in CSV, JSON or PDF.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
