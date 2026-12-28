@@ -38,43 +38,104 @@
       </div>
       <p class="release"><a href="downloads/">All downloads</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
     </section>
-    <section class="wrap highlights" id="monitoring" aria-labelledby="monitoring-title">
-      <h2 id="monitoring-title">Monitoring &amp; Diagnostics</h2>
-      <p>Check a domain, watch your services and investigate outages from your desktop. No Expo sign-in is required.</p>
-      <div class="highlights-grid">
-        <article>
-          <h3>Operations Dashboard</h3>
-          <p>Customize Home with pinned tools and widgets. See active outages, recent recoveries and upcoming expirations alongside build and download failures.</p>
-          <a href="docs/#operations-dashboard">Customize Home</a>
-        </article>
-        <article>
-          <h3>Domain Health</h3>
-          <p>Check DNS records, email policies and TLS certificates. Schedule checks while QuantumOps runs and get alerts when records change.</p>
-          <a href="docs/Domain-Health.html#scheduled-domain-monitoring">Schedule domain checks</a>
-        </article>
-        <article>
-          <h3>Service Monitoring</h3>
-          <p>Track sampled uptime and response times for HTTP and HTTPS endpoints. Set alert thresholds and schedule quiet hours for maintenance.</p>
-          <a href="docs/Service-Monitor.html#add-a-check">Add a service</a>
-        </article>
-        <article>
-          <h3>Incident Management</h3>
-          <p>Trace an outage from the first failed check to recovery. Review maintenance changes, add notes and export an incident report as JSON.</p>
-          <a href="docs/Service-Monitor.html#incident-history">Review incidents</a>
-        </article>
-        <article>
-          <h3>Reporting &amp; Analytics</h3>
-          <p>Compare availability and response times across a 7-day or 30-day period. Export service reports as CSV, JSON or PDF.</p>
-          <a href="docs/Service-Monitor.html#availability-reports">Explore availability reports</a>
-        </article>
-        <article>
-          <h3>Privacy Controls</h3>
-          <p>Choose how long to keep service history, review storage by file type or restart in session-only mode to keep your saved profile separate.</p>
-          <a href="docs/Privacy-and-Security.html#session-mode-and-retention">Manage local data</a>
-        </article>
+    <section class="wrap showcase" id="features" aria-label="Feature tour">
+      <div class="tour-switch" id="monitoring" role="group" aria-label="Choose features">
+        <button type="button" aria-controls="operations" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#analytics"/></svg>Monitoring &amp; Diagnostics</button>
+        <button type="button" aria-controls="builds" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers"/></svg>Expo builds</button>
       </div>
-    </section>
-    <section class="wrap tour" id="features" aria-label="Feature tour">
+      <div class="tour" id="operations" role="group" aria-label="Monitoring and diagnostics">
+      <article>
+        <button aria-controls="view-7" aria-expanded="true"><span>01</span>Operations Dashboard</button>
+        <p>Pin the tools you use and see outages, recoveries and upcoming expirations on Home. <a href="docs/#operations-dashboard">Customize Home</a></p>
+        <div class="window" id="view-7" aria-label="Example Operations dashboard" role="group">
+          <h3 data-context="Last 24 hours">Operations dashboard</h3>
+          <table>
+            <thead><tr><th>Service</th><th>Uptime</th><th>Response</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>API</td><td>100%</td><td>142 ms</td><td>Healthy</td></tr>
+              <tr><td>Website</td><td>99.9%</td><td>83 ms</td><td>Healthy</td></tr>
+              <tr><td>Staging</td><td>100%</td><td>910 ms</td><td class="slow">Slow</td></tr>
+            </tbody>
+          </table><div class="toast"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#check"/></svg> Website recovered · 09:14</div>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-8" aria-expanded="false"><span>02</span>Domain Health</button>
+        <p>Schedule DNS, email and certificate checks. Get alerts when records change. <a href="docs/Domain-Health.html#scheduled-domain-monitoring">Schedule domain checks</a></p>
+        <div class="window" id="view-8" aria-label="Example Domain Health" role="group">
+          <h3 data-context="example.test · Daily checks">Domain Health</h3>
+          <table>
+            <thead><tr><th>Check</th><th>Finding</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>SPF</td><td>One policy</td><td>Valid</td></tr>
+              <tr><td>DMARC</td><td>Reject</td><td>Published</td></tr>
+              <tr><td>TLS certificate</td><td>52 days left</td><td>Valid</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-9" aria-expanded="false"><span>03</span>Service Monitoring</button>
+        <p>Track HTTP response times and set thresholds for alerts. Schedule quiet hours for maintenance. <a href="docs/Service-Monitor.html#add-a-check">Add a service</a></p>
+        <div class="window" id="view-9" aria-label="Example Service Monitor" role="group">
+          <h3 data-context="Production · Every 5 minutes">Service Monitor</h3>
+          <table>
+            <thead><tr><th>Service</th><th>Latency</th><th>Certificate</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>API</td><td>142 ms</td><td>52 days</td><td>Healthy</td></tr>
+              <tr><td>Website</td><td>83 ms</td><td>38 days</td><td>Healthy</td></tr>
+              <tr><td>Checkout</td><td>115 ms</td><td>64 days</td><td>Healthy</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-10" aria-expanded="false"><span>04</span>Incident Management</button>
+        <p>Follow an outage from first failure to recovery. Add notes and review maintenance changes. <a href="docs/Service-Monitor.html#incident-history">Review incidents</a></p>
+        <div class="window" id="view-10" aria-label="Example Incident history" role="group">
+          <h3 data-context="Website · 2 min to recovery">Incident history</h3>
+          <table>
+            <thead><tr><th>Time</th><th>Event</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>09:12</td><td>First failure</td><td>HTTP 503</td></tr>
+              <tr><td>09:13</td><td>Second failure</td><td>HTTP 503</td></tr>
+              <tr><td>09:14</td><td>Recovered</td><td>HTTP 200</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-11" aria-expanded="false"><span>05</span>Reporting &amp; Analytics</button>
+        <p>Compare uptime and response times over 7 or 30 days. Export CSV, JSON or PDF reports. <a href="docs/Service-Monitor.html#availability-reports">Explore availability reports</a></p>
+        <div class="window" id="view-11" aria-label="Example Availability report" role="group">
+          <h3 data-context="API · Last 7 days">Availability report</h3>
+          <table>
+            <thead><tr><th>Period</th><th>Checks</th><th>Uptime</th><th>Mean</th></tr></thead>
+            <tbody>
+              <tr><td>First half</td><td>1,008</td><td>99.80%</td><td>161 ms</td></tr>
+              <tr><td>Second half</td><td>1,008</td><td>100%</td><td>128 ms</td></tr>
+              <tr><td>7 days</td><td>2,016</td><td>99.90%</td><td>145 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article>
+        <button aria-controls="view-12" aria-expanded="false"><span>06</span>Privacy Controls</button>
+        <p>Choose how long to keep history or restart in session-only mode to keep your saved profile separate. <a href="docs/Privacy-and-Security.html#session-mode-and-retention">Manage local data</a></p>
+        <div class="window" id="view-12" aria-label="Example Privacy Center" role="group">
+          <h3 data-context="Local storage">Privacy Center</h3>
+          <table>
+            <thead><tr><th>Category</th><th>Size</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td>Offline catalogs</td><td>1.2 MB</td><td>Clear</td></tr>
+              <tr><td>Download history</td><td>38 KB</td><td>Clear</td></tr>
+              <tr><td>Service readings</td><td>94 KB</td><td>Clear</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      </div>
+      <div class="tour" id="builds" role="group" aria-label="Expo builds">
       <article>
         <button aria-controls="view-0" aria-expanded="true"><span>01</span>Track builds</button>
         <p>Filter by platform, environment or file type. Star builds you want to find again.</p>
@@ -181,21 +242,7 @@
           </table><div class="toast"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#bell"/></svg> Production build finished</div>
         </div>
       </article>
-      <article>
-        <button aria-controls="view-7" aria-expanded="false"><span>08</span>Monitor services</button>
-        <p>Group services by environment and set thresholds for slow responses and repeated failures.</p>
-        <div class="window" id="view-7" aria-label="Example Service Monitor" role="group">
-          <h3>Service Monitor</h3>
-          <table>
-            <thead><tr><th>Service</th><th>Group</th><th>Latency</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td>API</td><td>Production</td><td>142 ms</td><td>Healthy</td></tr>
-              <tr><td>Website</td><td>Production</td><td>83 ms</td><td>Healthy</td></tr>
-              <tr><td>API</td><td>Staging</td><td>910 ms</td><td>Slow</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
+      </div>
     </section>
     <section class="wrap">
       <details id="signing" open><summary>Installer signatures</summary>

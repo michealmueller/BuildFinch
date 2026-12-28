@@ -53,8 +53,7 @@ export function desktopPlatform(ua, touchPoints = 0) {
   if (/Linux (x86_64|amd64)/i.test(ua)) return { name: 'Linux', icon: 'linux', file: 'linux-x64.tar.gz' };
 }
 
-function initTour() {
-  const tour = document.querySelector('.tour');
+function initTour(tour) {
   const choices = [...tour.querySelectorAll('button')];
   function select(active) {
     for (const button of choices) {
@@ -83,6 +82,23 @@ function initTour() {
   }
 }
 
+function initShowcase(showcase) {
+  const switches = [...showcase.querySelectorAll('.tour-switch button')];
+  function show(active) {
+    for (const button of switches) {
+      button.setAttribute('aria-pressed', button === active);
+      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== active;
+    }
+  }
+  showcase.querySelectorAll('.tour').forEach(initTour);
+  for (const button of switches) button.addEventListener('click', () => show(button));
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#monitoring') show(switches[0]);
+  });
+  show(switches[0]);
+  showcase.classList.add('ready');
+}
+
 function initLighting() {
   const glass = document.querySelector('.glass');
   const motion = matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)');
@@ -96,7 +112,7 @@ function initLighting() {
 
 if (typeof document !== 'undefined') {
   if (document.querySelector('#menu')) initMenu();
-  if (document.querySelector('.tour')) initTour();
+  document.querySelectorAll('.showcase').forEach(initShowcase);
   if (document.querySelector('.glass')) initLighting();
   const primary = document.querySelector('#primary');
   const platform = primary && desktopPlatform(navigator.userAgent, navigator.maxTouchPoints);
