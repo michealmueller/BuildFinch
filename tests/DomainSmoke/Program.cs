@@ -124,5 +124,9 @@ sealed class SmokeApp : Application
         Click("Save schedule");
         Click("Back to Home");
         await Wait("Domain Health");
+        Find<Expander>().Single(e => e.Header is StackPanel).IsExpanded = true;
+        await Wait("Sampled uptime and response time");
+        Click("Customize");
+        await Wait("Active incidents and latest recoveries");
     }
 }

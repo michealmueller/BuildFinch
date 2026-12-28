@@ -1,0 +1,36 @@
+name: Store submission assistant
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Last version submitted to Microsoft Store
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Verify published Store package and prepare submission
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          BASELINE: ${{ inputs.baseline || vars.LAST_STORE_VERSION }}
+          PRODUCT: ${{ vars.STORE_PRODUCT_ID }}
+          STORE_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_DISPLAY: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+        run: ./packaging/store-assistant.ps1

@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.7.0 · Operations dashboard
+
+- See service health, outages, recoveries and upcoming certificate and domain expirations on Home.
+- Customize dashboard widgets, open pinned tools and compare sampled uptime and response times.
+- Review recent failures from loaded Expo builds and local download history.
+
 ## 3.6.12 · Domain Health advanced checks
 
 - Compare DNS answers and cache lifetimes across the device, Cloudflare and Google.
@@ -203,7 +209,7 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 
-### Microsoft Store Submission Assistant
+### Microsoft Store Submission Assistant (implemented with 3.7.0)
 
 Use GitHub Actions to prepare future Store updates when a stable GitHub release is published. Keep the workflow free to use, with no credit card, Entra tenant, or Partner Center credentials in GitHub. This workflow change needs no app version bump.
 

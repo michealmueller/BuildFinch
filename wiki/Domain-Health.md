@@ -51,3 +51,5 @@ Expand **Optional domain lookups** and select individual services before running
 - **DNSSEC** shows whether Google Public DNS authenticated the A response over DNS over HTTPS. Validation takes place at the resolver. Unconfirmed answers may include unsigned aliases. A failed lookup leaves the result unavailable.
 - **Registration** downloads the IANA directory and queries the listed HTTPS RDAP registry for the exact name. Try the registered domain if a subdomain has no match. Expiration dates within 30 days are flagged. Confirm billing and renewal with your registrar.
 - **MTA-STS** fetches the published policy from the mta-sts host over HTTPS when there is a valid DNS identifier. Review its mode, cache lifetime and MX coverage. The app does not follow redirects or attempt SMTP delivery.
+
+Successful registration checks share the domain and expiration date with the Home dashboard until the app exits.
