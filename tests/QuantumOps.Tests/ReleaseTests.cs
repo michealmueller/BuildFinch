@@ -7,6 +7,46 @@ public class ReleaseTests
             DateTimeOffset.UnixEpoch.AddDays(day), false, platform == "IOS" ? "ipa" : "aab", null);
 
     [Fact]
+    public void AutomationRequiresOptInAndANewCompletion()
+    {
+        var build = Sample("a", "ANDROID", 2);
+        var current = Sample("b", "ANDROID", 3);
+        var rule = new BuildAutomation(true, "Android", Folder: Path.GetTempPath());
+        Assert.False(new BuildAutomation().Accepts(build));
+        Assert.True(rule.Accepts(build));
+        Assert.False(rule.Accepts(build with { Platform = "IOS" }));
+        Assert.False(rule.Accepts(build with { BuildProfile = "preview" }));
+        Assert.False(rule.Accepts(build with { Expired = true }));
+        Assert.False(rule.Accepts(build with { FileType = "exe" }));
+        Assert.Empty(BuildAutomation.Completions([build], []));
+        Assert.Equal([build], BuildAutomation.Completions([build], [], hadSnapshot: true));
+        Assert.Empty(BuildAutomation.Completions([build], [current]));
+        Assert.Equal([current], BuildAutomation.Completions([build, current, current], [build]));
+        Assert.Equal([build], BuildAutomation.Completions([build], [build with { Status = "IN_PROGRESS" }]));
+    }
+
+    [Fact]
+    public void RetentionIsBoundToAutomatedHistoryFolderProjectAndAge()
+    {
+        var folder = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        var rule = new BuildAutomation(Days: 7, Folder: folder);
+        var now = DateTimeOffset.UtcNow;
+        var record = new DownloadRecord("test", "id", "Android", "1", "2", "apk",
+            Path.Combine(folder, "test.apk"), now.AddDays(-8), DownloadState.Completed,
+            new(1, "checksum"), null, "production", Automatic: true);
+        Assert.True(rule.Eligible(record, "test", now));
+        Assert.False(rule.Eligible(record, "other", now));
+        Assert.False(rule.Eligible(record with { Automatic = false }, "test", now));
+        Assert.False(rule.Eligible(record with { Finished = now }, "test", now));
+        Assert.False(rule.Eligible(record with { Destination = Path.Combine(folder, "another", "test.apk") }, "test", now));
+        Assert.False((rule with { Days = 0 }).Eligible(record, "test", now));
+        var alerts = new AlertSettings(Rules: [new(AlertRule.Automatic, "Android", "Production")]);
+        var feed = new ActivityFeed();
+        Assert.NotNull(feed.Download(record, alerts));
+        Assert.Null(feed.Download(record with { Automatic = false }, alerts));
+    }
+
+    [Fact]
     public void ReportUsesOnlyExplicitReleaseFields()
     {
         var group = ReleaseGroup.From([Sample("internal-id", "ANDROID", 1) with

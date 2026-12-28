@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.8.4 · Build automation
+
+- Opt into automatic downloads by platform and environment, configure completion alerts and review older downloads before removal.
+
 ## 3.8.3 · Release assistant
 
 - Prepare store notes and copy or export a release report with platform details, readiness and QA progress.
@@ -243,7 +247,7 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 
 **Optional engagement metrics** could help prioritize improvements by counting tool opens and completed actions. The proposal would keep collection off by default, require opt-in and avoid persistent identifiers, project data, URLs, paths and free text. Review provider logs, retention, withdrawal of consent and privacy disclosures before deciding whether to proceed. No provider or release is selected.
 
-**Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
+**Release organization** could add custom build tags and pinned release groups to the 3.8 Release Center.
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 

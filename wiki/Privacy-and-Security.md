@@ -10,6 +10,8 @@ QuantumOps tries to save a verified token in Windows Credential Manager, macOS K
 
 ## What stays on the device
 
+Release reviews include local notes, checklists and build identifiers. The release assistant excludes private annotations from reports. Automation rules can store the default download folder. Session-only mode keeps reviews in memory and disables automatic downloads. Files you save or copy can outlive the session.
+
 Favorites, settings, project selections, budgets, optional cached builds and activity can persist. Download history contains paths. Service Monitor stores endpoint names, URLs and up to 60 readings and 720 hourly summaries per service. Privacy Center clears both types of readings. Notifications and shared Expo links can expose project details.
 
 ## Review local storage

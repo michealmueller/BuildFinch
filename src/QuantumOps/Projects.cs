@@ -125,6 +125,7 @@ partial class MainWindow
         check = null;
         diagnosticsStatus.Text = "";
         downloadNotice.Text = notice.Text = "";
+        expandedRelease = null;
         builds.Clear();
         older.Clear();
         starred.Clear();

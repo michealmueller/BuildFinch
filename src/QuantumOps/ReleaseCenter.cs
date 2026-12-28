@@ -46,7 +46,11 @@ partial class MainWindow
         var load = ActionButton("Load older");
         load.IsEnabled = hasMore && !offline;
         load.Click += async (_, _) => await Load(true);
-        releases.Children.Add(LineUp("*,Auto,Auto", Label("Release Center", 27, Ink, true), load, reload));
+        var automate = ActionButton("Automation");
+        automate.IsEnabled = !ProjectDenied && !sessionOnly && !PrivateSession.Enabled && path.Length > 0;
+        ToolTip.SetTip(automate, "Set automatic downloads and retention in a saved project profile.");
+        automate.Click += (_, _) => AutomationOptions(automate);
+        releases.Children.Add(LineUp("*,Auto,Auto,Auto", Label("Release Center", 27, Ink, true), automate, load, reload));
         if (ProjectDenied || access.Blocked)
         {
             releases.Children.Add(EmptyCard("Check your Expo permissions to review releases."));

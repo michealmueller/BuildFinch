@@ -26,7 +26,7 @@ static class PrivacyStorage
                 {
                     "catalog.json" => LocalCategory.Catalogs,
                     "activity.json" => LocalCategory.Notifications,
-                    "filters.json" or "release-reviews.json" => LocalCategory.Preferences,
+                    "filters.json" or "release-reviews.json" or "build-automation.json" => LocalCategory.Preferences,
                     _ => null
                 };
                 if (category != null)
