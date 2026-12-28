@@ -65,6 +65,29 @@ public partial class WindowTests
         Press(w, "Open project");
     }
 
+    [AvaloniaFact]
+    public async Task WatchedProjectsAreSessionOnlyAndKeepTheActiveProject()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = ProjectWindow(dir, new Vault { Value = Secret });
+        try
+        {
+            await Until(() => Has(w, "Production   ·   APK"));
+            Press(w, "Watch projects");
+            await Until(() => Buttons(w, "Start watching").Any(b => b.IsEnabled));
+            var options = Find<CheckBox>(w).Where(b => b.Content is string name && name.StartsWith('@')).ToArray();
+            Assert.Equal(2, options.Length);
+            foreach (var option in options) option.IsChecked = true;
+            Press(w, "Start watching");
+            await Until(() => Has(w, "@field-team/field-app") && Has(w, "0 active · 1 finished"));
+            Assert.True(Has(w, "Project activity"));
+            Press(w, "Stop watching");
+            Assert.False(Has(w, "@field-team/field-app"));
+            Assert.Equal(TestProject.Id, Assert.Single(new ProjectStorage(dir.FullName).Recent()).Id);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [Fact]
     public async Task DiscoveryPagesPerAccountAndDeduplicatesProjectIds()
     {

@@ -44,6 +44,10 @@ Open a failed build to see suggested checks based on its Expo error code. Open B
 
 Use Details + QR to cancel an active build or retry a failed build. QuantumOps checks the active project and current status again before sending a single request. Expo permissions and retained source determine availability. To start a build, install Node and global eas-cli, sign in with eas login, and select Start build on Dashboard. Choose a trusted folder with eas.json and a static app.json matching the current EAS project ID. Dynamic configurations are unsupported. Choose a platform and profile, then confirm the upload. Local scripts can run and builds can incur charges. The CLI uses its own login. Confirm the result on Expo before repeating any interrupted action.
 
+## Multi-project dashboard
+
+On Dashboard choose Watch projects. Select up to five accessible projects and start watching. Each refresh reads the latest 20 builds per project without switching your active project or starting automatic downloads in watched projects. The first snapshot is silent. Recent changes use your notification filters and desktop alert preference. The active project uses its regular alerts. Use Refresh watched for a manual update. Stop watching clears the session list and its activity.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

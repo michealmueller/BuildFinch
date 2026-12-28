@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.9.4 · Multi-project dashboard
+
+- Watch up to five Expo projects together, review recent activity and receive cross-project alerts without switching workspaces.
+
 ## 3.9.3 · Build controls
 
 - Cancel active builds, retry failed Android or iOS builds and start builds from a trusted local project using EAS CLI.
@@ -266,8 +270,6 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 ## Backlog · Unscheduled
 
 **Optional engagement metrics** could help prioritize improvements by counting tool opens and completed actions. The proposal would keep collection off by default, require opt-in and avoid persistent identifiers, project data, URLs, paths and free text. Review provider logs, retention, withdrawal of consent and privacy disclosures before deciding whether to proceed. No provider or release is selected.
-
-**Release organization** could add custom build tags and pinned release groups to the 3.8 Release Center.
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 

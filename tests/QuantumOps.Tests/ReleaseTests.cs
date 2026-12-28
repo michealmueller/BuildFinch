@@ -3,6 +3,31 @@ namespace QuantumOps.Tests;
 public class ReleaseTests
 {
     [Fact]
+    public async Task WatchingDoesNotSwitchProjectsOrEnableDownloads()
+    {
+        var other = Guid.NewGuid().ToString("D");
+        using var api = new ExpoClient(new Handler(_ => new(System.Net.HttpStatusCode.OK)
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new { data = new { app = new { byId = new
+                { id = other, slug = "other", ownerAccount = new { name = "team" }, builds = Array.Empty<object>() } } } })
+        }), new Handler(_ => throw new Exception()));
+        api.RetryWithSavedCredential("fixture-sample", TestProject.Id);
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal("other", (await api.WatchSnapshot(other, ct)).ProjectName);
+        Assert.Equal(TestProject.Id, api.ActiveId);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await api.List(ExpoClient.Key(other), 0, ct));
+        var watch = new ProjectWatch(new(other, "other", "team"));
+        var active = Sample("a", "IOS", 1) with { Status = "IN_PROGRESS" };
+        Assert.Empty(watch.Accept(new("expo", "other", [active]), new()));
+        var done = new Page("expo", "other", [active with { Status = "FINISHED" }]);
+        Assert.Single(watch.Accept(done, new()));
+        Assert.Empty(watch.Accept(done, new()));
+        watch.Failed(true);
+        Assert.Empty(watch.Feed.Items);
+        Assert.Empty(watch.Recent);
+    }
+
+    [Fact]
     public void CliRequiresMatchingStaticProjectAndSafeArguments()
     {
         var folder = Directory.CreateTempSubdirectory();

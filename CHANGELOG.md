@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.9.4 Multi-project dashboard
+
+- Watch up to five Expo projects together, review recent activity and receive cross-project alerts without switching workspaces.
+
 ## 3.9.3 Build controls
 
 - Cancel active builds, retry failed Android or iOS builds and start builds from a trusted local project using EAS CLI.

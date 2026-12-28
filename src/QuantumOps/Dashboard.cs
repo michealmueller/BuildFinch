@@ -64,6 +64,7 @@ partial class MainWindow
             Metric("Failed", data.Failed, "#AC3041"), Metric("Downloads in queue", downloads.Jobs.Count, "#6B50AE")));
 
         dashboardBody.Children.Add(BuildCommandCenter());
+        if (api is ExpoClient expo) dashboardBody.Children.Add(WatchedPanel(expo));
         var available = new StackPanel { Spacing = 8 };
         available.Children.Add(Label("Latest available builds", 19, Ink, true));
         available.Children.Add(Label("Newest file per environment, platform and format in the loaded builds.", 13, Muted));
