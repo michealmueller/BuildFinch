@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/domain-smoke.yml'
       - 'src/QuantumOps/Domain*.cs'
+      - 'src/QuantumOps/QuantumOps.csproj'
+      - 'tests/QuantumOps.Tests/OperationsTests.cs'
       - 'src/QuantumOps/Spf*.cs'
       - 'src/QuantumOps/Service*.cs'
       - 'tests/QuantumOps.Tests/MonitorWindowTests.cs'
@@ -35,7 +37,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Test DNS and mail policies with offline fixtures
-        run: dotnet test tests/QuantumOps.Tests -c Release --filter "FullyQualifiedName~DomainHealth|FullyQualifiedName~MailPolicyTests|FullyQualifiedName~DomainDashboardTests|FullyQualifiedName~MonitorWindowTests|FullyQualifiedName~AdvancedDomainTests"
+        run: dotnet test tests/QuantumOps.Tests -c Release --filter "FullyQualifiedName~DomainHealth|FullyQualifiedName~MailPolicyTests|FullyQualifiedName~DomainDashboardTests|FullyQualifiedName~MonitorWindowTests|FullyQualifiedName~AdvancedDomainTests|FullyQualifiedName~OperationsTests"
       - name: Build native window smoke test
         run: dotnet build tests/DomainSmoke -c Release
       - name: Exercise the X11 window

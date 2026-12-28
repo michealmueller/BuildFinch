@@ -82,6 +82,8 @@ partial class MainWindow
             };
             body.Children.Add(news);
         }
+        var operations = OperationsPanel(tools);
+        body.Children.Add(operations.Panel);
         body.Children.Add(filter);
         body.Children.Add(cards);
         body.Children.Add(message);
@@ -100,6 +102,7 @@ partial class MainWindow
         var activityLabels = new Dictionary<string, TextBlock>();
         void UpdateCards()
         {
+            operations.Refresh();
             if (activityLabels.TryGetValue("expo", out var queue))
             {
                 int active = downloads.Jobs.Count;
@@ -136,6 +139,7 @@ partial class MainWindow
             cards.Children.Clear();
             activityLabels.Clear();
             clear.IsVisible = !string.IsNullOrEmpty(filter.Text);
+            operations.Panel.IsVisible = !clear.IsVisible;
             shortcut.IsVisible = !clear.IsVisible;
             first = null;
             var pins = configuration.Value.PinnedTools ?? [];

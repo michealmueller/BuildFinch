@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Compare DNS propagation, inspect mail delivery policies and opt in to DNSSEC and domain expiration checks.";
+    const string ReleaseHighlights = "Expand the Home dashboard for service trends, incidents, approaching expirations and recent failures.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

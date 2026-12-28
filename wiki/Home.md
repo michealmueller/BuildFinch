@@ -27,3 +27,7 @@ QuantumOps brings Expo builds, network diagnostics, service checks and time conv
 - [Troubleshooting](Troubleshooting.md) and [frequently asked questions](FAQ.md) cover common problems.
 
 Screenshots use fictional projects and services. Your available controls depend on your platform, release and Expo permissions.
+
+## Operations dashboard
+
+Expand the health summary to customize Home, review recent failures, check upcoming dates and select a service for charts. Pin tools for shortcuts. Loaded builds and downloaded files are separate sources. Registration dates come from successful optional RDAP lookups during this session.

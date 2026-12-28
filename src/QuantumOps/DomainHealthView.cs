@@ -187,6 +187,9 @@ partial class MainWindow
                             Description(changes.Length == 0 ? "No changes detected." : string.Join("\n", changes))));
                     }
                     previous = scan.Findings;
+                    if (options.Registration && DateTimeOffset.TryParse(scan.Findings.FirstOrDefault(f =>
+                        f.Check == "Registration")?.Comparison, out var registrationDate))
+                        registrationDates[host!] = registrationDate;
                     endpoint = new UriBuilder("https", host!).Uri;
                     handoff.IsVisible = !monitor.Options.Services.Any(s => s.Url == endpoint.AbsoluteUri);
                     Draw(findings, checks = scan.Findings);

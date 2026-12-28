@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.7.0 Operations dashboard
+
+- See service health, outages, recoveries and upcoming certificate and domain expirations on Home.
+- Customize dashboard widgets, open pinned tools and compare sampled uptime and response times.
+- Review recent failures from loaded Expo builds and local download history.
+
 ## 3.6.12 Domain Health advanced checks
 
 - Compare DNS answers and cache lifetimes across the device, Cloudflare and Google.
