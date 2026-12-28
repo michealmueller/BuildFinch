@@ -4,6 +4,10 @@ Start on **Dashboard** for recent failures and available packages. Its totals co
 
 ![Builds table with Android and iOS packages and a failed build](images/Builds.png)
 
+## Release Center
+
+Open **Release Center** in Expo. Each row uses the newest loaded attempt on each platform for that version and environment. Review the actual profiles and formats before shipping. Missing means absent from the loaded pages. Load older builds for more history. Compare uses the nearest earlier loaded version by build time on the same platform and environment. Readiness checks artifact availability, not store acceptance.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

@@ -260,6 +260,24 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ReleaseCenterReopensWithPlatformActions()
+    {
+        var w = Open(_ => new("expo", "mobile", [Item(), Item("second") with { Platform = "IOS" }]));
+        try
+        {
+            await Until(() => Has(w, "2 of 2 loaded"));
+            Press(w, "Releases");
+            Assert.True(Has(w, "Ready for review"));
+            Press(w, "+ 1.2.3");
+            Assert.Equal(2, Buttons(w, "Details + QR").Length);
+            Press(w, "Builds");
+            Press(w, "Releases");
+            Assert.Equal(2, Buttons(w, "Download").Length);
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public async Task FavoritesFetchesOlderBuildsWithoutChangingBuildFiltersAndSupportsActions()
     {
         var dir=Directory.CreateTempSubdirectory();
@@ -356,7 +374,7 @@ public partial class WindowTests
             var footer=Assert.Single(Find<TextBlock>(w),t=>AutomationProperties.GetName(t)=="Connection status");
             Assert.False(footer.IsEffectivelyVisible);
             var bottom=0d;
-            foreach (var name in new[]{"Dashboard","Builds","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
+            foreach (var name in new[]{"Dashboard","Builds","Releases","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
             {
                 var button=Assert.Single(Buttons(w,name));
                 var y=button.TranslatePoint(new Point(0,0),w)!.Value.Y;

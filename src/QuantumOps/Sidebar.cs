@@ -192,12 +192,12 @@ partial class MainWindow
         expoMenu.Spacing = small ? 1 : 3;
         sidebarHeader.Margin = new(12, small ? 3 : 12, 12, 0);
         sidebarHeader.Spacing = small ? 2 : 7;
-        sidebarToggle.Height = small ? 35 : 44;
-        paletteButton.Height = small ? 31 : 38;
+        sidebarToggle.Height = small ? 32 : 44;
+        paletteButton.Height = small ? 29 : 38;
         sidebarFooter.Padding = new(12, small ? 4 : 14);
-        var density = Math.Clamp((height - (small ? 540 : 610)) / 235, 0, 1);
+        var density = Math.Clamp((height - (small ? 540 : 610)) / 275, 0, 1);
         foreach (var heading in sectionHeadings) heading.Height = 16 + 19 * density;
-        foreach (var entry in entries.Values) entry.Button.Height = 26 + 15 * density;
+        foreach (var entry in entries.Values) entry.Button.Height = 24 + 17 * density;
     }
 
     void LayoutSidebar()
