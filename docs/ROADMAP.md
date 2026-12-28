@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.8.1 · Release checklists
+
+- Customize QA checks, track testing status and keep release notes and private annotations for each version.
+
 ## 3.8.0 · Release Center
 
 - Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases.

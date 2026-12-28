@@ -8,6 +8,10 @@ Start on **Dashboard** for recent failures and available packages. Its totals co
 
 Open **Release Center** in Expo. Each row uses the newest loaded attempt on each platform for that version and environment. Review the actual profiles and formats before shipping. Missing means absent from the loaded pages. Load older builds for more history. Compare uses the nearest earlier loaded version by build time on the same platform and environment. Readiness checks artifact availability, not store acceptance.
 
+## Release checklists
+
+Expand a version and choose **Edit review**. Add or remove checks, record testing status and save. Passing requires every check. Replacing a platform build resets checks and testing status while keeping notes. Reviews stay local to this project. Session-only reviews disappear on exit. Use Clear review twice to remove the saved entry.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

@@ -77,6 +77,12 @@ partial class MainWindow
             var card = Stack(false, 10, row);
             if (open)
             {
+                var edit = ActionButton("Edit review");
+                edit.Click += (_, _) => EditReview(group, edit);
+                var reviews = ReadReviews();
+                var review = ReleaseReview.For(group, reviews?.FirstOrDefault(r => r.Matches(group)));
+                card.Children.Add(LineUp("*,Auto", Description(reviews == null ? "Local review unavailable" :
+                    $"QA · {review.Status} · {review.Steps.Count(s => s.Done)} of {review.Steps.Length} complete"), edit));
                 foreach (var build in group.Platforms)
                 {
                     var comparePrior = ActionButton("Compare previous");
