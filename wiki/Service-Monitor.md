@@ -37,3 +37,7 @@ Use **Pause** to retain the history or **Remove** to delete that service and its
 ## Incident history
 
 Open **Incidents** for a snapshot across all services. Each outage starts with the first failed observation and ends with the first success. Durations include pauses and time away. Mean time to recovery excludes open incidents. Maintenance history records schedule edits and manual mute actions. Save notes before exporting JSON. Reopen for updated results.
+
+## Availability reports
+
+Choose **Reports** for a rolling 7 or 30 days including the current partial hour. Compare the first and second halves to spot changes. Percentages use all recorded checks, while average response times use HTTP responses only. Exports include service names. CSV and JSON keep numeric values for analysis. PDF supports printing.

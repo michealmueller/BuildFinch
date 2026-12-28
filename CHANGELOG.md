@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.7.3 Availability and printable reports
+
+- Review weekly and monthly service availability over rolling 7-day and 30-day periods.
+- Compare performance between the first and second halves of each period and export CSV, JSON or PDF.
+- Save a printable redacted Domain Health report as PDF.
+
 ## 3.7.2 Incident history
 
 - Track ongoing and resolved outages with failure counts and observed duration.

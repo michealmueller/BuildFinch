@@ -6,7 +6,7 @@ namespace QuantumOps;
 static class CostCsv
 {
     // Keep user-controlled labels in one quoted text cell even in spreadsheet apps.
-    static string Cell(string value)
+    internal static string Cell(string value)
     {
         var text = value.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
         if (text.TrimStart().FirstOrDefault() is '=' or '+' or '-' or '@') text = "'" + text;

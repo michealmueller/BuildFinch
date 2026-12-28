@@ -319,7 +319,9 @@ partial class MainWindow
             feedback), "White", new(18), 12);
         var incidentButton = ActionButton("Incidents");
         incidentButton.Click += (_, _) => IncidentHistory(incidentButton);
-        var panel = Stack(false, 14, LineUp("*,Auto", back, incidentButton), heading, totals, intro, filters.Bar,
+        var reports = ActionButton("Reports");
+        reports.Click += (_, _) => AvailabilityReport(reports);
+        var panel = Stack(false, 14, LineUp("*,Auto,Auto", back, incidentButton, reports), heading, totals, intro, filters.Bar,
             LineUp("*,Auto,Auto", summary, alerts, background),
             LineUp("Auto,*,Auto,Auto", failed, muted, maintenance, mute), progress, connection, rows,
             Description("HTTP 2xx counts as success. Choose certificate warning days in Check settings. Maintenance silences alerts while checks continue."));

@@ -59,3 +59,5 @@ Successful registration checks share the domain and expiration date with the Hom
 Enter a domain and optional selector, expand **Scheduled domain monitoring**, select frequency and retention, then select **Start monitoring**. Use **Pause**, **Check now** or **Remove** for a saved domain. Expand **Compare saved checks** and choose two timestamps. Unavailable checks are excluded from value comparisons. Expiry reminders start at 30 days. Checks use device DNS and HTTPS, never reputation lists or SPF sender inputs.
 
 Scheduled domain monitoring is off by default. Starting it stores the domain, optional DKIM selector, preferences, timestamps, expiration dates, statuses and record fingerprints locally for comparison. The app queries configured DNS and HTTPS while running, including in the tray. Registry requests and desktop alerts are separate choices. Alerts can display domain names. History expires after 1, 7 or 30 days while running or on next start. Clear service readings to erase samples or remove a watch to erase its configuration.
+
+Choose **Export PDF** for a printable list of check names and statuses. Like JSON it omits the domain and record values.

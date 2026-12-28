@@ -123,6 +123,9 @@ sealed class SmokeApp : Application
             json.Contains("example.test") || json.Contains("1.2.3.4")) throw new Exception("Unexpected report");
         Click("Add to Service Monitor");
         await Wait("Added to Service Monitor");
+        Click("Export PDF");
+        await Wait("Saved redacted PDF.");
+        if (!(await File.ReadAllBytesAsync(report)).AsSpan().StartsWith("%PDF"u8)) throw new Exception("Invalid PDF");
         Click("Back to Home");
         Click("Open Service Monitor");
         await Wait("mail.example.test");
@@ -131,6 +134,17 @@ sealed class SmokeApp : Application
         Click("Maintenance");
         await Wait("Daily maintenance");
         Click("Save schedule");
+        Click("Reports");
+        await Wait("Availability reports");
+        Click("Save CSV");
+        await Wait("Saved CSV report.");
+        if (!(await File.ReadAllTextAsync(report)).StartsWith("As of UTC,Days,Service")) throw new Exception("Invalid CSV");
+        Click("Save JSON");
+        await Wait("Saved JSON report.");
+        if (!(await File.ReadAllTextAsync(report)).Contains("UptimePercent")) throw new Exception("Invalid availability JSON");
+        Click("Save PDF");
+        await Wait("Saved PDF report.");
+        Click("Close");
         Click("Incidents");
         await Wait("Incident history");
         Click("Save incident report");
