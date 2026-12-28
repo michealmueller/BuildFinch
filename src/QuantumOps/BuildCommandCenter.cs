@@ -50,6 +50,14 @@ partial class MainWindow
         var active = trackedBuilds.Values.Concat(builds.Where(b => ActivityFeed.Running(b.Status)))
             .DistinctBy(b => b.Id).OrderBy(b => b.CreatedAt).ToArray();
         var panel = Stack(false, 9, Label("Build Command Center", 19, Ink, true));
+        if (api is ExpoClient)
+        {
+            var start = ActionButton("Start build");
+            start.IsEnabled = CanChangeBuild;
+            start.Click += (_, _) => StartBuild(start);
+            panel.Children.Add(start);
+            if (!CanChangeBuild) panel.Children.Add(Description("Build controls need an online project with verified build access and no pending action."));
+        }
         if (active.Length == 0)
         {
             panel.Children.Add(EmptyCard("No builds running or queued."));

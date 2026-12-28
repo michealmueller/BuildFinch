@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.9.3 · Build controls
+
+- Cancel active builds, retry failed Android or iOS builds and start builds from a trusted local project using EAS CLI.
+
 ## 3.9.2 · Failure diagnostics
 
 - Find likely causes of failed builds, review suggested fixes and see recurring failures across loaded builds.

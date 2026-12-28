@@ -3,6 +3,29 @@ namespace QuantumOps.Tests;
 public class ReleaseTests
 {
     [Fact]
+    public void CliRequiresMatchingStaticProjectAndSafeArguments()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, "app.json"),
+                System.Text.Json.JsonSerializer.Serialize(new { expo = new { extra = new { eas = new { projectId = TestProject.Id } } } }));
+            File.WriteAllText(Path.Combine(folder.FullName, "eas.json"), "{\"build\":{\"preview\":{},\"--local\":{}}}");
+            Assert.Equal("preview", Assert.Single(EasTool.Profiles(folder.FullName, TestProject.Id)));
+            Assert.Throws<InvalidDataException>(() => EasTool.Profiles(folder.FullName, "00000000-1111-2222-3333-444444444444"));
+            var tool = new EasTool("node", "bin/run");
+            var start = tool.Command(folder.FullName, "android", "preview");
+            Assert.False(start.UseShellExecute);
+            Assert.False(start.Environment.ContainsKey("EXPO_TOKEN"));
+            Assert.Contains("--non-interactive", start.ArgumentList);
+            Assert.Throws<ArgumentException>(() => tool.Command(folder.FullName, "android", "--local"));
+            File.WriteAllText(Path.Combine(folder.FullName, "app.config.js"), "");
+            Assert.Throws<InvalidDataException>(() => EasTool.Profiles(folder.FullName, TestProject.Id));
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
     public void DiagnosticEvidenceAndRepeatCountsRespectTheSelectedProfile()
     {
         var failure = Sample("a", "ANDROID", 2) with { Status = "ERRORED", ErrorCode = "GRADLE_ERROR" };

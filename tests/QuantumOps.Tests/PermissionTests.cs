@@ -45,6 +45,22 @@ public partial class WindowTests
         errors = new[] { new { message = Secret, extensions = new { code } } }
     });
 
+    [AvaloniaTheory]
+    [InlineData("VIEW", false)]
+    [InlineData("PUBLISH", true)]
+    public async Task BuildControlsRequireConfirmedAccess(string permission, bool enabled)
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = ProjectWindow(dir, new Vault { Value = Secret }, request =>
+            QueryText(request).Contains("meActor") ? TwoProjects(request) : GrantPage(permission));
+        try
+        {
+            await Until(() => Has(w, "Production   ·   APK"));
+            Assert.Equal(enabled, Assert.Single(Buttons(w, "Start build")).IsEnabled);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [Fact]
     public async Task ConnectionReadsEffectiveRoleWithoutAnExtraCallOrBillingQuery()
     {

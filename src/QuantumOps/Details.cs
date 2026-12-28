@@ -106,6 +106,7 @@ partial class MainWindow
             logs.IsEnabled = !offline && !ProjectDenied;
             logs.Click += async (_, _) => { HideDetails(); await ShowBuildLog(expo, b, from); };
             side.Children.Add(logs);
+            BuildAction(side, expo, b, from);
         }
         var body = LineUp("*,244", info, side);
         body.Margin = new(0, 20, 0, 0);
