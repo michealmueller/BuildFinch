@@ -121,10 +121,10 @@ test('recommend desktop installers while leaving Mac processor selection to the 
     assert.equal(desktopPlatform(ua), undefined);
 });
 
-test('monitoring cards link to guides and release links stay current', () => {
-  const section = html.match(/<section[^>]+id="monitoring"[\s\S]*?<\/section>/)?.[0] ?? '';
+test('monitoring previews link to guides and release links stay current', () => {
+  const section = html.match(/<section[^>]+id="features"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.match(section, /Monitoring &amp; Diagnostics/);
-  assert.deepEqual([...section.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), [
+  assert.deepEqual([...section.matchAll(/<\/span>(.*?)<\/button>/g)].map(m => m[1]).slice(0, 6), [
     'Operations Dashboard', 'Domain Health', 'Service Monitoring',
     'Incident Management', 'Reporting &amp; Analytics', 'Privacy Controls'
   ]);
@@ -141,9 +141,11 @@ test('signing guidance identifies the release it covers', () => {
   assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.7\.4/);
 });
 
-test('each feature opens its own preview with one initial selection', () => {
+test('both tours have unique previews and one initial selection each', () => {
   const views = [...html.matchAll(/aria-controls="(view-\d+)"/g)].map(match => match[1]);
-  assert.equal(new Set(views).size, 8);
-  assert.equal(html.match(/aria-expanded="true"/g).length, 1);
+  assert.equal(views.length, 13);
+  assert.equal(new Set(views).size, views.length);
+  assert.equal(html.match(/aria-pressed="true"/g).length, 1);
+  assert.equal(html.match(/aria-expanded="true"/g).length, 2);
   for (const view of views) assert.ok(html.includes('id="' + view + '"'));
 });
