@@ -9,6 +9,21 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [AvaloniaFact]
+    public async Task FailedBuildShowsCodeSpecificAdviceAndRepeatCount()
+    {
+        var failed = Item() with { Status = "ERRORED", ErrorCode = "GRADLE_ERROR", FileType = null };
+        var w = Open(_ => new("expo", "mobile", [failed, failed with { Id = "second" }]));
+        try
+        {
+            await Until(() => Has(w, "2 of 2 loaded"));
+            Click(Buttons(w, "Details + QR").First());
+            Assert.True(Has(w, "Same code on 2 failures"));
+            Assert.True(Has(w, "first failed Gradle task"));
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public async Task CommandCenterTracksBuildAcrossPagesAndStopsOnCompletion()
     {
         var active = Item("tracked") with { Status = "IN_QUEUE", WaitSeconds = 90 };
