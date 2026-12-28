@@ -48,6 +48,9 @@ partial class MainWindow
         var choices = Stack(false, 6);
         var disclosure = Description("");
         var findings = Stack(false, 10);
+        var summary = Stack(false, 8);
+        var differences = Stack(false, 8);
+        DomainFinding[]? previous = null;
         var reputationRows = Stack(false, 8);
         var copy = ActionButton("Copy report");
         var export = ActionButton("Export JSON");
@@ -60,21 +63,8 @@ partial class MainWindow
 
         void Draw(StackPanel panel, DomainFinding[] rows)
         {
-            panel.Children.Clear();
-            foreach (var row in rows)
-            {
-                var color = row.Status switch
-                {
-                    "Listed" or "Invalid" or "TLS failure" or "Duplicate" or "Revoked" or "Cycle" or "Lookup risk" => "#AC3041",
-                    "Not listed" or "Valid" or "Found" => "#087253",
-                    _ => Ink
-                };
-                panel.Children.Add(Box(Stack(false, 5, LineUp("*,Auto", Label(row.Check, 15, Ink, true),
-                    Label(row.Status, 14, color, true)), new SelectableTextBlock
-                    {
-                        Text = row.Detail, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap
-                    }), "White", new(16, 12), 10));
-            }
+            ShowFindings(panel, rows, feedback);
+            ShowSummary(summary, [.. checks, .. lists]);
             preview.Text = DomainFinding.Report(checks.Concat(lists));
             report.IsVisible = checks.Length + lists.Length > 0;
         }
@@ -96,6 +86,8 @@ partial class MainWindow
         void Reset()
         {
             if (active != null) return;
+            previous = null;
+            differences.Children.Clear();
             Draw(findings, checks = []);
             choices.Children.Clear();
             sender.Text = "";
@@ -150,11 +142,18 @@ partial class MainWindow
                 }
                 else
                 {
-                    Draw(findings, checks = []);
                     choices.Children.Clear();
                     bool compareDns = compare.IsChecked == true;
                     var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token, context), pending.Token);
                     pending.Token.ThrowIfCancellationRequested();
+                    differences.Children.Clear();
+                    if (previous != null)
+                    {
+                        var changes = DomainFinding.Changes(previous, scan.Findings);
+                        differences.Children.Add(FindingsGroup($"Changes since last scan  ·  {changes.Length}",
+                            Description(changes.Length == 0 ? "No changes detected." : string.Join("\n", changes))));
+                    }
+                    previous = scan.Findings;
                     Draw(findings, checks = scan.Findings);
                     foreach (var address in scan.Addresses.Take(10))
                     {
@@ -203,7 +202,7 @@ partial class MainWindow
             Box(Stack(false, 10, Label("DNS, mail and HTTPS", 17, Ink, true),
                 Description("Query your configured DNS servers and contact the host over HTTPS. DNS records alone cannot verify a signed message."),
                 LineUp("3*,2*", target, selector), advanced, LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
-            LineUp("*,Auto", feedback, cancel), progress,
+            LineUp("*,Auto", feedback, cancel), progress, summary, differences,
             Box(Stack(false, 9, Label("IP reputation", 17, Ink, true),
                 Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),
                 choices, sender, LineUp("Auto,*,Auto", Label("DNS resolver", 14, Ink, true), resolver, reputation),

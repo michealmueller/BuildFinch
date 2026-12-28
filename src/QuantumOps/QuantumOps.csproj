@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.6.9</Version>
-    <PreviousRelease>3.6.8</PreviousRelease>
+    <Version>3.6.10</Version>
+    <PreviousRelease>3.6.9</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon>QuantumOps.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>

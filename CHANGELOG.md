@@ -2,7 +2,13 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
-## 3.6.9 Email diagnostics (unreleased)
+## 3.6.10 Domain Health dashboard
+
+- Review grouped DNS, email, HTTPS and IP reputation results with suggested next steps. Copy individual DNS values on demand.
+- Inspect the certificate chain and common security headers on the initial HTTPS response.
+- Run checks again to compare DNS records, policy findings and certificates in memory.
+
+## 3.6.9 Email diagnostics
 
 - Trace SPF includes and redirects, detect cycles and check the shared lookup limit. Expand macros with optional sender inputs.
 - See whether DMARC comes from the selected domain or a parent and which policy applies.

@@ -5,7 +5,7 @@ using DnsClient;
 namespace QuantumOps;
 
 // Check and Status are controlled labels. Raw DNS data belongs only in Detail.
-record DomainFinding(string Check, string Status, string Detail)
+partial record DomainFinding(string Check, string Status, string Detail)
 {
     public static string Report(IEnumerable<DomainFinding> findings) =>
         JsonSerializer.Serialize(findings.Select(f => new { f.Check, f.Status }),
@@ -16,7 +16,8 @@ record DomainScan(DomainFinding[] Findings, string[] Addresses);
 
 sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<ServiceReading>> https)
 {
-    public static DomainHealth Create() => new(new DomainDns().Query, (uri, stop) => ServiceProbe.Check(uri, stop));
+    public static DomainHealth Create() => new(new DomainDns().Query,
+        (uri, stop) => ServiceProbe.Check(uri, stop, inspection: new WebInspection()));
 
     public async Task<DomainScan> Run(string input, string selector, bool compare, CancellationToken stop,
         SpfContext? context = null)
@@ -55,10 +56,12 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
             _ => "Unavailable"
         };
         rows.Add(new("HTTPS", http, $"{host} · {web.Milliseconds} ms · Redirects are not followed."));
-        rows.Add(new("TLS certificate", web.Status != null ? "Valid" :
+        rows.Add(new("TLS certificate", web.Status != null ? web.Expiring ? "Expires soon" : "Valid" :
             web.Result == "TLS failure" ? "TLS failure" : "Unavailable",
             web.Expires is { } expiry ? $"Expires {expiry:u}. Check renewal before this date." :
-            "No expiry received. Check the hostname, connection and device clock."));
+            "No expiry received. Check the hostname, connection and device clock.") { Comparison = web.Expires?.ToString("O") });
+        rows.AddRange(web.Inspection);
+        if (web.Status == null) rows.Add(new("Response headers", "Unavailable", "Retry after HTTPS responds."));
         if (!ip)
         {
             rows.Add(MailPolicy.Mx(await local[QueryType.MX]));
@@ -85,7 +88,7 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
                 DnsState.Nonexistent => "This DNS name does not exist.",
                 _ => "Check resolver access and retry."
             };
-            rows.Add(new(label, status, detail));
+            rows.Add(new(label, status, detail) { Records = answer.Records });
         }
         stop.ThrowIfCancellationRequested();
         return new(rows.ToArray(), ip ? [] : (await local[QueryType.A]).Values
