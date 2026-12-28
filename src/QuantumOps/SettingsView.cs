@@ -243,7 +243,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.6.10  ·  Domain Health dashboard", ReleaseHighlights),
+            Note("3.6.11  ·  Service Monitor history and alerts", ReleaseHighlights),
+            Note("3.6.10  ·  Domain Health dashboard", "See which checks need attention, inspect HTTPS headers and certificates, and run another scan to compare results."),
             Note("3.6.9  ·  Email diagnostics", "Trace nested SPF policies, expand sender macros, find inherited DMARC policies and inspect DKIM public keys in Domain Health."),
             Note("3.6.8  ·  Domain Health and connectivity", "Check DNS, email policies and IP reputation in Domain Health. Test connections, review service incidents, retry failed downloads and manage local history in Privacy Center."),
             Note("3.6.7  ·  Everyday improvements", "Search download history, convert dates to Unix time and see service uptime at a glance. Press F1 for the current guide or find keyboard shortcuts in About."),

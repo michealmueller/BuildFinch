@@ -39,3 +39,5 @@ The default **Device** resolver may filter blocklist responses. QuantumOps verif
 ## Share a report
 
 Expand **Preview redacted JSON**. **Copy report** and **Export JSON** use only check names and statuses. The view keeps no persistent history. Clipboard history and saved files can remain after you leave.
+
+Select **Add to Service Monitor** after a scan to save the HTTPS root locally and start recurring checks. Only the endpoint and its name are copied. Use **Home → Service Monitor** to edit or pause the service.

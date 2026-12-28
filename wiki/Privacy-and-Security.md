@@ -10,7 +10,7 @@ QuantumOps tries to save a verified token in Windows Credential Manager, macOS K
 
 ## What stays on the device
 
-Favorites, settings, project selections, budgets, optional cached builds and activity can persist. Download history contains paths. Service Monitor stores endpoint names, URLs and recent results. Notifications and shared Expo links can expose project details.
+Favorites, settings, project selections, budgets, optional cached builds and activity can persist. Download history contains paths. Service Monitor stores endpoint names, URLs and up to 60 readings and 720 hourly summaries per service. Privacy Center clears both types of readings. Notifications and shared Expo links can expose project details.
 
 ## Review local storage
 

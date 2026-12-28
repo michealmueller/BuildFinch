@@ -105,10 +105,11 @@ partial class MainWindow
         var incidents = new List<(TextBlock Label, ServiceOutage Outage)>();
         void UpdateClock()
         {
-            mute.IsEnabled = monitor.Options.Alerts || monitor.Muted;
-            muted.IsVisible = monitor.Muted;
-            muted.Text = monitor.Muted ? $"Muted until {monitor.MutedUntil?.LocalDateTime:t}" : "";
-            if (mute.Content is TextBlock text) text.Text = monitor.Muted ? "Unmute" : "Mute for 1 hour";
+            mute.IsEnabled = monitor.ManualMute || monitor.Options.Alerts && !monitor.ScheduledMute;
+            muted.IsVisible = monitor.Muted || monitor.Options.Maintenance != null;
+            muted.Text = monitor.ManualMute ? $"Muted until {monitor.MutedUntil?.LocalDateTime:t}" :
+                monitor.Options.Maintenance is { } m ? $"{(monitor.ScheduledMute ? "Muted" : "Daily")} {m.Start:HH:mm} – {m.End:HH:mm}" : "";
+            if (mute.Content is TextBlock text) text.Text = monitor.ManualMute ? "Unmute" : "Mute for 1 hour";
             foreach (var (label, outage) in incidents)
             {
                 var elapsed = DateTimeOffset.UtcNow - outage.FirstFailure;
@@ -126,7 +127,9 @@ partial class MainWindow
         var failed = ActionButton("Check failed services");
         failed.Click += async (_, _) => await monitor.CheckFailed();
         ToolTip.SetTip(failed, "Check all down services, including those hidden by filters.");
-        mute.Click += (_, _) => { monitor.SetMaintenance(!monitor.Muted); UpdateClock(); };
+        mute.Click += (_, _) => { monitor.SetMaintenance(!monitor.ManualMute); UpdateClock(); };
+        var maintenance = ActionButton("Maintenance");
+        maintenance.Click += (_, _) => MaintenanceSettings(maintenance);
         ToolTip.SetTip(mute, "Silence all service alerts for an hour or until you quit. Checks continue.");
         var progress = LoadingStrip();
         var connection = Description("");
@@ -246,7 +249,7 @@ partial class MainWindow
                 var average = responses.Length == 0 ? "No HTTP response" : $"Avg {responses.Average(r => r.Milliseconds):N0} ms";
                 var metrics = LineUp("*,*,*,*,1.3*", Label($"{last.Result} · {last.Milliseconds} ms", 13, Ink, true),
                     Label($"{ratio:P1} uptime", 13, Muted, true), Label(average, 13, Muted),
-                    Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted));
+                    Label(cert, 13, last.NearExpiry(service.Rules.CertificateDays) ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted));
                 ToolTip.SetTip(metrics, $"Uptime is the share of successful checks in the last {service.History.Length} samples. Average includes HTTP responses only.");
                 body.Children.Add(metrics);
                 if (service.Outage is { } outage)
@@ -262,6 +265,7 @@ partial class MainWindow
                     ServiceTimeline(service.History)));
                 if (expanded == service.Url)
                 {
+                    body.Children.Add(PeriodSummary(service.Hours));
                     if (responses.Length > 0) body.Children.Add(ResponseTrend(service.History));
                     var readings = new StackPanel { Spacing = 6 };
                     foreach (var sample in service.History.Reverse())
@@ -311,12 +315,12 @@ partial class MainWindow
         var heading = LineUp("*,Auto,Auto,Auto", Label("Service Monitor", 29, Ink, true), countdown, interval, check);
         ToolTip.SetTip(check, "Check all active services, including those hidden by filters.");
         var intro = Box(Stack(false, 10, LineUp("2*,4*,Auto", name, url, add), advanced,
-            Description("Use a read-only health URL without secrets. Names, URLs and the last 60 checks are saved on this device."),
+            Description("Use a read-only URL without secrets. This device saves names, URLs, 60 checks and up to 30 days of hourly totals."),
             feedback), "White", new(18), 12);
         var panel = Stack(false, 14, back, heading, totals, intro, filters.Bar,
             LineUp("*,Auto,Auto", summary, alerts, background),
-            LineUp("Auto,*,Auto", failed, muted, mute), progress, connection, rows,
-            Description("HTTP 2xx counts as success. Check settings control slow responses, timeouts and failure alerts. Certificate alerts start 14 days before expiry."));
+            LineUp("Auto,*,Auto,Auto", failed, muted, maintenance, mute), progress, connection, rows,
+            Description("HTTP 2xx counts as success. Choose certificate warning days in Check settings. Maintenance silences alerts while checks continue."));
         panel.Margin = new(32);
         panel.MaxWidth = 1100;
         panel.VerticalAlignment = VerticalAlignment.Top;

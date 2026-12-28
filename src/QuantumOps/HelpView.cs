@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "See which checks need attention, inspect HTTPS headers and certificates, and run another scan to compare results.";
+    const string ReleaseHighlights = "Add an HTTPS check from Domain Health, review sampled uptime and response trends, and schedule quiet hours.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

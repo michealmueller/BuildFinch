@@ -10,11 +10,13 @@ record ServiceReading(DateTimeOffset At, string Result, int? Status, long Millis
     [System.Text.Json.Serialization.JsonIgnore]
     public DomainFinding[] Inspection { get; init; } = [];
     public bool Slow => Up && Milliseconds >= SlowAfterMs;
-    public bool Expiring => Expires is { } end && end <= At.AddDays(14);
+    public bool Expiring => NearExpiry(14);
+    public bool NearExpiry(int days) => Expires is { } end && end - At <= TimeSpan.FromDays(days);
     public string State => !Up ? "Down" : Slow ? "Slow" : "Healthy";
 }
 
-record ServiceRules(string Group = "", int SlowAfterMs = 1000, int TimeoutSeconds = 10, int AlertAfter = 1)
+record ServiceRules(string Group = "", int SlowAfterMs = 1000, int TimeoutSeconds = 10, int AlertAfter = 1,
+    int CertificateDays = 14)
 {
     public string? Validate()
     {
@@ -27,6 +29,7 @@ record ServiceRules(string Group = "", int SlowAfterMs = 1000, int TimeoutSecond
         if (SlowAfterMs < 1 || SlowAfterMs >= TimeoutSeconds * 1000)
             return "Enter a positive slow threshold in milliseconds below the timeout.";
         if (AlertAfter is < 1 or > 10) return "Choose 1 to 10 consecutive failures before an alert.";
+        if (CertificateDays is not (7 or 14 or 30 or 60)) return "Choose 7, 14, 30 or 60 certificate warning days.";
         return null;
     }
 }
@@ -37,12 +40,15 @@ record MonitoredService(string Name, string Url, bool Paused, ServiceReading[] H
 {
     public ServiceRules Rules { get; init; } = new();
     public ServiceOutage? Outage { get; init; }
+    public ServiceHour[] Hours { get; init; } = [];
+    public DateTimeOffset? WarnedExpiry { get; init; }
     public ServiceReading? Latest => History.LastOrDefault();
     public string State => Paused ? "Paused" : Latest?.State ?? "Pending";
     public string GroupName => Rules.Group.Length == 0 ? "Ungrouped" : Rules.Group;
 }
 
-record MonitorOptions(MonitoredService[] Services, int Minutes = 5, bool Alerts = false);
+record MonitorOptions(MonitoredService[] Services, int Minutes = 5, bool Alerts = false,
+    MaintenanceWindow? Maintenance = null);
 
 static class ServiceProbe
 {
@@ -111,7 +117,14 @@ sealed class ServiceMonitor
     public MonitorOptions Options { get; private set; } = new([]);
     public string? Warning => file.Warning;
     public DateTimeOffset? MutedUntil { get; private set; }
-    public bool Muted => MutedUntil > DateTimeOffset.UtcNow;
+    public bool ManualMute => MutedUntil > DateTimeOffset.UtcNow;
+    public bool ScheduledMute => Options.Maintenance?.Contains(TimeOnly.FromDateTime(DateTime.Now)) == true;
+    public bool Muted => ManualMute || ScheduledMute;
+    public void Schedule(MaintenanceWindow? window)
+    {
+        if (window != null && window.Start == window.End) throw new ArgumentException("Choose different times.");
+        Save(Options with { Maintenance = window });
+    }
     public void SetMaintenance(bool mute)
     {
         MutedUntil = mute ? DateTimeOffset.UtcNow.AddHours(1) : null;
@@ -122,7 +135,8 @@ sealed class ServiceMonitor
     {
         if (Checking || file.Warning != null && Options.Services.Length == 0) return false;
         if (Options.Services.Length == 0) return true;
-        Save(Options with { Services = Options.Services.Select(s => s with { History = [], Outage = null }).ToArray() });
+        Save(Options with { Services = Options.Services.Select(s => s with
+            { History = [], Hours = [], Outage = null, WarnedExpiry = null }).ToArray() });
         return Warning == null;
     }
 
@@ -138,12 +152,17 @@ sealed class ServiceMonitor
         this.probe = probe;
         file = new(folder, "service-monitor.json");
         if (file.Read() is not { Services.Length: <= 32, Minutes: 1 or 5 or 15 } saved) return;
-        Options = saved with { Services = saved.Services.Where(s =>
+        Options = saved with { Maintenance = saved.Maintenance is { } m && m.Start != m.End ? m : null,
+            Services = saved.Services.Where(s =>
             s is { Name.Length: > 0 and <= 48, History.Length: <= 60 } && ServiceProbe.Endpoint(s.Url) != null &&
             s.History.All(r => r is { Result.Length: > 0 } && r.At < DateTimeOffset.MaxValue.AddDays(-14)))
             .DistinctBy(s => s.Url).Select(s =>
             {
                 if (s.Rules == null || s.Rules.Validate() != null) s = s with { Rules = new() };
+                var hours = s.Hours is { Length: > 0 and <= 720 } && s.Hours.All(h => h is { Count: > 0 } &&
+                    h.Success >= 0 && h.Success <= h.Count && h.Responses >= 0 && h.Responses <= h.Count)
+                    ? s.Hours : ServiceHour.FromHistory(s.History);
+                s = s with { Hours = hours };
                 // Older profiles stored only the readings and alerted on the first failure.
                 if (s.Latest is { Up: false } && s.Outage == null)
                 {
@@ -284,10 +303,13 @@ sealed class ServiceMonitor
         bool down = !result.Up && !Muted && Options.Alerts && previous?.Announced != true && failures >= service.Rules.AlertAfter;
         ServiceOutage? outage = result.Up ? null : new(previous?.FirstFailure ?? result.At, failures,
             down || previous?.Announced == true, previous?.LastSuccess ?? service.History.LastOrDefault(r => r.Up)?.At);
-        Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage });
+        bool near = result.NearExpiry(service.Rules.CertificateDays);
+        bool expiring = near && result.Expires != service.WarnedExpiry;
+        Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage,
+            Hours = ServiceHour.Add(service.Hours, result),
+            WarnedExpiry = near && Options.Alerts && !Muted ? result.Expires : service.WarnedExpiry });
         if (!Options.Alerts || Muted) return;
         bool recovered = result.Up && previous?.Announced == true;
-        bool expiring = result.Expiring && service.Latest?.Expiring != true;
         if (!down && !recovered && !expiring) return;
 
         var title = down ? "Service down" : recovered ? "Service recovered" : "Certificate expiring";
@@ -307,9 +329,9 @@ sealed class ServiceMonitor
             if (elapsed >= TimeSpan.Zero)
                 detail += $" · {(elapsed.TotalMinutes < 1 ? "<1" : Math.Floor(elapsed.TotalMinutes).ToString())} min since first failure";
         }
-        var expiry = result.Expiring ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : "";
+        var expiry = near ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : "";
         var notice = new ActivityItem(title, $"{service.Name}{group} · {result.Result}{detail}{expiry}",
-            result.At, !result.Up || result.Expiring);
+            result.At, !result.Up || near);
         if (down && batch != null && result.Result is "DNS failure" or "Connection failed" or "Timeout")
             batch.Add((service.Url, notice));
         else Alert?.Invoke(notice);

@@ -13,11 +13,14 @@ partial class MainWindow
         readonly TextBox slow = new();
         readonly TextBox timeout = new();
         readonly TextBox failures = new();
+        readonly ComboBox days = Filter(105, "7 days", "14 days", "30 days", "60 days");
+        static readonly int[] Thresholds = [7, 14, 30, 60];
         public Control Form { get; }
 
         public ServiceFields(ServiceRules rules, bool compact)
         {
             Set(rules);
+            AutomationProperties.SetName(days, compact ? "Certificate warning" : "New service · Certificate warning");
             Control Field(TextBox input, string caption)
             {
                 AutomationProperties.SetName(input, compact ? caption : $"New service · {caption}");
@@ -28,8 +31,9 @@ partial class MainWindow
                 Field(group, "Service group"), Field(slow, "Slow at (ms)"),
                 Field(timeout, "Timeout (seconds)"), Field(failures, "Failures before alert")
             };
-            Form = compact ? Stack(false, 12, LineUp("*,*", fields[0], fields[1]), LineUp("*,*", fields[2], fields[3]))
-                : LineUp("2*,*,*,1.3*", fields);
+            var expiry = Stack(false, 4, Label("TLS warning", 13, Muted, true), days);
+            Form = compact ? Stack(false, 12, LineUp("*,*", fields[0], fields[1]), LineUp("*,*", fields[2], fields[3]), expiry)
+                : LineUp("2*,*,*,1.3*,Auto", [.. fields, expiry]);
         }
 
         public void Set(ServiceRules rules)
@@ -38,13 +42,15 @@ partial class MainWindow
             slow.Text = rules.SlowAfterMs.ToString();
             timeout.Text = rules.TimeoutSeconds.ToString();
             failures.Text = rules.AlertAfter.ToString();
+            days.SelectedIndex = Array.IndexOf(Thresholds, rules.CertificateDays);
         }
 
         public ServiceRules Read()
         {
             // Zero is invalid for every numeric field and yields a field-specific message.
             static int Number(TextBox input) => int.TryParse(input.Text, out int value) ? value : 0;
-            return new((group.Text ?? "").Trim(), Number(slow), Number(timeout), Number(failures));
+            return new((group.Text ?? "").Trim(), Number(slow), Number(timeout), Number(failures),
+                days.SelectedIndex < 0 ? 14 : Thresholds[days.SelectedIndex]);
         }
     }
 

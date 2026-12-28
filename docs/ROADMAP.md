@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.6.11 · Service Monitor history and alerts
+
+- Start recurring HTTPS checks directly from Domain Health with Add to Service Monitor.
+- Compare sampled uptime over 24 hours, 7 days and 30 days and chart mean HTTP response times in History.
+- Set certificate warnings to 7, 14, 30 or 60 days and schedule daily maintenance windows while checks continue.
+
 ## 3.6.10 · Domain Health dashboard
 
 - Review grouped DNS, email, HTTPS and IP reputation results with suggested next steps. Copy individual DNS values on demand.
