@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.6.9 Email diagnostics (unreleased)
+
+- Trace SPF includes and redirects, detect cycles and check the shared lookup limit. Expand macros with optional sender inputs.
+- See whether DMARC comes from the selected domain or a parent and which policy applies.
+- Inspect DKIM key formats, RSA sizes and email signing restrictions. Redacted reports omit sender details and DNS records.
+
 ## 3.6.8 Domain Health and connectivity
 
 - Review DNS records, mail policies and HTTPS certificate expiry from Home. Optionally compare answers with Cloudflare and Google.

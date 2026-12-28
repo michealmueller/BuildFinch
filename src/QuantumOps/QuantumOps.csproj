@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.6.8</Version>
-    <PreviousRelease>3.6.7</PreviousRelease>
+    <Version>3.6.9</Version>
+    <PreviousRelease>3.6.8</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon>QuantumOps.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,6 +19,7 @@
     <InternalsVisibleTo Include="QuantumOps.Tests" />
     <InternalsVisibleTo Include="Transfer" />
     <InternalsVisibleTo Include="TraySmoke" />
+    <InternalsVisibleTo Include="DomainSmoke" />
     <EmbeddedResource Include="Updates/update-public-key.txt" LogicalName="UpdatePublicKey" />
     <EmbeddedResource Include="Updates/actions-public-key.txt" LogicalName="ActionsUpdatePublicKey" />
     <EmbeddedResource Include="Updates/WindowsRollback.ps1" LogicalName="WindowsRollback" />

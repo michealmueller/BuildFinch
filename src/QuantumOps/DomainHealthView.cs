@@ -10,7 +10,7 @@ partial class MainWindow
     Control DomainHealthView(Action home)
     {
         localGuide = "Domain-Health";
-        var engine = DomainHealth.Create();
+        var engine = domainChecks ?? DomainHealth.Create();
         var back = ActionButton("Back to Home");
         back.Click += (_, _) => home();
         TextBox Field(string hint, int length)
@@ -21,6 +21,18 @@ partial class MainWindow
         }
         var target = Field("Domain or IP address", 253);
         var selector = Field("DKIM selector (optional)", 200);
+        var envelope = Field("Envelope sender", 254);
+        var clientIp = Field("Sending IP (IPv4 or IPv6)", 45);
+        var helo = Field("HELO hostname", 253);
+        var advanced = new Expander
+        {
+            Header = "SPF macro inputs (optional)",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = Stack(false, 8,
+                Description("While expanded, these values may appear in DNS queries and on screen. Use sample data. Collapse to exclude them."),
+                envelope, LineUp("*,*", clientIp, helo))
+        };
         var compare = new CheckBox { Content = "Compare DNS with Cloudflare and Google" };
         var run = ActionButton("Run checks", primary: true);
         var cancel = ActionButton("Cancel");
@@ -53,7 +65,7 @@ partial class MainWindow
             {
                 var color = row.Status switch
                 {
-                    "Listed" or "Invalid" or "TLS failure" or "Duplicate" or "Revoked" => "#AC3041",
+                    "Listed" or "Invalid" or "TLS failure" or "Duplicate" or "Revoked" or "Cycle" or "Lookup risk" => "#AC3041",
                     "Not listed" or "Valid" or "Found" => "#087253",
                     _ => Ink
                 };
@@ -93,6 +105,8 @@ partial class MainWindow
         target.TextChanging += (_, _) => Reset();
         selector.TextChanging += (_, _) => Reset();
         compare.IsCheckedChanged += (_, _) => Reset();
+        foreach (var field in new[] { envelope, clientIp, helo }) field.TextChanging += (_, _) => Reset();
+        advanced.PropertyChanged += (_, e) => { if (e.Property == Expander.IsExpandedProperty) Reset(); };
         cancel.Click += (_, _) => active?.Cancel();
 
         async Task Execute(bool checkLists)
@@ -107,9 +121,19 @@ partial class MainWindow
                 feedback.Text = "Enter a domain or IP without a URL, port or credentials. Use a DKIM selector only with a domain.";
                 return;
             }
+            SpfContext? context = null;
+            if (!checkLists && advanced.IsExpanded)
+            {
+                context = SpfContext.Parse(envelope.Text?.Trim() ?? "", clientIp.Text?.Trim() ?? "", helo.Text?.Trim() ?? "");
+                if (context == null || System.Net.IPAddress.TryParse(host, out _))
+                {
+                    feedback.Text = "Use a domain for SPF. Check the envelope address, sending IP and HELO hostname or collapse the optional inputs.";
+                    return;
+                }
+            }
             using var pending = new CancellationTokenSource();
             active = pending;
-            Control[] inputs = [run, target, selector, compare, sender, resolver, reputation, choices];
+            Control[] inputs = [run, target, selector, compare, advanced, sender, resolver, reputation, choices];
             foreach (var input in inputs) input.IsEnabled = false;
             progress.IsVisible = cancel.IsVisible = true;
             feedback.Text = checkLists ? "Verifying blocklist access…" : "Checking DNS and HTTPS…";
@@ -129,7 +153,7 @@ partial class MainWindow
                     Draw(findings, checks = []);
                     choices.Children.Clear();
                     bool compareDns = compare.IsChecked == true;
-                    var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token), pending.Token);
+                    var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token, context), pending.Token);
                     pending.Token.ThrowIfCancellationRequested();
                     Draw(findings, checks = scan.Findings);
                     foreach (var address in scan.Addresses.Take(10))
@@ -178,7 +202,7 @@ partial class MainWindow
         var panel = Stack(false, 14, back, Label("Domain Health", 29, Ink, true),
             Box(Stack(false, 10, Label("DNS, mail and HTTPS", 17, Ink, true),
                 Description("Query your configured DNS servers and contact the host over HTTPS. DNS records alone cannot verify a signed message."),
-                LineUp("3*,2*", target, selector), LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
+                LineUp("3*,2*", target, selector), advanced, LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
             LineUp("*,Auto", feedback, cancel), progress,
             Box(Stack(false, 9, Label("IP reputation", 17, Ink, true),
                 Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),

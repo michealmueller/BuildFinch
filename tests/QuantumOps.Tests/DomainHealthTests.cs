@@ -162,14 +162,17 @@ public partial class WindowTests
     }
 
     [Fact]
-    public void MailFindingsExplainPolicyLimits()
+    public async Task MailFindingsExplainPolicyLimits()
     {
-        Assert.Equal("Duplicate", MailPolicy.Spf(Found("v=spf1", "v=spf1 -all")).Status);
-        Assert.Equal("Review syntax", MailPolicy.Spf(Found("v=spf1 ip4:192.0.2.1/44")).Status);
-        Assert.Equal("Lookup risk", MailPolicy.Spf(Found("v=spf1 " + string.Concat(Enumerable.Repeat("mx ", 11)))).Status);
-        Assert.Equal("Published", MailPolicy.Spf(Found("v=spf1 a mx include:example.test -all")).Status);
+        Task<DomainFinding> Inspect(params string[] policies) =>
+            new SpfAnalysis(new(), (_, _) => Task.FromResult(Found("v=spf1 -all"))).Inspect("mail.test", Found(policies));
+        Assert.Equal("Duplicate", (await Inspect("v=spf1", "v=spf1 -all")).Status);
+        Assert.Equal("Review syntax", (await Inspect("v=spf1 ip4:192.0.2.1/44")).Status);
+        Assert.Equal("Lookup risk", (await Inspect("v=spf1 " + string.Concat(Enumerable.Repeat("mx ", 11)))).Status);
+        Assert.Equal("Published", (await Inspect("v=spf1 a mx include:example.test -all")).Status);
         Assert.Equal("Revoked", MailPolicy.Dkim(Found("v=DKIM1; p=")).Status);
-        Assert.Equal("Monitor", MailPolicy.Dmarc(Found("v=DMARC1; p=none")).Status);
+        Assert.Equal("Monitor", (await MailPolicy.Dmarc("mail.test", DnsState.Found,
+            _ => Task.FromResult(Found("v=DMARC1; p=none")))).Status);
         Assert.Equal("Absent", MailPolicy.Mx(new(DnsState.Missing)).Status);
         Assert.Equal("Invalid", MailPolicy.Mx(Found("0 .", "10 mail.example.test.")).Status);
     }

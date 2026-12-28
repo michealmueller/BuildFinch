@@ -89,14 +89,17 @@ partial class MainWindow : Window
     const string Columns = "1.4*,1.15*,1*,1.05*,352";
     public MainWindow() : this(new ExpoClient(), vault: UpgradeProfile.Vault(), enableTray: true, updateClient: new UpdateClient()) { }
 
+    readonly DomainHealth? domainChecks;
     internal MainWindow(BuildsClient client, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
         Favorites? store = null, string? historyFile = null, AlertPreferences? settings = null,
         Action<ActivityItem>? popup = null, AppPreferences? appSettings = null, ICredentialStore? vault = null,
         Func<Uri, Task<bool>>? browser = null, bool enableTray = false, ILoginStartup? login = null,
         Func<Task<string?>>? backupPicker = null, ITrayHost? trayHost = null, UpdateClient? updateClient = null,
-        UpdateInstaller? installer = null, Func<Uri, CancellationToken, Task<ServiceReading>>? serviceProbe = null)
+        UpdateInstaller? installer = null, Func<Uri, CancellationToken, Task<ServiceReading>>? serviceProbe = null,
+        DomainHealth? domainChecks = null)
     {
         api = client;
+        this.domainChecks = domainChecks;
         openUri = browser ?? (uri => Launcher.LaunchUriAsync(uri));
         this.vault = vault;
         configuration = appSettings ?? new AppPreferences(historyFile == null ? null :

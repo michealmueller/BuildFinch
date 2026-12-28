@@ -26,6 +26,7 @@ try {
     }
     $expectedProjects = @(
         'src/QuantumOps/QuantumOps.csproj'
+        'tests/DomainSmoke/DomainSmoke.csproj'
         'tests/QuantumOps.Tests/QuantumOps.Tests.csproj'
         'tests/Transfer/Transfer.csproj'
         'tests/TraySmoke/TraySmoke.csproj'

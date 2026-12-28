@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Check DNS, email policies and IP reputation in Domain Health. Test connections, review service incidents, retry failed downloads and manage local history in Privacy Center.";
+    const string ReleaseHighlights = "Trace nested SPF policies, expand sender macros, find inherited DMARC policies and inspect DKIM public keys in Domain Health.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

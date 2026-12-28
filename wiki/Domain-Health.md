@@ -13,7 +13,12 @@ Open **Home → Domain Health** or use Quick search. No Expo sign-in or API key 
 
 ## Read the mail checks
 
-Lower MX preferences take priority. A null MX explicitly declines mail. SPF shows a static count of top-level lookup terms. Nested policies and macros require further review. DMARC shows the policy published at the selected domain. DKIM checks for a key tag. These checks cannot establish authentication or delivery for a message.
+Lower MX preferences take priority. A null MX explicitly declines mail. The DNS checks describe configuration. They cannot prove that a particular message passed authentication or was delivered.
+
+- **SPF** follows includes and redirects, counting repeated terms even when DNS answers are cached. A result over ten signals a possible lookup limit violation. A specific sender can match earlier. Cycles, missing policies and unanswered queries are reported separately.
+- **SPF macro inputs** lets you supply an envelope sender, sending IP and HELO hostname. Use fictional values where possible. While expanded, those inputs may appear in derived DNS queries and on screen. Collapse the panel to exclude them. The validated hostname macro checks reverse DNS against forward addresses. This check is separate from blocklist queries.
+- **DMARC** shows the policy source. If no direct policy exists, Domain Health queries up to seven parent names. For inherited policies it checks the subdomain policy (sp) or nonexistent domain policy (np) before falling back to p.
+- **DKIM** checks the selector record, key encoding, RSA public key structure and size, Ed25519 key length and service and hash restrictions. Verify signatures separately using a signed message.
 
 ## Check a sending IP
 

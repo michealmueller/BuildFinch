@@ -18,7 +18,8 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
 {
     public static DomainHealth Create() => new(new DomainDns().Query, (uri, stop) => ServiceProbe.Check(uri, stop));
 
-    public async Task<DomainScan> Run(string input, string selector, bool compare, CancellationToken stop)
+    public async Task<DomainScan> Run(string input, string selector, bool compare, CancellationToken stop,
+        SpfContext? context = null)
     {
         var host = DomainInput.Host(input);
         if (host == null || !DomainInput.Selector(host, selector)) throw new ArgumentException();
@@ -29,6 +30,7 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
         var lookups = new Dictionary<(string, QueryType, Resolver), Task<DomainAnswer>>();
         Task<DomainAnswer> Get(string domain, QueryType type, Resolver resolver = Resolver.Device)
         {
+            stop.ThrowIfCancellationRequested();
             var key = (domain, type, resolver);
             if (!lookups.TryGetValue(key, out var task))
                 lookups[key] = task = query(domain, type, resolver, stop);
@@ -36,13 +38,15 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
         }
         var site = https(new UriBuilder("https", host).Uri, stop);
         var local = types.ToDictionary(t => t, t => Get(name, t));
-        var dmarc = ip ? null : Get("_dmarc." + host, QueryType.TXT);
+        if (!ip) _ = Get("_dmarc." + host, QueryType.TXT);
         var dkim = selector.Length == 0 ? null : Get($"{selector}._domainkey.{host}", QueryType.TXT);
         if (compare)
             foreach (var type in types)
                 foreach (var resolver in new[] { Resolver.Cloudflare, Resolver.Google })
                     _ = Get(name, type, resolver);
 
+        // Nested policy queries can contain sender data and must never become comparison or raw DNS rows.
+        var visible = lookups.ToArray();
         var rows = new List<DomainFinding>();
         var web = await site;
         string http = web.Status is int statusCode ? $"HTTP {statusCode}" : web.Result switch
@@ -58,11 +62,13 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
         if (!ip)
         {
             rows.Add(MailPolicy.Mx(await local[QueryType.MX]));
-            rows.Add(MailPolicy.Spf(await local[QueryType.TXT]));
-            rows.Add(MailPolicy.Dmarc(await dmarc!));
+            var spf = new SpfAnalysis(context ?? new(), (owner, type) => Get(owner, type));
+            var txt = await local[QueryType.TXT];
+            rows.Add(await spf.Inspect(host, txt));
+            rows.Add(await MailPolicy.Dmarc(host, txt.State, owner => Get(owner, QueryType.TXT)));
             rows.Add(MailPolicy.Dkim(dkim == null ? null : await dkim));
         }
-        foreach (var ((owner, type, resolver), task) in lookups)
+        foreach (var ((owner, type, resolver), task) in visible)
         {
             var answer = await task;
             var baseline = await local[type];
