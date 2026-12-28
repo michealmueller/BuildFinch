@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.6.12 · Domain Health advanced checks
+
+- Compare DNS answers and cache lifetimes across the device, Cloudflare and Google.
+- Check BIMI, MTA-STS and TLS-RPT records. Optionally fetch the MTA-STS policy and compare its rules with published mail servers.
+- Opt in to DNSSEC results from Google Public DNS and registry expiration dates via RDAP. Redacted reports omit names and record values.
+
 ## 3.6.11 · Service Monitor history and alerts
 
 - Start recurring HTTPS checks directly from Domain Health with Add to Service Monitor.

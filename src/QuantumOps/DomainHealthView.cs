@@ -34,6 +34,16 @@ partial class MainWindow
                 envelope, LineUp("*,*", clientIp, helo))
         };
         var compare = new CheckBox { Content = "Compare DNS with Cloudflare and Google" };
+        var dnssec = new CheckBox { Content = "Check DNSSEC with Google Public DNS" };
+        var registration = new CheckBox { Content = "Check expiration via IANA directory and registry RDAP" };
+        var policy = new CheckBox { Content = "Fetch the MTA-STS policy from the domain over HTTPS" };
+        var external = new Expander
+        {
+            Header = "Optional domain lookups · collapse to clear",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = Stack(false, 5, Description("Selected services receive the domain name. IANA supplies only the directory. Keep private names local. These checks skip IP addresses."),
+                dnssec, registration, policy)
+        };
         var run = ActionButton("Run checks", primary: true);
         var cancel = ActionButton("Cancel");
         cancel.IsVisible = false;
@@ -112,6 +122,13 @@ partial class MainWindow
         target.TextChanging += (_, _) => Reset();
         selector.TextChanging += (_, _) => Reset();
         compare.IsCheckedChanged += (_, _) => Reset();
+        foreach (var option in new[] { dnssec, registration, policy })
+            option.IsCheckedChanged += (_, _) => Reset();
+        external.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Expander.IsExpandedProperty && !external.IsExpanded)
+                dnssec.IsChecked = registration.IsChecked = policy.IsChecked = false;
+        };
         foreach (var field in new[] { envelope, clientIp, helo }) field.TextChanging += (_, _) => Reset();
         advanced.PropertyChanged += (_, e) => { if (e.Property == Expander.IsExpandedProperty) Reset(); };
         cancel.Click += (_, _) => active?.Cancel();
@@ -140,7 +157,7 @@ partial class MainWindow
             }
             using var pending = new CancellationTokenSource();
             active = pending;
-            Control[] inputs = [run, target, selector, compare, advanced, sender, resolver, reputation, choices, monitorHost];
+            Control[] inputs = [run, target, selector, compare, advanced, external, sender, resolver, reputation, choices, monitorHost];
             foreach (var input in inputs) input.IsEnabled = false;
             progress.IsVisible = cancel.IsVisible = true;
             feedback.Text = checkLists ? "Verifying blocklist access…" : "Checking DNS and HTTPS…";
@@ -159,7 +176,8 @@ partial class MainWindow
                 {
                     choices.Children.Clear();
                     bool compareDns = compare.IsChecked == true;
-                    var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token, context), pending.Token);
+                    var options = new DomainOptions(dnssec.IsChecked == true, registration.IsChecked == true, policy.IsChecked == true);
+                    var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token, context, options), pending.Token);
                     pending.Token.ThrowIfCancellationRequested();
                     differences.Children.Clear();
                     if (previous != null)
@@ -218,7 +236,7 @@ partial class MainWindow
         var panel = Stack(false, 14, back, Label("Domain Health", 29, Ink, true),
             Box(Stack(false, 10, Label("DNS, mail and HTTPS", 17, Ink, true),
                 Description("Query your configured DNS servers and contact the host over HTTPS. DNS records alone cannot verify a signed message."),
-                LineUp("3*,2*", target, selector), advanced, LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
+                LineUp("3*,2*", target, selector), advanced, external, LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
             LineUp("*,Auto", feedback, cancel), progress, summary, differences, handoff,
             Box(Stack(false, 9, Label("IP reputation", 17, Ink, true),
                 Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),
