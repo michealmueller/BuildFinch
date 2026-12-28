@@ -8,6 +8,10 @@ To install QuantumOps itself, see [Installation](Installation.md). The **Downloa
 
 ![Downloads showing the queue, folder preferences and history](images/Downloads.png)
 
+## Automatic downloads
+
+After choosing a default folder, open **Release Center → Automation** to opt in for this project. Pick a platform and environment and save. Completed packages use the same download queue and checksum checks as manual saves. Existing files are skipped. If you change the folder, save the rule again. Retention lets you review older automatic files and confirm removal individually.
+
 ## Recover or check a transfer
 
 Press **Ctrl+F** (**Command+F** on macOS) to search history by filename, platform, version, build ID or profile. Combine the search with **Completed**, **Failed** or **Canceled**. Choose **Reset** before clearing the full project history.

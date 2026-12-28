@@ -5,9 +5,10 @@ namespace QuantumOps;
 record AlertRule(string Event, string Platform, string Environment)
 {
     public const string Any = "Any event", AnyPlatform = "Any platform", AnyEnvironment = "Any environment";
+    public const string Automatic = "Automatic download completed";
     public const string New = "New build", Finished = "Build completed", Failed = "Build failed",
         Downloaded = "Download completed", DownloadFailed = "Download failed", Expiring = "Favorite expiring";
-    public static readonly string[] Events = [Any, New, Finished, Failed, Downloaded, DownloadFailed, Expiring];
+    public static readonly string[] Events = [Any, New, Finished, Failed, Downloaded, DownloadFailed, Expiring, Automatic];
     public static readonly string[] Platforms = [AnyPlatform, "Android", "iOS"];
     public static readonly string[] Environments = [AnyEnvironment, .. AlertSettings.Environments];
 
@@ -206,9 +207,11 @@ sealed class ActivityFeed(string? folder = null)
     {
         if (record.State is not (DownloadState.Completed or DownloadState.Failed)) return null;
         var failed = record.State == DownloadState.Failed;
-        if (!settings.Allows(failed ? AlertRule.DownloadFailed : AlertRule.Downloaded, record.RetryBuild())) return null;
+        var auto = record.Automatic && !failed;
+        if (!settings.Allows(failed ? AlertRule.DownloadFailed : AlertRule.Downloaded, record.RetryBuild())
+            && !(auto && settings.Allows(AlertRule.Automatic, record.RetryBuild()))) return null;
         var description = $"{record.Platform}  {record.Version} ({record.Number})  ·  {record.FileType.ToUpperInvariant()}";
-        var item = Add(new(failed ? "Download failed" : "Download complete", description, record.Finished, failed, record.BuildId));
+        var item = Add(new(failed ? "Download failed" : auto ? AlertRule.Automatic : "Download complete", description, record.Finished, failed, record.BuildId));
         Save();
         return item;
     }

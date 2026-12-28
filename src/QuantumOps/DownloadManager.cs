@@ -6,6 +6,7 @@ enum DownloadState { Queued, Downloading, Paused, Checking, Completed, Canceled,
 
 sealed class DownloadJob(string project, Build build, string destination)
 {
+    public bool Automatic { get; init; }
     public bool Overwrite { get; init; } = true;
     public string Project { get; } = project;
     public Build Build { get; } = build;
@@ -18,7 +19,7 @@ sealed class DownloadJob(string project, Build build, string destination)
 
 record DownloadRecord(string Project, string BuildId, string Platform, string? Version, string? Number,
     string FileType, string Destination, DateTimeOffset Finished, DownloadState State,
-    DownloadResult? Result, string? Error, string? Profile = null)
+    DownloadResult? Result, string? Error, string? Profile = null, bool Automatic = false)
 {
     public Build RetryBuild() => new(BuildId, Platform, "FINISHED", Profile, Version, Number, Finished, false, FileType, null);
     public async Task<string> Verify(CancellationToken ct)
@@ -140,7 +141,7 @@ sealed class DownloadManager
     public async Task<string> Locate(DownloadRecord entry, string destination, CancellationToken ct)
     {
         if (entry.Result == null || !Path.IsPathFullyQualified(destination)) return "Choose a local file.";
-        var candidate = entry with { Destination = destination };
+        var candidate = entry with { Destination = destination, Automatic = false };
         var status = await candidate.Verify(ct);
         if (status != "SHA-256 matches") return status + ". History unchanged.";
         var index = log.History.IndexOf(entry);
@@ -151,12 +152,12 @@ sealed class DownloadManager
         return Warning ?? "File located. SHA-256 matches.";
     }
 
-    public bool Enqueue(string project, Build build, string destination, bool overwrite = true)
+    public bool Enqueue(string project, Build build, string destination, bool overwrite = true, bool automatic = false)
     {
         destination = Path.GetFullPath(destination);
         if (stopping || build.FileType == null || Active(project, build.Id) ||
             jobs.Any(j => string.Equals(j.Destination, destination, StringComparison.OrdinalIgnoreCase))) return false;
-        jobs.Add(new(project, build, destination) { Overwrite = overwrite });
+        jobs.Add(new(project, build, destination) { Overwrite = overwrite && !automatic, Automatic = automatic });
         Schedule();
         return true;
     }
@@ -249,7 +250,7 @@ sealed class DownloadManager
         job.Stop.Dispose();
         var b = job.Build;
         var item = new DownloadRecord(job.Project, b.Id, b.PlatformName, b.AppVersion, b.AppBuildVersion,
-            b.FileType!, job.Destination, DateTimeOffset.UtcNow, state, result, error, b.BuildProfile);
+            b.FileType!, job.Destination, DateTimeOffset.UtcNow, state, result, error, b.BuildProfile, job.Automatic);
         log.History.Insert(0, item);
         if (log.History.Count > 200) log.History.RemoveRange(200, log.History.Count - 200);
         Save();

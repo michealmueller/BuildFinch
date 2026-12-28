@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.8.4 Build automation
+
+- Opt into automatic downloads by platform and environment, configure completion alerts and review older downloads before removal.
+
 ## 3.8.3 Release assistant
 
 - Prepare store notes and copy or export a release report with platform details, readiness and QA progress.

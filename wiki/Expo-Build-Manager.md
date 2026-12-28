@@ -20,6 +20,10 @@ In Release Center, expand a version. Reliability is the success percentage of up
 
 Expand a version in Release Center and open **Release assistant**. The store draft starts with your saved release notes or a version label. Edit it before copying. Copy or save the full text report for a timestamped platform and QA summary. The assistant omits private annotations, individual check names, links and commit messages. Review what you wrote before sharing. Exports persist in session-only mode.
 
+## Build automation
+
+Set a default folder in Downloads, then choose **Automation** in Release Center. Enable the project rule and choose a platform and environment. New completions detected on refresh are queued without overwriting files. Startup, offline recovery, older pages and session-only mode do not trigger downloads. Changing folders pauses the rule until saved again. In Notifications, use the Automatic download completed rule for targeted alerts. Retention is optional. Select 7, 30 or 90 days and save to review older automatic files still in the download history for this project. Confirm each removal individually. Clearing history or locating a moved file removes eligibility.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

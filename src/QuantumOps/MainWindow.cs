@@ -312,6 +312,8 @@ partial class MainWindow : Window
                 extra.AddRange(tracked.OfType<Build>());
             }
             if (lifetime.IsCancellationRequested) return;
+            var automaticFiles = !append && !offline && cached == null && target == path && page.Source == "expo"
+                ? BuildAutomation.Completions(fresh.Concat(extra), builds, lastRefresh != null).ToArray() : [];
             var recovering = offline;
             offline = cached != null;
             path = target;
@@ -347,6 +349,11 @@ partial class MainWindow : Window
                 if (onlyFavorites.IsChecked == true || current == Section.Favorites) await LoadOlderFavorites();
                 else if (!append && starred.Count > 0) await CheckOlderFavorites();
                 batch.AddRange(ExpirationAlerts());
+                try { QueueAutomatic(automaticFiles); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    notice.Text = "Check the automatic download folder.";
+                }
                 SaveCatalog();
             }
             else notice.Text = "Offline · Browsing saved builds. Refresh to reconnect.";

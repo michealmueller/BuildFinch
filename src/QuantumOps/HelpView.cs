@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Prepare store notes and copy or export a release report with platform details, readiness and QA progress.";
+    const string ReleaseHighlights = "Opt into automatic downloads by platform and environment, configure completion alerts and review older downloads before removal.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

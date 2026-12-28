@@ -244,7 +244,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.8.3  ·  Release assistant", ReleaseHighlights),
+            Note("3.8.4  ·  Build automation", ReleaseHighlights),
+            Note("3.8.3  ·  Release assistant", "Prepare store notes and copy or export a release report with platform details, readiness and QA progress."),
             Note("3.8.2  ·  Build intelligence", "See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile."),
             Note("3.8.1  ·  Release checklists", "Customize QA checks, track testing status and keep release notes and private annotations for each version."),
             Note("3.8.0  ·  Release Center", "Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases."),

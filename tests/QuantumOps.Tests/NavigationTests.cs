@@ -260,6 +260,68 @@ public partial class WindowTests
         finally { w.Quit(); dir.Delete(true); }
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetentionChecksFileAgainAfterConfirmation(bool changed)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var target = Path.Combine(folder.FullName, "sample.apk");
+        File.WriteAllText(target, "download");
+        var hash = await BuildsClient.HashFile(target, CancellationToken.None);
+        var record = new DownloadRecord("projects/test/builds", "test", "Android", "1", "2", "apk",
+            target, DateTimeOffset.UtcNow.AddDays(-9), DownloadState.Completed, new(8, hash), null, Automatic: true);
+        Assert.True(new LocalFile<DownloadLog>(folder.FullName, "downloads.json").Save(new(1, folder.FullName, [record])));
+        Assert.True(new LocalFile<BuildAutomation>(folder.FullName, "build-automation.json")
+            .Save(new(Days: 7, Folder: folder.FullName)));
+        var w = Open(_ => new("expo", "mobile", [Item()]), historyFile: Path.Combine(folder.FullName, "downloads.json"));
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            Press(w, "Releases");
+            Press(w, "Automation");
+            Press(w, "Remove file");
+            Assert.True(File.Exists(target));
+            if (changed) File.WriteAllText(target, "modified");
+            Press(w, "Confirm removal");
+            await Until(() => Has(w, changed ? "Skipped a missing" : "Removed the verified"));
+            Assert.Equal(changed, File.Exists(target));
+        }
+        finally { w.Quit(); folder.Delete(true); }
+    }
+
+    [AvaloniaFact]
+    public async Task AutomaticDownloadsSkipStartupAndNeverOverwrite()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var history = Path.Combine(folder.FullName, "downloads.json");
+        var file = new LocalFile<BuildAutomation>(folder.FullName, "build-automation.json");
+        Assert.True(file.Save(new(true, Folder: folder.FullName)));
+        var log = new LocalFile<DownloadLog>(folder.FullName, "downloads.json");
+        Assert.True(log.Save(new(1, folder.FullName, [])));
+        var first = Item("first");
+        var second = Item("second") with { CreatedAt = first.CreatedAt.AddDays(1) };
+        var third = Item("third") with { CreatedAt = first.CreatedAt.AddDays(2) };
+        Build[] page = [first];
+        var target = Path.Combine(folder.FullName, second.FileName);
+        var existing = Path.Combine(folder.FullName, third.FileName);
+        File.WriteAllText(existing, "original");
+        var w = Open(_ => new("expo", "mobile", page), historyFile: history,
+            file: () => new(HttpStatusCode.OK) { Content = new ByteArrayContent([80, 75, 3, 4]) });
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            page = [third, second, first];
+            await w.AutoRefresh();
+            await Until(() => File.Exists(target) && log.Read()?.History.Count > 0);
+            await w.AutoRefresh();
+            Assert.True(Assert.Single(log.Read()!.History).Automatic);
+            Assert.False(File.Exists(Path.Combine(folder.FullName, first.FileName)));
+            Assert.Equal("original", File.ReadAllText(existing));
+        }
+        finally { w.Quit(); folder.Delete(true); }
+    }
+
     [AvaloniaFact]
     public async Task ReleaseAssistantExportsPublicNotesAndKeepsDraftEditsTemporary()
     {
@@ -304,6 +366,11 @@ public partial class WindowTests
             await Until(() => Has(w, "2 of 2 loaded"));
             Press(w, "Releases");
             Assert.True(Has(w, "Ready for review"));
+            Press(w, "Automation");
+            Assert.True(Has(w, "Build automation"));
+            Press(w, "Save automation");
+            Assert.True(Has(w, "Saved for the current project"));
+            Press(w, "Close");
             Press(w, "+ 1.2.3");
             Press(w, "Edit review");
             Assert.True(Has(w, "Private annotations"));
