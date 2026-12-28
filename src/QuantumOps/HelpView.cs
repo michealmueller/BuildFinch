@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Choose target platforms, pin releases, search custom tags and see when automatic downloads are paused. QA checks now account for failed builds.";
+    const string ReleaseHighlights = "Follow queued and running Expo builds on Dashboard with live elapsed time, build stages and available wait estimates.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

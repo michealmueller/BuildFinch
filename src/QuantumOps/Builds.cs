@@ -13,6 +13,8 @@ record Build(string Id, string Platform, string Status, string? BuildProfile, st
     public string? ProjectSlug { get; init; }
     public int? BuildDurationMs { get; init; }
     public int? QueueDurationMs { get; init; }
+    public int? WaitSeconds { get; init; }
+    public DateTimeOffset? WorkerStarted { get; init; }
     public string? ErrorCode { get; init; }
     string ProjectLabel => string.IsNullOrWhiteSpace(ProjectSlug) ? "Expo" : ProjectSlug.Trim();
     public string EnvironmentName => BuildProfile?.Trim().ToLowerInvariant().Split('-', '_')[0] switch

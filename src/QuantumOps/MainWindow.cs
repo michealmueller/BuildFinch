@@ -254,6 +254,7 @@ partial class MainWindow : Window
             tray?.Dispose();
             RefreshTimer.Stop();
             expiryTimer.Stop();
+            StopBuildClock();
             updateTimer.Stop();
             reminderTimer.Stop();
             ServiceTimer.Stop();
@@ -337,6 +338,7 @@ partial class MainWindow : Window
             dataSource = page.Source == "sample" ? "Sample data" : sessionOnly ? "Expo · Session only" : "Expo";
             UpdateConnection();
             if (!automatic || recovering) notice.Text = "";
+            if (!offline) TrackBuilds(fresh.Concat(extra));
             var batch = activity.Observe(scope, fresh.Concat(extra), append, preferences.Value);
             try { starred = favorites.Read(path); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)

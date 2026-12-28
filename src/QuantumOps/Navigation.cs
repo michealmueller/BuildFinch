@@ -64,6 +64,7 @@ partial class MainWindow
         {
             CloseDrawer();
             if (!Allowed(section)) return;
+            if (current == Section.Dashboard) StopBuildClock();
             if (current == Section.Analytics && section != current) CancelAnalytics();
             if (section == Section.Home) inExpo = false;
             if (ExpoPage(section)) inExpo = true;

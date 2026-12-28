@@ -175,6 +175,8 @@ sealed partial class ExpoClient : BuildsClient
             ProjectSlug = slug,
             BuildDurationMs = row.Metrics?.BuildDuration,
             QueueDurationMs = row.Metrics?.BuildQueueTime,
+            WaitSeconds = row.EstimatedWaitTimeLeftSeconds,
+            WorkerStarted = row.WorkerStartedAt,
             ErrorCode = row.Error?.ErrorCode
         };
     }

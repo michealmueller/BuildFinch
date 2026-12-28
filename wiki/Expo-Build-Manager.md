@@ -28,6 +28,10 @@ Set a default folder in Downloads, then choose **Automation** in Release Center.
 
 Use the target selector to choose both platforms or just one for this project. Filter by status or pinned releases and search by version, environment or tag. Choose Apply after changing targets or filters. Edit review saves pins and comma-separated tags locally. Release tags persist across retries. Platform tags follow the current build and reset on replacement. Passing requires available builds for all targets. Automatic downloads track builds that leave the loaded page while running.
 
+## Build Command Center
+
+Open Dashboard to track active builds. Elapsed time starts at creation. Status and wait estimates come from the last Expo refresh. Use Notifications to set the refresh interval. Offline data freezes at the last sync. Inspect a build for details. Previously seen active builds stay tracked across pages until a terminal status arrives.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.
