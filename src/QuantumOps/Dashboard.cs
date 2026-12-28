@@ -39,6 +39,7 @@ partial class MainWindow
 
     void DrawDashboard()
     {
+        StopBuildClock();
         var data = DashboardSnapshot.From(builds);
         dashboardBody.Children.Clear();
         if (ProjectDenied)
@@ -62,6 +63,7 @@ partial class MainWindow
             Metric("Finished", data.Finished, "#087253"), Metric("In progress", data.Active.Length, Accent),
             Metric("Failed", data.Failed, "#AC3041"), Metric("Downloads in queue", downloads.Jobs.Count, "#6B50AE")));
 
+        dashboardBody.Children.Add(BuildCommandCenter());
         var available = new StackPanel { Spacing = 8 };
         available.Children.Add(Label("Latest available builds", 19, Ink, true));
         available.Children.Add(Label("Newest file per environment, platform and format in the loaded builds.", 13, Muted));
@@ -70,9 +72,6 @@ partial class MainWindow
         foreach (var build in data.Latest) available.Children.Add(DashboardRow(build, true));
 
         var right = new StackPanel { Spacing = 9 };
-        right.Children.Add(Label("In progress", 19, Ink, true));
-        if (data.Active.Length == 0) right.Children.Add(EmptyCard("No builds running or queued."));
-        foreach (var build in data.Active) right.Children.Add(DashboardRow(build, false));
 
         var failures = Label("Recent failures", 19, Ink, true);
         failures.Margin = new(0, 10, 0, 0);

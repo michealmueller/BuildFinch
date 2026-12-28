@@ -3,6 +3,17 @@ namespace QuantumOps.Tests;
 public class ReleaseTests
 {
     [Fact]
+    public void ProgressUsesExpoTimingWithoutGuessingQueuePosition()
+    {
+        var build = Sample("a", "ANDROID", 1) with { Status = "IN_QUEUE", WaitSeconds = 125 };
+        Assert.Equal("Queued", BuildProgress.Stage(build));
+        Assert.Equal("Elapsed 25:00:00 · Est. wait 2m 5s", BuildProgress.Timing(build, build.CreatedAt.AddHours(25)));
+        var active = build with { Status = "IN_PROGRESS", WorkerStarted = build.CreatedAt.AddMinutes(2) };
+        Assert.Contains("Worker 00:01:00", BuildProgress.Timing(active, build.CreatedAt.AddMinutes(3)));
+        Assert.DoesNotContain("wait", BuildProgress.Timing(build with { WaitSeconds = null }, build.CreatedAt));
+    }
+
+    [Fact]
     public void SinglePlatformReviewsAndOffPageCompletions()
     {
         var a = Sample("a", "ANDROID", 1);

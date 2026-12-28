@@ -127,6 +127,7 @@ partial class MainWindow
         downloadNotice.Text = notice.Text = "";
         releaseQuery = "";
         releaseFilter = "All releases";
+        trackedBuilds.Clear();
         expandedRelease = null;
         builds.Clear();
         older.Clear();

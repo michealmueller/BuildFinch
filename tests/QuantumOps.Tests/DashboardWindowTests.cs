@@ -9,6 +9,26 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [AvaloniaFact]
+    public async Task CommandCenterTracksBuildAcrossPagesAndStopsOnCompletion()
+    {
+        var active = Item("tracked") with { Status = "IN_QUEUE", WaitSeconds = 90 };
+        Build[] rows = [active];
+        var w = Open(_ => new("expo", "mobile", rows), favorite: _ => active, navigateToBuilds: false);
+        try
+        {
+            await Until(() => Has(w, "Est. wait 1m 30s"));
+            rows = [Item("new")];
+            active = active with { Status = "IN_PROGRESS" };
+            await w.AutoRefresh();
+            Assert.True(Has(w, "Building"));
+            active = active with { Status = "FINISHED" };
+            await w.AutoRefresh();
+            Assert.True(Has(w, "No builds running"));
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public async Task FreshProfileOpensDashboardAndPollsEveryFiveMinutes()
     {
         var w = Open(_ => new("expo", "mobile", [Item()]), navigateToBuilds: false);

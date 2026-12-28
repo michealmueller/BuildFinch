@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.9.0 Build Command Center
+
+- Follow queued and running Expo builds on Dashboard with live elapsed time, build stages and available wait estimates.
+
 ## 3.8.5 Release Center refinements
 
 - Choose target platforms, pin releases, search custom tags and see when automatic downloads are paused. QA checks now account for failed builds.
