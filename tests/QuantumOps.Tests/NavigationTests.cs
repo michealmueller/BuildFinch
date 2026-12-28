@@ -269,6 +269,9 @@ public partial class WindowTests
             Press(w, "Releases");
             Assert.True(Has(w, "Ready for review"));
             Press(w, "+ 1.2.3");
+            Press(w, "Edit review");
+            Assert.True(Has(w, "Private annotations"));
+            Press(w, "Cancel");
             Assert.Equal(2, Buttons(w, "Details + QR").Length);
             Press(w, "Builds");
             Press(w, "Releases");

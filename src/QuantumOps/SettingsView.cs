@@ -244,7 +244,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.8.0  ·  Release Center", ReleaseHighlights),
+            Note("3.8.1  ·  Release checklists", ReleaseHighlights),
+            Note("3.8.0  ·  Release Center", "Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases."),
             Note("3.7.4  ·  Session privacy and retention", "Use a separate in-memory profile, choose service history limits and inspect local storage in Privacy Center."),
             Note("3.7.3  ·  Availability and printable reports", "Compare sampled uptime and response times and export reports in CSV, JSON or PDF."),
             Note("3.7.2  ·  Incident history", "Review outage timelines, recovery times, notes and maintenance changes in Service Monitor."),

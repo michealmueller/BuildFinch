@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases.";
+    const string ReleaseHighlights = "Customize QA checks, track testing status and keep release notes and private annotations for each version.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

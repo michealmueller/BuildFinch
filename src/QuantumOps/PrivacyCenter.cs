@@ -26,7 +26,7 @@ static class PrivacyStorage
                 {
                     "catalog.json" => LocalCategory.Catalogs,
                     "activity.json" => LocalCategory.Notifications,
-                    "filters.json" => LocalCategory.Preferences,
+                    "filters.json" or "release-reviews.json" => LocalCategory.Preferences,
                     _ => null
                 };
                 if (category != null)
@@ -122,7 +122,7 @@ partial class MainWindow
             (LocalCategory.Notifications, "Notification history", "Saved alerts across projects. Notification rules stay in place."),
             (LocalCategory.Downloads, "Download history", "Paths and checksums across projects. Keep files and folder preferences."),
             (LocalCategory.Monitoring, "Service readings", "Clear samples, incidents and domain history. Keep monitored targets and schedules."),
-            (LocalCategory.Preferences, "Settings and projects", "Preferences, projects, favorites, filters and budgets."),
+            (LocalCategory.Preferences, "Settings and projects", "Preferences, projects, favorites, filters, release reviews and budgets."),
             (LocalCategory.Updates, "Software updates", "Update settings, history and cached installers.")
         ];
         LocalCategory[] pending = [];

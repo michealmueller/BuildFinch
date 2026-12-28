@@ -7,6 +7,22 @@ public class ReleaseTests
             DateTimeOffset.UnixEpoch.AddDays(day), false, platform == "IOS" ? "ipa" : "aab", null);
 
     [Fact]
+    public void AReplacementBuildRequiresFreshTesting()
+    {
+        var group = ReleaseGroup.From([Sample("a", "ANDROID", 1)]).Single();
+        var review = ReleaseReview.For(group, null) with
+        {
+            Status = "Passed", Notes = "Visible", PrivateNotes = "Local", Steps = [new("Launch", true)]
+        };
+        Assert.Same(review, ReleaseReview.For(group, review));
+        var updated = ReleaseReview.For(group with { Ios = Sample("i", "IOS", 2) }, review);
+        Assert.False(updated.Steps.Single().Done);
+        Assert.Equal("Untested", updated.Status);
+        Assert.Equal("Local", updated.PrivateNotes);
+        Assert.Empty(ReleaseReview.For(group with { Version = "3" }, review).Notes);
+    }
+
+    [Fact]
     public void ReleaseUsesNewestAttemptAndKeepsEnvironmentsSeparate()
     {
         var android = Sample("a", "ANDROID", 2);
