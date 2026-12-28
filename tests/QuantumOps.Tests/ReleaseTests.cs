@@ -7,6 +7,25 @@ public class ReleaseTests
             DateTimeOffset.UnixEpoch.AddDays(day), false, platform == "IOS" ? "ipa" : "aab", null);
 
     [Fact]
+    public void ReliabilityWindowsExcludeCanceledAndUnrelatedBuilds()
+    {
+        var sample = Enumerable.Range(1, 20).Select(i => Sample(i.ToString(), "ANDROID", i) with
+        {
+            BuildDurationMs = i > 10 ? 120000 : 60000, Status = i > 18 ? "ERRORED" : "FINISHED",
+            ErrorCode = i > 18 ? "COMPILE" : null
+        }).ToArray();
+        var result = BuildReliability.For(sample.Last(), [.. sample, sample.Last(),
+            Sample("later", "ANDROID", 21), Sample("other", "IOS", 20),
+            Sample("ignored", "ANDROID", 20) with { Status = "CANCELED" },
+            Sample("preview", "ANDROID", 20) with { BuildProfile = "preview" }]);
+        Assert.Equal(80d, result.Recent.SuccessRate);
+        Assert.Equal(100d, result.Earlier.SuccessRate);
+        Assert.Equal("COMPILE × 2", Assert.Single(result.Repeated));
+        Assert.Contains("+100%", result.Summary());
+        Assert.Null(BuildReliability.For(sample.First(), []).Recent.SuccessRate);
+    }
+
+    [Fact]
     public void AReplacementBuildRequiresFreshTesting()
     {
         var group = ReleaseGroup.From([Sample("a", "ANDROID", 1)]).Single();

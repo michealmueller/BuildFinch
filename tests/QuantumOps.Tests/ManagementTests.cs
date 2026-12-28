@@ -13,6 +13,7 @@ namespace QuantumOps.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.8.2", "win-x64", "Current")]
     [InlineData("3.8.1", "win-x64", "Current")]
     [InlineData("3.8.0", "win-x64", "Current")]
     [InlineData("3.7.4", "win-x64", "Current")]

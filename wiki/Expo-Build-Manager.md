@@ -12,6 +12,10 @@ Open **Release Center** in Expo. Each row uses the newest loaded attempt on each
 
 Expand a version and choose **Edit review**. Add or remove checks, record testing status and save. Passing requires every check. Replacing a platform build resets checks and testing status while keeping notes. Reviews stay local to this project. Session-only reviews disappear on exit. Use Clear review twice to remove the saved entry.
 
+## Build intelligence
+
+In Release Center, expand a version. Reliability is the success percentage of up to ten finished or failed attempts for that platform and exact profile through the selected build. The previous ten loaded outcomes provide the comparison. The failure rate change is in percentage points. Median duration uses successful builds with positive build times. Repeated codes appear after two failures. Load older builds for more context.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

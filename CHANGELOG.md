@@ -2,6 +2,18 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.8.2 Build intelligence
+
+- See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile.
+
+## 3.8.1 Release checklists
+
+- Customize QA checks, track testing status and keep release notes and private annotations for each version.
+
+## 3.8.0 Release Center
+
+- Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases.
+
 ## 3.7.4 Session privacy and retention
 
 - Enable session-only mode in Privacy Center and restart to keep your saved profile separate.
