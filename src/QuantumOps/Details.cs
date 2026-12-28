@@ -23,6 +23,9 @@ partial class MainWindow
 
     void HideDetails()
     {
+        logRequest?.Cancel();
+        logRequest?.Dispose();
+        logRequest = null;
         usageDialog?.Cancel();
         usageDialog?.Dispose();
         usageDialog = null;
@@ -93,6 +96,13 @@ partial class MainWindow
                 Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap });
         }
         else side.Children.Add(Label("No Expo link available", 13, Muted));
+        if (api is ExpoClient expo)
+        {
+            var logs = ActionButton("Build logs");
+            logs.IsEnabled = !offline && !ProjectDenied;
+            logs.Click += async (_, _) => { HideDetails(); await ShowBuildLog(expo, b, from); };
+            side.Children.Add(logs);
+        }
         var body = LineUp("*,244", info, side);
         body.Margin = new(0, 20, 0, 0);
         var title = Label($"{b.PlatformName}   ·   {b.AppVersion ?? "—"}  ({b.AppBuildVersion ?? "—"})", 22, Ink, true);

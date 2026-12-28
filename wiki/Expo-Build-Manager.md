@@ -32,6 +32,10 @@ Use the target selector to choose both platforms or just one for this project. F
 
 Open Dashboard to track active builds. Elapsed time starts at creation. Status and wait estimates come from the last Expo refresh. Use Notifications to set the refresh interval. Offline data freezes at the last sync. Inspect a build for details. Previously seen active builds stay tracked across pages until a terminal status arrives.
 
+## Build logs
+
+Choose Details + QR → Build logs to fetch logs on demand. Search and filter errors, then export the matching lines as text. The preview shows the last 150 matches. The viewer limits downloads to eight files, 8 MiB total and 20,000 lines. Common secret patterns and URLs are hidden, but review the export before sharing. Logs may contain private data. Unavailable, unsupported or expired sources can be reviewed on the Expo build page.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

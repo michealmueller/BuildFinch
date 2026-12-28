@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Follow queued and running Expo builds on Dashboard with live elapsed time, build stages and available wait estimates.";
+    const string ReleaseHighlights = "Search Expo build logs, highlight errors and export filtered text from the build details window.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

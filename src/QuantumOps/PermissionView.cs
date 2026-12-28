@@ -59,6 +59,7 @@ partial class MainWindow
         {
             CancelAnalytics();
             cache.Clear();
+            trackedBuilds.Clear();
             builds.Clear();
             older.Clear();
             starred.Clear();

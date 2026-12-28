@@ -3,6 +3,34 @@ namespace QuantumOps.Tests;
 public class ReleaseTests
 {
     [Fact]
+    public async Task LogsAreScopedFilteredAndRedacted()
+    {
+        var calls = 0;
+        using var client = new HttpClient(new Handler(r =>
+        {
+            Assert.Null(r.Headers.Authorization);
+            calls++;
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent(
+                "{\"level\":50,\"msg\":\"Gradle stopped\"}\nBearer fake-value\nhttps://example.org/path\nDone") };
+        }));
+        var log = await ExpoClient.ReadLogs(client, ["http://expo.dev/x", "https://expo.dev.example.org/",
+            "https://storage.googleapis.com/test"], TestContext.Current.CancellationToken);
+        Assert.True(log.Partial);
+        Assert.Equal(1, calls);
+        Assert.Equal("Gradle stopped", Assert.Single(log.Find("gradle", true)).Text);
+        Assert.Empty(log.Find("fake-value", false));
+        Assert.Empty(log.Find("example.org", false));
+        Assert.Empty(log.Find("Done", true));
+        var output = Path.GetTempFileName();
+        try
+        {
+            await BuildLog.Export(output, log.Find(null, true));
+            Assert.Equal(["Gradle stopped"], File.ReadAllLines(output));
+        }
+        finally { File.Delete(output); }
+    }
+
+    [Fact]
     public void ProgressUsesExpoTimingWithoutGuessingQueuePosition()
     {
         var build = Sample("a", "ANDROID", 1) with { Status = "IN_QUEUE", WaitSeconds = 125 };
