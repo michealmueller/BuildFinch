@@ -33,3 +33,7 @@ With desktop alerts enabled, choose **Mute for 1 hour** during maintenance. Chec
 ## Stop checking
 
 Use **Pause** to retain the history or **Remove** to delete that service and its local history. Closing to the tray can leave monitoring active. Quit the app to stop all checks.
+
+## Incident history
+
+Open **Incidents** for a snapshot across all services. Each outage starts with the first failed observation and ends with the first success. Durations include pauses and time away. Mean time to recovery excludes open incidents. Maintenance history records schedule edits and manual mute actions. Save notes before exporting JSON. Reopen for updated results.
