@@ -18,4 +18,8 @@ Pause keeps the connection and its queue slot. If it times out, use **Retry** wi
 
 **Saved locally** means a previously downloaded file still exists. Select **Verify** in History to compare its contents with the checksum recorded at download time. If the check fails, download a fresh copy before using it.
 
+**Retry failed** retries matching builds from this project whose latest attempt failed. Select a destination folder once. QuantumOps skips active builds and existing filenames. Each transfer starts from the beginning. Progress shows the transfer rate and, when a total size is available, estimated time remaining.
+
+For a missing or moved download, choose **Locate file** and pick the original file. QuantumOps updates the saved path only when the file matches the recorded SHA-256.
+
 **Clear history** removes the records and checksums. Files stay in the destination folder.

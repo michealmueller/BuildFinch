@@ -7,6 +7,8 @@
 - [Downloads](Downloads.md)
 - [Analytics and costs](Insights.md)
 - [Service Monitor](Service-Monitor.md)
+- [Domain Health](Domain-Health.md)
+- [Network Diagnostics](Network-Diagnostics.md)
 - [Developer tools](Developer-Tools.md)
 - [Settings and notifications](Settings.md)
 - [Updates](Updates.md)

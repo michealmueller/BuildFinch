@@ -1,13 +1,15 @@
 # QuantumOps user guide
 
-QuantumOps brings Expo builds, service checks and time conversion to one desktop. Choose a task below. Only the Expo tools need an Expo account.
+QuantumOps brings Expo builds, network diagnostics, service checks and time conversion to one desktop. Choose a task below. Only the Expo tools need an Expo account.
 
-![Home with three tools, search and pin controls](images/Home.png)
+![Home with four tools, search and pin controls](images/Home.png)
 
 ## Start here
 
 - [Install or upgrade](Installation.md) on Windows, macOS or Linux.
 - [Get started](Getting-Started.md) with your first project and keyboard shortcuts.
+- [Inspect domain health](Domain-Health.md) and check a sending IP’s reputation.
+- [Test a connection](Network-Diagnostics.md) and interpret DNS, proxy and HTTPS results.
 - [Check an endpoint](Service-Monitor.md) or [convert a Unix timestamp](Developer-Tools.md).
 
 ## Work with Expo

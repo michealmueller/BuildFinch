@@ -19,4 +19,4 @@ Press **F1** to open the current tool’s guide. Open **About → Keyboard short
 
 Use Ctrl on Windows and Linux or Command on macOS. Combine it with **0** for Home, **K** for Quick search, **B** to toggle the sidebar or **F** to search. In Quick search, choose a result with the arrow keys and press Enter. Escape closes the palette.
 
-To work without an Expo account, try the [timestamp converter](Developer-Tools.md) or [Service Monitor](Service-Monitor.md).
+To work without an Expo account, try [Network Diagnostics](Network-Diagnostics.md), the [timestamp converter](Developer-Tools.md) or [Service Monitor](Service-Monitor.md).

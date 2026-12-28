@@ -6,6 +6,7 @@ enum DownloadState { Queued, Downloading, Paused, Checking, Completed, Canceled,
 
 sealed class DownloadJob(string project, Build build, string destination)
 {
+    public bool Overwrite { get; init; } = true;
     public string Project { get; } = project;
     public Build Build { get; } = build;
     public string Destination { get; } = destination;
@@ -117,12 +118,45 @@ sealed class DownloadManager
     public bool Saved(string project, string id) =>
         log.History.Any(r => r.Project == project && r.BuildId == id && r.Result != null && File.Exists(r.Destination));
 
-    public bool Enqueue(string project, Build build, string destination)
+    public DownloadRecord[] Failed(string project) => History.Where(r => r.Project == project)
+        .DistinctBy(r => r.BuildId).Where(r => r.State == DownloadState.Failed && !Active(project, r.BuildId)).ToArray();
+
+    public int RetryFailed(string project, string folder, IEnumerable<DownloadRecord> selection, string? slug)
+    {
+        int queued = 0;
+        var allowed = Failed(project).ToHashSet();
+        foreach (var entry in selection)
+        {
+            if (!allowed.Remove(entry)) continue;
+            var build = entry.RetryBuild() with { ProjectSlug = slug };
+            var destination = Path.Combine(folder, build.FileName);
+            // A new file may appear after this check. The final move must also refuse replacement.
+            if (Path.Exists(destination)) continue;
+            if (Enqueue(project, build, destination, overwrite: false)) queued++;
+        }
+        return queued;
+    }
+
+    public async Task<string> Locate(DownloadRecord entry, string destination, CancellationToken ct)
+    {
+        if (entry.Result == null || !Path.IsPathFullyQualified(destination)) return "Choose a local file.";
+        var candidate = entry with { Destination = destination };
+        var status = await candidate.Verify(ct);
+        if (status != "SHA-256 matches") return status + ". History unchanged.";
+        var index = log.History.IndexOf(entry);
+        if (index < 0) return "History changed. Try again.";
+        log.History[index] = candidate;
+        Save();
+        Changed?.Invoke();
+        return Warning ?? "File located. SHA-256 matches.";
+    }
+
+    public bool Enqueue(string project, Build build, string destination, bool overwrite = true)
     {
         destination = Path.GetFullPath(destination);
         if (stopping || build.FileType == null || Active(project, build.Id) ||
             jobs.Any(j => string.Equals(j.Destination, destination, StringComparison.OrdinalIgnoreCase))) return false;
-        jobs.Add(new(project, build, destination));
+        jobs.Add(new(project, build, destination) { Overwrite = overwrite });
         Schedule();
         return true;
     }
@@ -183,7 +217,7 @@ sealed class DownloadManager
         DownloadResult result;
         try
         {
-            result = await api.Download(job.Project, job.Build, job.Destination, progress, job.Stop.Token, job.Gate);
+            result = await api.Download(job.Project, job.Build, job.Destination, progress, job.Stop.Token, job.Gate, job.Overwrite);
         }
         catch (OperationCanceledException) when (job.Stop.IsCancellationRequested)
         {
@@ -196,9 +230,10 @@ sealed class DownloadManager
             {
                 InvalidDataException => "Integrity check failed. Destination unchanged.",
                 HttpRequestException { StatusCode: System.Net.HttpStatusCode.Gone } => "Archive expired or unavailable.",
-                OperationCanceledException => "Connection timed out.",
+                OperationCanceledException => "Connection timed out. Retry to start a fresh download.",
+                HttpRequestException => "Connection interrupted. Reconnect and retry from the beginning.",
                 UnauthorizedAccessException => "Folder access denied.",
-                IOException => "Transfer interrupted or disk write failed.",
+                IOException => "Transfer interrupted. Check space and filename conflicts, then retry.",
                 _ => "Could not retrieve the build. Check Expo access and retry."
             };
             Complete(job, DownloadState.Failed, error: error);

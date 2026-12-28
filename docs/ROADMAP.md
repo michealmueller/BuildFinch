@@ -1,5 +1,13 @@
 # QuantumOps roadmap
 
+## 3.6.8 · Domain Health and connectivity
+
+- Inspect DNS, mail policies and TLS certificates in [Domain Health](../wiki/Domain-Health.md). Compare DNS answers with Cloudflare and Google on request.
+- Check a public sending IPv4 address with PSBL and DroneBL. Verify provider access before submitting the address and preview a redacted JSON report.
+- Run an on-demand connection check, review a service incident and recheck failures across hosts.
+- Review and clear local histories and offline catalogs in Privacy Center.
+- Retry failed transfers in bulk, locate moved files by checksum and see monitor and queue status on Home.
+
 ## 3.6.7 · Everyday improvements
 
 - Open contextual Wiki guides with F1, search keyboard shortcuts in About and dismiss the Home release summary.
@@ -161,7 +169,9 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 
 ## Backlog · Unscheduled
 
-**Local privacy controls** could include a session-only mode covering Expo credentials, project selections, favorites, saved searches, monitoring, budgets and histories. Decide which preferences should survive a restart and how to handle files people explicitly download or export. Explain what **Forget token** removes and report any cleanup failures. Test sign-in, tray use, project switching and restart with fictional data.
+**Domain Health monitoring** and saved history need a separate privacy review before scheduling. Keep checks on demand and results in memory in 3.6.8.
+
+**Additional local privacy controls** could include a session-only mode covering Expo credentials, project selections, favorites, saved searches, monitoring, budgets and histories. Decide which preferences should survive a restart and how to handle files people explicitly download or export. Explain what **Forget token** removes and report any cleanup failures. Test sign-in, tray use, project switching and restart with fictional data.
 
 **Optional engagement metrics** could help prioritize improvements by counting tool opens and completed actions. The proposal would keep collection off by default, require opt-in and avoid persistent identifiers, project data, URLs, paths and free text. Review provider logs, retention, withdrawal of consent and privacy disclosures before deciding whether to proceed. No provider or release is selected.
 

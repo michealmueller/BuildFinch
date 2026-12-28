@@ -30,6 +30,10 @@ partial class MainWindow
             SwitchIcon, openExpo);
         yield return new("monitor", "Service Monitor", "Track HTTP health, response times and TLS certificate expiry.",
             "M2 12H7L10 4L14 20L17 12H22", () => openLocal(ServiceMonitorView));
+        yield return new("network", "Network Diagnostics", "Test a site’s DNS, proxy route and HTTPS response.",
+            "M2 8Q12 -1 22 8M5 12Q12 5 19 12M8 16Q12 12 16 16M11 20H13", () => openLocal(NetworkDiagnostics));
+        yield return new("domain", "Domain Health", "Inspect DNS, email policies, HTTPS certificates and IP reputation.",
+            "M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12M2 12H22M12 2Q4 12 12 22Q20 12 12 2", () => openLocal(DomainHealthView));
         yield return new("time", "Timestamp converter", "Convert between Unix seconds or milliseconds, UTC and local time.",
             "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2 M12 6V12L16 14", () => openLocal(TimestampConverter));
     }
@@ -93,10 +97,44 @@ partial class MainWindow
                 e.Handled = true;
             }
         };
+        var activityLabels = new Dictionary<string, TextBlock>();
+        void UpdateCards()
+        {
+            if (activityLabels.TryGetValue("expo", out var queue))
+            {
+                int active = downloads.Jobs.Count;
+                queue.Text = active == 1 ? "1 in queue" : $"{active} in queue";
+                queue.IsVisible = active > 0;
+            }
+            if (activityLabels.TryGetValue("monitor", out var health))
+            {
+                var services = monitor.Options.Services;
+                var active = services.Where(s => !s.Paused).ToArray();
+                int down = active.Count(s => s.State == "Down"), slow = active.Count(s => s.State == "Slow");
+                health.Text = monitor.Checking ? "Checking…" : active.Length == 0 ? "Paused" :
+                    down > 0 ? $"{down} down" : slow > 0 ? $"{slow} slow" :
+                    active.Any(s => s.Latest == null) ? "Pending" : $"{active.Length} healthy";
+                health.Foreground = Color(down > 0 ? "#AC3041" : slow > 0 ? "#98362D" :
+                    active.Length == 0 || monitor.Checking ? Muted : "#087253");
+                health.IsVisible = services.Length > 0;
+            }
+        }
+        view.AttachedToVisualTree += (_, _) =>
+        {
+            monitor.Changed += UpdateCards;
+            downloads.Changed += UpdateCards;
+            UpdateCards();
+        };
+        view.DetachedFromVisualTree += (_, _) =>
+        {
+            monitor.Changed -= UpdateCards;
+            downloads.Changed -= UpdateCards;
+        };
         Tool? first = null;
         void Draw()
         {
             cards.Children.Clear();
+            activityLabels.Clear();
             clear.IsVisible = !string.IsNullOrEmpty(filter.Text);
             shortcut.IsVisible = !clear.IsVisible;
             first = null;
@@ -128,8 +166,15 @@ partial class MainWindow
                     };
                     var icon = Box(SideIcon(tool.Icon, Accent), "#EFF4FC", new(13), 12);
                     icon.VerticalAlignment = VerticalAlignment.Center;
+                    var title = Stack(true, 14, Label(tool.Name, 18, Ink, true));
+                    if (tool.Id is "expo" or "monitor")
+                    {
+                        var status = Label("", 13, "#087253", true);
+                        activityLabels[tool.Id] = status;
+                        title.Children.Add(status);
+                    }
                     var card = Box(LineUp("Auto,*,Auto,Auto", icon,
-                        Stack(false, 5, Label(tool.Name, 18, Ink, true), Description(tool.Summary)), favorite, open),
+                        Stack(false, 5, title, Description(tool.Summary)), favorite, open),
                         "White", new(21), 14);
                     card.Cursor = new Cursor(StandardCursorType.Hand);
                     card.BorderThickness = new(1);
@@ -157,7 +202,8 @@ partial class MainWindow
                     cards.Children.Add(card);
                 }
             }
-            message.Text = first == null ? "No matching tools. Try another search." : configuration.Warning ?? "";
+            UpdateCards();
+            message.Text = first == null ? "No matching tools. Try DNS, uptime or timestamp." : configuration.Warning ?? "";
         }
         filter.TextChanged += (_, _) => Draw();
         filter.KeyDown += (_, e) =>

@@ -61,7 +61,9 @@ partial class MainWindow
         var panel = new DockPanel { Margin = new(30, 20, 30, 20) };
         var about = ActionButton("About QuantumOps");
         about.Click += (_, _) => navigate(Section.About);
-        var heading = LineUp("*,Auto", Label("Settings", 29, Ink, true), about);
+        var privacy = ActionButton("Privacy Center");
+        privacy.Click += (_, _) => ShowPrivacy(privacy);
+        var heading = LineUp("*,Auto,Auto", Label("Settings", 29, Ink, true), privacy, about);
         heading.Margin = new(0, 0, 0, 18);
         DockPanel.SetDock(heading, Dock.Top);
         panel.Children.Add(heading);
@@ -148,7 +150,7 @@ partial class MainWindow
         var projectPanel = DefaultProjectPanel();
         DrawPermissions();
         var connection = Stack(false, 12, Label("Expo connection", 18, Ink, true),
-            credentialInfo, Tip("Forget token removes the credential and offline catalog, then closes QuantumOps. Local history and favorites stay on this device."),
+            credentialInfo, Tip("Forget token removes the credential, recent and default projects and offline catalogs, then closes QuantumOps. Local history and favorites stay on this device."),
             forget);
         var connectionPanel = Box(connection, "White", new(20), 12);
         appSettings.Children.Add(preferencesStatus);
@@ -241,7 +243,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.6.7  ·  Everyday improvements", ReleaseHighlights),
+            Note("3.6.8  ·  Domain Health and connectivity", ReleaseHighlights),
+            Note("3.6.7  ·  Everyday improvements", "Search download history, convert dates to Unix time and see service uptime at a glance. Press F1 for the current guide or find keyboard shortcuts in About."),
             Note("3.6.6  ·  Home improvements", $"Click a tool card or its Open button to launch it. Use the pushpin to keep favorites at the top. Press {ModKey}+F to search and use the clear button to show all tools again."),
             Note("3.6.5  ·  Midnight Mint", "Dark mode now pairs near-black backgrounds with mint buttons and highlights. The app and tray icons and the update banner match. Choose Dark under Settings → Appearance or keep System to follow your desktop."),
             Note("3.6.4  ·  Service Monitor", "Group services, filter by status and check one endpoint at a time. Set a slow response threshold, timeout and failure count for each service."),
