@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.9.1 Build logs
+
+- Search Expo build logs, highlight errors and export filtered text from the build details window.
+
 ## 3.9.0 Build Command Center
 
 - Follow queued and running Expo builds on Dashboard with live elapsed time, build stages and available wait estimates.
