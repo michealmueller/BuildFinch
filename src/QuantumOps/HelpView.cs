@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Trace nested SPF policies, expand sender macros, find inherited DMARC policies and inspect DKIM public keys in Domain Health.";
+    const string ReleaseHighlights = "See which checks need attention, inspect HTTPS headers and certificates, and run another scan to compare results.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

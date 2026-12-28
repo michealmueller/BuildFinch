@@ -7,6 +7,8 @@ record ServiceReading(DateTimeOffset At, string Result, int? Status, long Millis
     int SlowAfterMs = 1000)
 {
     public bool Up => Status is >= 200 and < 300;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DomainFinding[] Inspection { get; init; } = [];
     public bool Slow => Up && Milliseconds >= SlowAfterMs;
     public bool Expiring => Expires is { } end && end <= At.AddDays(14);
     public string State => !Up ? "Down" : Slow ? "Slow" : "Healthy";
@@ -53,30 +55,35 @@ static class ServiceProbe
         return uri;
     }
 
-    public static async Task<ServiceReading> Check(Uri endpoint, CancellationToken stop, int timeoutSeconds = 10)
+    public static async Task<ServiceReading> Check(Uri endpoint, CancellationToken stop, int timeoutSeconds = 10,
+        WebInspection? inspection = null)
     {
         DateTimeOffset? expiry = null;
         // A fresh connection gives each check the current leaf certificate, even after renewal.
         using var handler = new HttpClientHandler
         {
             AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false,
-            ServerCertificateCustomValidationCallback = (_, certificate, _, errors) =>
+            ServerCertificateCustomValidationCallback = (_, certificate, chain, errors) =>
             {
                 expiry = certificate?.NotAfter.ToUniversalTime();
+                inspection?.Certificate(chain, errors);
                 return errors == SslPolicyErrors.None;
             }
         };
         using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
         var timer = Stopwatch.StartNew();
-        var (result, status) = await Request(client, endpoint, stop);
-        return new(DateTimeOffset.UtcNow, result, status, timer.ElapsedMilliseconds, expiry);
+        var (result, status) = await Request(client, endpoint, stop, inspection);
+        return new(DateTimeOffset.UtcNow, result, status, timer.ElapsedMilliseconds, expiry)
+            { Inspection = inspection?.Results ?? [] };
     }
 
-    internal static async Task<(string Result, int? Status)> Request(HttpClient client, Uri endpoint, CancellationToken stop)
+    internal static async Task<(string Result, int? Status)> Request(HttpClient client, Uri endpoint, CancellationToken stop,
+        WebInspection? inspection = null)
     {
         try
         {
             using var response = await client.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, stop);
+            inspection?.Headers(response);
             return ($"HTTP {(int)response.StatusCode}", (int)response.StatusCode);
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return ("Timeout", null); }

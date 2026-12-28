@@ -171,7 +171,8 @@ public sealed class ServiceMonitorTests : IDisposable
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        var check = ServiceProbe.Check(new Uri($"https://{listener.LocalEndpoint}/health"), timeout.Token);
+        var check = ServiceProbe.Check(new Uri($"https://{listener.LocalEndpoint}/health"), timeout.Token,
+            inspection: new WebInspection());
         using var peer = await listener.AcceptTcpClientAsync(timeout.Token);
         await using var tls = new SslStream(peer.GetStream());
         try
@@ -184,6 +185,8 @@ public sealed class ServiceMonitorTests : IDisposable
             peer.Close();
         }
         var result = await check;
+        Assert.Contains(result.Inspection, r => r.Check == "Certificate chain" && r.Status == "Invalid" &&
+            r.Detail.Contains("localhost"));
         Assert.False(result.Up);
         Assert.Equal("TLS failure", result.Result);
         Assert.True(result.Expiring);

@@ -22,8 +22,9 @@ sealed class SmokeApp : Application
         var desktop = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
         var folder = Directory.CreateTempSubdirectory("qops-domain-");
         var report = Path.Combine(folder.FullName, "report.json");
+        var expiry = DateTimeOffset.UtcNow.AddDays(30);
         var fixture = new DomainHealth(Query, (_, _) => Task.FromResult(
-            new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, DateTimeOffset.UtcNow.AddDays(30))));
+            new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, expiry)));
         var window = new MainWindow(new ExpoClient(), picker: _ => Task.FromResult<string?>(report),
             store: new Favorites(folder.FullName), historyFile: Path.Combine(folder.FullName, "downloads.json"),
             settings: new AlertPreferences(Path.Combine(folder.FullName, "notifications.json")), domainChecks: fixture);
@@ -88,6 +89,9 @@ sealed class SmokeApp : Application
         await Wait("Results for mail.example.test");
         await Wait("2 DNS terms");
         await Wait("Inherited from example.test");
+        await Wait("Overview");
+        Click("Run checks");
+        await Wait("No changes detected");
         Find<TextBox>().Single(t => t.Watermark == "Public sending IPv4 address").Text = "1.2.3.4";
         Click("Check reputation");
         await Wait("Not listed");

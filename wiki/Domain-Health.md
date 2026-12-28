@@ -11,6 +11,14 @@ Open **Home → Domain Health** or use Quick search. No Expo sign-in or API key 
 3. Review the HTTP status, certificate expiry, mail findings and DNS values. TTL is the remaining cache lifetime in seconds. A missing record is different from a lookup failure.
 4. To compare answers, enable **Compare DNS with Cloudflare and Google** before running. This sends the DNS names to both public resolvers. Avoid this option for internal names. Caching and regional routing can produce different answers.
 
+## Review and compare scans
+
+Expand the groups below **Overview**. An unavailable lookup gives no verdict. Empty optional DNS record types are informational. **Copy value** places the raw DNS value on the clipboard, where it can persist.
+
+Review certificate subjects, issuers, validity dates and fingerprints under **View certificates**. Header findings cover the first HTTPS response, including redirects. They check HSTS, content type protection, referrer policy and basic content security policy directives for HTML. A passing header check cannot establish overall site security.
+
+Choose **Run checks** again without changing inputs to compare the two most recent successful scans. DNS order, remaining TTL and response timing are ignored. Changes stay in this view and are excluded from reports. DNS caches can delay visible changes.
+
 ## Read the mail checks
 
 Lower MX preferences take priority. A null MX explicitly declines mail. The DNS checks describe configuration. They cannot prove that a particular message passed authentication or was delivered.
