@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.7.1 · Scheduled domain monitoring
+
+- Schedule checks hourly, every six hours or daily and keep 1, 7 or 30 days of local history.
+- Compare saved checks and optionally receive desktop alerts when DNS or email policies change.
+- Get certificate and optional registry expiration reminders. Clear history in Privacy Center.
+
 ## 3.7.0 · Operations dashboard
 
 - See service health, outages, recoveries and upcoming certificate and domain expirations on Home.
@@ -199,7 +205,7 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 
 ## Backlog · Unscheduled
 
-**Domain Health monitoring** and saved history need a separate privacy review before scheduling. Keep checks on demand and results in memory in 3.6.8.
+See the [domain monitoring privacy review](Domain-monitoring-privacy.md) for the optional 3.7.1 schedule.
 
 **Additional local privacy controls** could include a session-only mode covering Expo credentials, project selections, favorites, saved searches, monitoring, budgets and histories. Decide which preferences should survive a restart and how to handle files people explicitly download or export. Explain what **Forget token** removes and report any cleanup failures. Test sign-in, tray use, project switching and restart with fictional data.
 

@@ -130,6 +130,15 @@ partial class MainWindow : Window
         showPopup = popup ?? ShowPopup;
         monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
         monitor.Alert += TryPopup;
+        watches = new(configuration.Folder, domainChecks ?? DomainHealth.Create(), lifetime.Token);
+        watches.Notify += item => { if (!monitor.Muted) TryPopup(item); };
+        watchTimer.Tick += async (_, _) => await watches.Run();
+        void ScheduleWatches()
+        {
+            if (watches.Items.Length > 0 && !lifetime.IsCancellationRequested) watchTimer.Start();
+            else watchTimer.Stop();
+        }
+        watches.Changed += ScheduleWatches;
         monitor.Changed += ScheduleServices;
         ServiceTimer.Tick += async (_, _) =>
         {
@@ -196,6 +205,8 @@ partial class MainWindow : Window
         RefreshTimer.Tick += async (_, _) => await AutoRefresh();
         Opened += (_, _) =>
         {
+            ScheduleWatches();
+            _ = watches.Run();
             ScheduleUpdates(true);
             if (HasServices && !ServiceTimer.IsEnabled)
             {
@@ -228,6 +239,7 @@ partial class MainWindow : Window
             updateTimer.Stop();
             reminderTimer.Stop();
             ServiceTimer.Stop();
+            watchTimer.Stop();
             lifetime.Cancel();
             updates.Dispose();
             popupWindow?.Close();

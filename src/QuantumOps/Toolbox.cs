@@ -125,12 +125,14 @@ partial class MainWindow
         view.AttachedToVisualTree += (_, _) =>
         {
             monitor.Changed += UpdateCards;
+            watches.Changed += UpdateCards;
             downloads.Changed += UpdateCards;
             UpdateCards();
         };
         view.DetachedFromVisualTree += (_, _) =>
         {
             monitor.Changed -= UpdateCards;
+            watches.Changed -= UpdateCards;
             downloads.Changed -= UpdateCards;
         };
         Tool? first = null;

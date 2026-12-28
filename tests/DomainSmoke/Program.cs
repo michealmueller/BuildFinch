@@ -104,6 +104,15 @@ sealed class SmokeApp : Application
         await Wait("reporting destinations");
         Click("Run checks");
         await Wait("No changes detected");
+        var watch = Find<Expander>().Single(e => e.Header?.ToString() == "Scheduled domain monitoring");
+        watch.IsExpanded = true;
+        await Task.Delay(100);
+        Click("Start monitoring");
+        await Wait("Last check");
+        Click("Pause");
+        Click("Remove");
+        Click("Delete history and stop");
+        watch.IsExpanded = false;
         Find<TextBox>().Single(t => t.Watermark == "Public sending IPv4 address").Text = "1.2.3.4";
         Click("Check reputation");
         await Wait("Not listed");
