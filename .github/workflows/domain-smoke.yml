@@ -1,0 +1,42 @@
+name: Domain Health smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/domain-smoke.yml'
+      - 'src/QuantumOps/Domain*.cs'
+      - 'src/QuantumOps/Spf*.cs'
+      - 'src/QuantumOps/MailPolicy.cs'
+      - 'tests/DomainSmoke/**'
+      - 'tests/QuantumOps.Tests/DomainHealthTests.cs'
+      - 'tests/QuantumOps.Tests/MailPolicyTests.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test DNS and mail policies with offline fixtures
+        run: dotnet test tests/QuantumOps.Tests -c Release --filter "FullyQualifiedName~DomainHealth|FullyQualifiedName~MailPolicyTests"
+      - name: Build native window smoke test
+        run: dotnet build tests/DomainSmoke -c Release
+      - name: Exercise the X11 window
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dotnet run --project tests/DomainSmoke -c Release --no-build
+      - name: Exercise the native window
+        if: runner.os != 'Linux'
+        run: dotnet run --project tests/DomainSmoke -c Release --no-build

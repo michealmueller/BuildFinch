@@ -11,6 +11,12 @@ For a faster local rerun after a successful solution build, use `dotnet test Qua
 
 Both commands work without Expo credentials. The transfer harness uses a temporary loopback listener bound to an OS-assigned port.
 
+Run `dotnet run --project tests/DomainSmoke -c Release` in a desktop session for the native Domain Health check.
+On Linux without a display, prefix the command with `xvfb-run -a`. The test opens an isolated Avalonia
+window, uses fictional DNS and HTTPS replies, checks inherited mail policy and IP reputation results,
+exports redacted JSON to a temporary profile and returns Home. It does not install packages or contact providers.
+The [Domain Health smoke workflow](../.github/workflows/domain-smoke.yml) runs it on Windows, macOS and Linux.
+
 - Direct Expo client tests use simulated GraphQL responses and archive streams to cover pagination, access control, public links, file types, credential isolation and download errors.
 - Desktop tests cover labels, filenames, file integrity and cleanup. Headless Avalonia tests use the real window with a test clipboard and a simulated save location to exercise filters, refresh, paging, copy, progress and cancellation.
 - The separate transfer harness uses an actual loopback HTTP server. Its checks are outside the xUnit coverage report.

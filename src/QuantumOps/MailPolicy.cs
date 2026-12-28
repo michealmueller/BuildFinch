@@ -1,5 +1,4 @@
-using System.Net;
-using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 
 namespace QuantumOps;
 
@@ -20,74 +19,65 @@ static class MailPolicy
         return new("Mail exchange", "Published", "Lower preference numbers are tried first. Verify the preferred host in the MX records.");
     }
 
-    static bool Address(string value, int bits)
+    static Dictionary<string, string>? Tags(string record)
     {
-        var parts = value.Split('/');
-        return parts.Length <= 2 && IPAddress.TryParse(parts[0], out var ip) &&
-            ip.GetAddressBytes().Length * 8 == bits && (bits != 32 || ip.ToString() == parts[0]) &&
-            (parts.Length == 1 || parts[1].All(char.IsAsciiDigit) && int.TryParse(parts[1], out int prefix) && prefix <= bits);
-    }
-
-    public static DomainFinding Spf(DomainAnswer answer)
-    {
-        if (answer.Failed) return Unknown("SPF");
-        var policies = answer.Values.Where(s => s.Equals("v=spf1", StringComparison.OrdinalIgnoreCase) ||
-            s.StartsWith("v=spf1 ", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (policies.Length == 0) return new("SPF", "Missing", "Check whether this domain should authorize mail senders.");
-        if (policies.Length > 1) return new("SPF", "Duplicate", "Combine sender rules into one SPF policy.");
-        var invalid = new DomainFinding("SPF", "Review syntax", "Check mechanism names, domains, IP prefixes and modifiers.");
-        var lookups = 0;
-        bool redirect = false, all = false;
-        foreach (var raw in policies[0].ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1))
+        var tags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in record.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            var term = "+-~?".Contains(raw[0]) ? raw[1..] : raw;
-            if (term == "all") { all = true; continue; }
-            if (term.StartsWith("ip4:") || term.StartsWith("ip6:"))
-            {
-                if (!Address(term[4..], term[2] == '4' ? 32 : 128)) return invalid;
-                continue;
-            }
-            if (term.Contains('%')) return new("SPF", "Review macros", "Expand macros for a specific sender before evaluating this policy.");
-            if (term.StartsWith("redirect="))
-            {
-                if (redirect || raw != term || DomainInput.Host(term[9..]) == null) return invalid;
-                redirect = true;
-            }
-            else if (Regex.IsMatch(raw, @"^[a-z][a-z0-9._-]*=\S+$", RegexOptions.NonBacktracking)) continue;
-            else if (term.StartsWith("include:") || term.StartsWith("exists:") || term.StartsWith("ptr:"))
-            {
-                if (DomainInput.Host(term[(term.IndexOf(':') + 1)..]) == null) return invalid;
-            }
-            else if (term != "ptr")
-            {
-                var match = Regex.Match(term, @"^(?:a|mx)(?::([^/]+))?(?:/([0-9]{1,2}))?(?://([0-9]{1,3}))?$",
-                    RegexOptions.NonBacktracking);
-                if (!match.Success || match.Groups[1].Success && DomainInput.Host(match.Groups[1].Value) == null ||
-                    match.Groups[2].Success && int.Parse(match.Groups[2].Value) > 32 ||
-                    match.Groups[3].Success && int.Parse(match.Groups[3].Value) > 128) return invalid;
-            }
-            lookups++;
+            int separator = part.IndexOf('=');
+            if (separator <= 0 || !tags.TryAdd(part[..separator].Trim(), part[(separator + 1)..].Trim())) return null;
         }
-        if (all && redirect) lookups--;
-        return new("SPF", lookups > 10 ? "Lookup risk" : "Published",
-            $"{lookups} top-level DNS terms. Check nested policies too. Evaluating more than 10 lookup terms exceeds the SPF limit.");
+        return tags;
     }
 
-    static string[] Tags(string record, string key) => record.Split(';').Select(t => t.Split('=', 2))
-        .Where(p => p.Length == 2 && p[0].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
-        .Select(p => p[1].Trim()).ToArray();
-
-    public static DomainFinding Dmarc(DomainAnswer answer)
+    // RFC 9989 §4.10: the exact domain and at most the seven rightmost ancestors.
+    public static async Task<DomainFinding> Dmarc(string host, DnsState existence,
+        Func<string, Task<DomainAnswer>> txt)
     {
-        if (answer.Failed) return Unknown("DMARC");
-        var policies = answer.Values.Where(s => s.Split(';')[0].Trim() == "v=DMARC1").ToArray();
-        if (policies.Length == 0) return new("DMARC", "Missing here", "Check the parent domain for an inherited policy.");
-        return (policies.Length == 1 ? Tags(policies[0], "p") : []) switch
+        var labels = host.Split('.');
+        string? source = null;
+        Dictionary<string, string>? policy = null;
+        bool multiple = false;
+        for (int i = 0; i < labels.Length; i = Math.Max(i + 1, labels.Length - 7))
         {
-            ["none"] => new("DMARC", "Monitor", "No enforcement requested. Review alignment reports before enforcing."),
-            ["quarantine"] => new("DMARC", "Quarantine", "Receivers are asked to treat failures as suspicious."),
-            ["reject"] => new("DMARC", "Reject", "Receivers are asked to reject failures."),
-            _ => new("DMARC", "Review policy", "Publish one DMARC record with a single valid p tag.")
+            string domain = string.Join('.', labels[i..]);
+            var answer = await txt("_dmarc." + domain);
+            if (answer.Failed) return Unknown("DMARC");
+            var records = answer.Values.Where(s => s.Split(';')[0].Trim() == "v=DMARC1").ToArray();
+            if (records.Length == 0) continue;
+            if (records.Length > 1) { multiple = true; continue; }
+            var tags = Tags(records[0]);
+            if (tags == null) return new("DMARC", "Review policy", $"Check duplicate or malformed tags at {domain}.");
+            string? psd = tags.GetValueOrDefault("psd");
+            if (psd == "y" && source != null) break;
+            source = domain;
+            policy = tags;
+            if (i == 0 || psd is "n" or "y") break;
+        }
+        if (policy == null) return multiple
+            ? new("DMARC", "Review policy", "Multiple DMARC records at one name. Publish a single policy.")
+            : new("DMARC", "Missing", "No policy was found at this name or its parents.");
+        bool inherited = host != source;
+        bool valid = policy.ContainsKey("p") && new[] { "p", "sp", "np" }.All(k =>
+            !policy.TryGetValue(k, out var v) || v is "none" or "quarantine" or "reject");
+        if (!valid)
+        {
+            bool reports = policy.GetValueOrDefault("rua", "").Split(',').Any(v =>
+                Uri.TryCreate(v.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == "mailto" && uri.Host.Length > 0);
+            return new("DMARC", reports ? "Monitor" : "Review policy",
+                $"Invalid policy at {source}. Correct the p, sp and np tags." + (reports ? " Reporting fallback applies." : ""));
+        }
+        if (inherited && existence is DnsState.Restricted or DnsState.Unavailable &&
+            (policy.ContainsKey("sp") || policy.ContainsKey("np"))) return Unknown("DMARC");
+        string tag = inherited ? (existence == DnsState.Nonexistent ? "np" : "sp") : "p";
+        if (!policy.ContainsKey(tag)) tag = "p";
+        var detail = $"{(inherited ? "Inherited from" : "Published at")} {source} · {tag}={policy[tag]}. " +
+            (multiple ? "Remove duplicate records at the skipped name. " : "");
+        return policy[tag] switch
+        {
+            "none" => new("DMARC", "Monitor", detail + "Review alignment reports before enforcing."),
+            "quarantine" => new("DMARC", "Quarantine", detail + "Receivers are asked to treat failures as suspicious."),
+            _ => new("DMARC", "Reject", detail + "Receivers are asked to reject failures.")
         };
     }
 
@@ -95,13 +85,33 @@ static class MailPolicy
     {
         if (answer == null) return new("DKIM", "Unchecked", "Enter the selector from the signature’s s= field.");
         if (answer.Failed) return Unknown("DKIM");
-        var keys = answer.Values.SelectMany(s => Tags(s, "p")).ToArray();
-        return keys switch
+        if (answer.Records.Length == 0) return new("DKIM", "Missing", "Verify the selector and signing domain.");
+        if (answer.Records.Length > 1) return new("DKIM", "Ambiguous", "Publish one record for this selector.");
+        var tags = Tags(answer.Records[0].Value);
+        var invalid = new DomainFinding("DKIM", "Invalid", "Check the DKIM version, key type, tags and public key encoding.");
+        if (tags == null || !tags.TryGetValue("p", out var key) ||
+            tags.TryGetValue("v", out var version) && (version != "DKIM1" || tags.Keys.First() != "v")) return invalid;
+        if (key.Length == 0) return new("DKIM", "Revoked", "The key is empty. Check your signing provider’s active selector.");
+        if (tags.TryGetValue("h", out var hashes) && !hashes.Split(':', StringSplitOptions.TrimEntries).Contains("sha256") ||
+            tags.TryGetValue("s", out var services) && !services.Split(':', StringSplitOptions.TrimEntries).Any(s => s is "*" or "email"))
+            return new("DKIM", "Incompatible", "Check that the key allows email and SHA-256.");
+        try
         {
-            [] => new("DKIM", "Missing", "Verify the selector and signing domain."),
-            [""] => new("DKIM", "Revoked", "The key is empty. Check your signing provider’s active selector."),
-            [_] => new("DKIM", "Published", "A key tag exists. Verify signing against an actual message."),
-            _ => new("DKIM", "Ambiguous", "Check for duplicate selector keys.")
-        };
+            byte[] data = Convert.FromBase64String(key);
+            string kind = tags.GetValueOrDefault("k", "rsa");
+            if (kind == "ed25519")
+                return data.Length == 32 ? new("DKIM", "Published", "Ed25519 · 32-byte public key format.") : invalid;
+            if (kind != "rsa") return new("DKIM", "Unsupported", "Expected an RSA or Ed25519 key.");
+            using var rsa = RSA.Create();
+            rsa.ImportSubjectPublicKeyInfo(data, out int consumed);
+            if (consumed != data.Length) return invalid;
+            return rsa.KeySize switch
+            {
+                < 1024 => new("DKIM", "Invalid", $"RSA · {rsa.KeySize} bits. Replace this key before signing."),
+                < 2048 => new("DKIM", "Review size", $"RSA · {rsa.KeySize} bits. Plan a rotation to at least 2048 bits."),
+                _ => new("DKIM", "Published", $"RSA · {rsa.KeySize} bits. Public key structure verified.")
+            };
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException or ArgumentException) { return invalid; }
     }
 }

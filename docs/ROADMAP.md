@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.6.9 · Email diagnostics
+
+- Follow SPF includes and redirects, count DNS terms across nested policies and expand macros with optional sender inputs.
+- Discover inherited DMARC policies and inspect RSA and Ed25519 DKIM records.
+- Exercise the native Domain Health window and redacted report export on Windows, macOS and Linux with offline fixtures.
+
 ## 3.6.8 · Domain Health and connectivity
 
 - Inspect DNS, mail policies and TLS certificates in [Domain Health](../wiki/Domain-Health.md). Compare DNS answers with Cloudflare and Google on request.

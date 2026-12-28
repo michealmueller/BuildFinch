@@ -207,7 +207,7 @@ partial class MainWindow
         var title = Stack(false, 12, LineUp("*,Auto", Label("Privacy Center", 23, Ink, true), close),
             Description("Sizes cover local app files. Cleanup keeps settings, credentials, downloads and exports."));
         var footer = Stack(false, 10,
-            Description("Domain Health uses DNS and HTTPS. Comparisons contact Cloudflare and Google. Reputation checks share the IP with the selected resolver, PSBL and DroneBL. Results stay in the view unless copied or exported."),
+            Description("Domain Health uses DNS and HTTPS. Expanded SPF inputs may enter DNS queries. Comparisons contact Cloudflare and Google. Reputation checks share the IP with the selected resolver, PSBL and DroneBL. Results stay in the view unless copied or exported."),
             Description("In Settings, Forget token removes the saved Expo credential, recent and default projects and offline catalogs. It closes the app and keeps histories and favorites."),
             message, clearAll, confirmation);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 12,

@@ -1,0 +1,102 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using DnsClient;
+using QuantumOps;
+
+sealed class SmokeApp : Application
+{
+    [STAThread]
+    public static int Main(string[] args) => AppBuilder.Configure<SmokeApp>().UsePlatformDetect()
+        .WithInterFont().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+
+    public override void Initialize() => Styles.Add(new FluentTheme());
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        var desktop = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
+        var folder = Directory.CreateTempSubdirectory("qops-domain-");
+        var report = Path.Combine(folder.FullName, "report.json");
+        var fixture = new DomainHealth(Query, (_, _) => Task.FromResult(
+            new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, DateTimeOffset.UtcNow.AddDays(30))));
+        var window = new MainWindow(new ExpoClient(), picker: _ => Task.FromResult<string?>(report),
+            store: new Favorites(folder.FullName), historyFile: Path.Combine(folder.FullName, "downloads.json"),
+            settings: new AlertPreferences(Path.Combine(folder.FullName, "notifications.json")), domainChecks: fixture);
+        desktop.MainWindow = window;
+        window.Opened += (_, _) => Dispatcher.UIThread.Post(async () =>
+        {
+            int code = 1;
+            try
+            {
+                await Exercise(window, report);
+                Console.WriteLine($"Passed native Domain Health smoke on {Environment.OSVersion}");
+                code = 0;
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex); }
+            finally
+            {
+                window.Quit();
+                folder.Delete(true);
+                desktop.Shutdown(code);
+            }
+        });
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    static Task<DomainAnswer> Query(string name, QueryType type, Resolver resolver, CancellationToken stop)
+    {
+        stop.ThrowIfCancellationRequested();
+        var value = (name, type) switch
+        {
+            ("mail.example.test", QueryType.TXT) => "v=spf1 include:_spf.%{d2} -all",
+            ("_spf.example.test", QueryType.TXT) => "v=spf1 mx -all",
+            ("_dmarc.example.test", QueryType.TXT) => "v=DMARC1; p=none; sp=reject; psd=n",
+            ("key._domainkey.mail.example.test", QueryType.TXT) => "v=DKIM1; k=ed25519; p=AA==",
+            ("2.0.0.127.psbl.surriel.com", QueryType.A) => "127.0.0.2",
+            ("2.0.0.127.dnsbl.dronebl.org", QueryType.A) => "127.0.0.1",
+            _ => null
+        };
+        return Task.FromResult(value != null ? new DomainAnswer(DnsState.Found, new DomainRecord(value, 60)) :
+            new DomainAnswer(name.EndsWith(".test") ? DnsState.Missing : DnsState.Nonexistent));
+    }
+
+    static async Task Exercise(MainWindow window, string report)
+    {
+        IEnumerable<T> Find<T>() => window.GetLogicalDescendants().OfType<T>();
+        void Click(string name)
+        {
+            var button = Find<Button>().Single(b => AutomationProperties.GetName(b) == name);
+            if (!button.IsEffectivelyEnabled || !button.IsEffectivelyVisible) throw new Exception("Inactive " + name);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        async Task Wait(string text)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!Find<TextBlock>().Any(t => t.Text?.Contains(text) == true)) await Task.Delay(50, timeout.Token);
+        }
+        await Wait("Domain Health");
+        Click("Open Domain Health");
+        await Wait("IP reputation");
+        Find<TextBox>().Single(t => t.Watermark == "Domain or IP address").Text = "mail.example.test";
+        Find<TextBox>().Single(t => t.Watermark == "DKIM selector (optional)").Text = "key";
+        Click("Run checks");
+        await Wait("Results for mail.example.test");
+        await Wait("2 DNS terms");
+        await Wait("Inherited from example.test");
+        Find<TextBox>().Single(t => t.Watermark == "Public sending IPv4 address").Text = "1.2.3.4";
+        Click("Check reputation");
+        await Wait("Not listed");
+        Click("Export JSON");
+        await Wait("Redacted report saved");
+        var json = await File.ReadAllTextAsync(report);
+        if (!json.Contains("Reject") || !json.Contains("Invalid") || !json.Contains("Not listed") ||
+            json.Contains("example.test") || json.Contains("1.2.3.4")) throw new Exception("Unexpected report");
+        Click("Back to Home");
+        await Wait("Domain Health");
+    }
+}
