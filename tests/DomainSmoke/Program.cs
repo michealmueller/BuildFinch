@@ -56,6 +56,8 @@ sealed class SmokeApp : Application
         var value = (name, type) switch
         {
             ("mail.example.test", QueryType.TXT) => "v=spf1 include:_spf.%{d2} -all",
+            ("_smtp._tls.mail.example.test", QueryType.TXT) => "v=TLSRPTv1; rua=mailto:reports@example.test",
+            ("_mta-sts.mail.example.test", QueryType.TXT) => "v=STSv1; id=234",
             ("_spf.example.test", QueryType.TXT) => "v=spf1 mx -all",
             ("_dmarc.example.test", QueryType.TXT) => "v=DMARC1; p=none; sp=reject; psd=n",
             ("key._domainkey.mail.example.test", QueryType.TXT) => "v=DKIM1; k=ed25519; p=AA==",
@@ -84,6 +86,14 @@ sealed class SmokeApp : Application
         await Wait("Domain Health");
         Click("Open Domain Health");
         await Wait("IP reputation");
+        var optional = Find<Expander>().Single(e => e.Header?.ToString()?.StartsWith("Optional domain") == true);
+        optional.IsExpanded = true;
+        var dnssec = Find<CheckBox>().Single(b => b.Content?.ToString()?.Contains("DNSSEC") == true);
+        if (dnssec.IsChecked == true) throw new Exception("External lookup enabled by default");
+        dnssec.IsChecked = true;
+        optional.IsExpanded = false;
+        if (dnssec.IsChecked == true) throw new Exception("Lookup still enabled");
+        Find<CheckBox>().Single(b => b.Content?.ToString()?.StartsWith("Compare DNS") == true).IsChecked = true;
         Find<TextBox>().Single(t => t.Watermark == "Domain or IP address").Text = "mail.example.test";
         Find<TextBox>().Single(t => t.Watermark == "DKIM selector (optional)").Text = "key";
         Click("Run checks");
@@ -91,6 +101,7 @@ sealed class SmokeApp : Application
         await Wait("2 DNS terms");
         await Wait("Inherited from example.test");
         await Wait("Overview");
+        await Wait("reporting destinations");
         Click("Run checks");
         await Wait("No changes detected");
         Find<TextBox>().Single(t => t.Watermark == "Public sending IPv4 address").Text = "1.2.3.4";
@@ -99,7 +110,7 @@ sealed class SmokeApp : Application
         Click("Export JSON");
         await Wait("Redacted report saved");
         var json = await File.ReadAllTextAsync(report);
-        if (!json.Contains("Reject") || !json.Contains("Invalid") || !json.Contains("Not listed") ||
+        if (!json.Contains("Consistent") || !json.Contains("Reject") || !json.Contains("Invalid") || !json.Contains("Not listed") ||
             json.Contains("example.test") || json.Contains("1.2.3.4")) throw new Exception("Unexpected report");
         Click("Add to Service Monitor");
         await Wait("Added to Service Monitor");

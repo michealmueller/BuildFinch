@@ -12,7 +12,8 @@ partial record DomainFinding
     public string? Comparison { get; init; }
     public string Section => Records != null ? "DNS" : Check switch
     {
-        "SPF" or "DKIM" or "DMARC" or "Mail exchange" => "Email",
+        "SPF" or "DKIM" or "DMARC" or "Mail exchange" or "BIMI" or "MTA-STS" or "TLS-RPT" or "MTA-STS policy" => "Email",
+        "DNS propagation" or "DNSSEC" or "Registration" => "DNS",
         "HTTPS" or "TLS certificate" or "Certificate chain" => "HTTPS and certificates",
         _ when Check.StartsWith("PSBL") || Check.StartsWith("DroneBL") => "IP reputation",
         _ => "Security headers"
@@ -23,7 +24,8 @@ partial record DomainFinding
         "Listed" or "Invalid" or "TLS failure" or "Duplicate" or "Revoked" or "Cycle" or "Lookup risk" or
             "Missing policy" or "Incompatible" or "Nonexistent" when Records == null => FindingLevel.Failed,
         "Not listed" or "Valid" or "Present" or "Published" or "Reject" or "Quarantine" => FindingLevel.Passed,
-        "Unchecked" or "Null MX" or "Absent" => FindingLevel.Info,
+        "Validated" or "Consistent" or "Current" or "Enforcing" => FindingLevel.Passed,
+        "Unchecked" or "Null MX" or "Absent" or "Not configured" or "Declined" or "Disabled" => FindingLevel.Info,
         _ when Records != null && Status.Contains("Differs") => FindingLevel.Warning,
         _ when Records != null => Status.StartsWith("Found") ? FindingLevel.Passed : FindingLevel.Info,
         _ when Status.StartsWith("HTTP 2") => FindingLevel.Passed,

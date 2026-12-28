@@ -1,6 +1,6 @@
 # Privacy and security
 
-[Domain Health](Domain-Health.md) sends DNS and HTTPS requests on demand. SPF and DMARC lookups can query additional DNS names. Expanded SPF inputs can disclose sender details in DNS queries. Optional comparisons contact Cloudflare and Google. Checking reputation discloses the selected IP via DNS to PSBL and DroneBL. Redacted clipboard reports and JSON files can outlive the view.
+[Domain Health](Domain-Health.md) sends DNS and HTTPS requests on demand. SPF and DMARC lookups can query additional DNS names. Expanded SPF inputs can disclose sender details in DNS queries. BIMI, TLS-RPT and MTA-STS checks use the configured DNS servers. Optional DNSSEC checks send the domain to Google Public DNS over HTTPS. Optional registration checks download the public IANA directory and send the exact domain to the registry RDAP service. The optional MTA-STS policy request contacts the domain’s mta-sts host over HTTPS. Optional comparisons contact Cloudflare and Google. Checking reputation discloses the selected IP via DNS to PSBL and DroneBL. Redacted clipboard reports and JSON files can outlive the view.
 
 ## Before signing in
 

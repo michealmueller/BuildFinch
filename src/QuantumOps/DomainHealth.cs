@@ -14,13 +14,14 @@ partial record DomainFinding(string Check, string Status, string Detail)
 
 record DomainScan(DomainFinding[] Findings, string[] Addresses);
 
-sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<ServiceReading>> https)
+sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<ServiceReading>> https,
+    DomainServices? services = null)
 {
     public static DomainHealth Create() => new(new DomainDns().Query,
         (uri, stop) => ServiceProbe.Check(uri, stop, inspection: new WebInspection()));
 
     public async Task<DomainScan> Run(string input, string selector, bool compare, CancellationToken stop,
-        SpfContext? context = null)
+        SpfContext? context = null, DomainOptions? options = null)
     {
         var host = DomainInput.Host(input);
         if (host == null || !DomainInput.Selector(host, selector)) throw new ArgumentException();
@@ -49,6 +50,22 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
         // Nested policy queries can contain sender data and must never become comparison or raw DNS rows.
         var visible = lookups.ToArray();
         var rows = new List<DomainFinding>();
+        var extra = new List<Task<DomainFinding>>();
+        if (!ip)
+        {
+            var remote = services ?? DomainServices.Default;
+            if (options?.Dnssec == true) extra.Add(remote.Dnssec(host, stop));
+            if (options?.Registration == true) extra.Add(remote.Registration(host, stop));
+            var bimi = Get("default._bimi." + host, QueryType.TXT);
+            var sts = Get("_mta-sts." + host, QueryType.TXT);
+            var reports = Get("_smtp._tls." + host, QueryType.TXT);
+            var policy = AdvancedMail.Record("MTA-STS", "STSv1", await sts);
+            if (options?.Policy == true && policy.Status == "Published")
+                extra.Add(remote.Policy(host, await local[QueryType.MX], stop));
+            rows.Add(AdvancedMail.Record("BIMI", "BIMI1", await bimi));
+            rows.Add(policy);
+            rows.Add(AdvancedMail.Record("TLS-RPT", "TLSRPTv1", await reports));
+        }
         var web = await site;
         string http = web.Status is int statusCode ? $"HTTP {statusCode}" : web.Result switch
         {
@@ -71,6 +88,32 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
             rows.Add(await MailPolicy.Dmarc(host, txt.State, owner => Get(owner, QueryType.TXT)));
             rows.Add(MailPolicy.Dkim(dkim == null ? null : await dkim));
         }
+        rows.AddRange(await Task.WhenAll(extra));
+        if (compare)
+        {
+            var lines = new List<string>();
+            bool differences = false, incomplete = false;
+            foreach (var type in types)
+            {
+                var device = await local[type];
+                var cloudflare = await Get(name, type, Resolver.Cloudflare);
+                var google = await Get(name, type, Resolver.Google);
+                DomainAnswer[] answers = [device, cloudflare, google];
+                incomplete |= answers.Any(a => a.Failed);
+                var usable = answers.Where(a => !a.Failed).ToArray();
+                bool differs = usable.Skip(1).Any(a => !Same(a, usable[0]));
+                differences |= differs;
+                string Describe(DomainAnswer a) => a.State == DnsState.Found
+                    ? $"{a.Records.Length} records (min TTL {a.Records.Min(r => r.Ttl)}s)" : a.State.ToString();
+                var verdict = differs ? "Differs" : usable.Length < 3 ? "Incomplete" : "Matches";
+                lines.Add($"{type} · {verdict}\n{string.Join(" / ", answers.Select(Describe))}");
+            }
+            rows.Add(new("DNS propagation", differences ? "Differences" : incomplete ? "Unavailable" : "Consistent",
+                "Device / Cloudflare / Google. Caches and regional routing can vary. Compare individual records below.\n" +
+                string.Join("\n", lines)));
+        }
+        static bool Same(DomainAnswer a, DomainAnswer b) => a.State == b.State &&
+            a.Values.Order(StringComparer.Ordinal).SequenceEqual(b.Values.Order(StringComparer.Ordinal));
         foreach (var ((owner, type, resolver), task) in visible)
         {
             var answer = await task;
@@ -79,7 +122,7 @@ sealed class DomainHealth(DomainQuery query, Func<Uri, CancellationToken, Task<S
                 resolver == Resolver.Device ? type.ToString() : $"{resolver} · {type}";
             var status = answer.State.ToString();
             if (resolver != Resolver.Device && !answer.Failed && !baseline.Failed)
-                status += answer.State == baseline.State && answer.Values.Order().SequenceEqual(baseline.Values.Order())
+                status += Same(answer, baseline)
                     ? " · Matches device" : " · Differs from device";
             var detail = answer.State switch
             {
