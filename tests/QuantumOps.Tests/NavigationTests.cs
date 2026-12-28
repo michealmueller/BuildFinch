@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
 using static QuantumOps.Tests.DesktopTests;
 
@@ -257,6 +258,41 @@ public partial class WindowTests
             Assert.Equal("Collapsed",NavHelp(w,"Toggle sidebar"));
         }
         finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
+    public async Task ReleaseAssistantExportsPublicNotesAndKeepsDraftEditsTemporary()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var report = Path.Combine(folder.FullName, "report.txt");
+        var w = Open(_ => new("expo", "mobile", [Item()]), _ => Task.FromResult<string?>(report));
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            Press(w, "Releases");
+            Press(w, "+ 1.2.3");
+            Press(w, "Edit review");
+            var fields = Find<TextBox>(w).Where(t => t.MaxLength == 4000).ToArray();
+            fields[0].Text = "Better search";
+            fields[1].Text = "Internal QA only";
+            Press(w, "Save review");
+            Press(w, "Release assistant");
+            var editor = Assert.Single(Find<TextBox>(w), t => t.MaxLength == 4000);
+            Assert.Equal("Better search", editor.Text);
+            editor.Text = "Faster search";
+            Press(w, "Copy store notes");
+            await Until(() => Has(w, "Store notes copied"));
+            Assert.Equal("Faster search", await w.Clipboard!.TryGetTextAsync());
+            Press(w, "Export report");
+            await Until(() => Has(w, "Report saved"));
+            var text = File.ReadAllText(report);
+            Assert.Contains("Faster search", text);
+            Assert.DoesNotContain("Internal QA", text);
+            Press(w, "Close");
+            Press(w, "Release assistant");
+            Assert.Equal("Better search", Assert.Single(Find<TextBox>(w), t => t.MaxLength == 4000).Text);
+        }
+        finally { w.Quit(); folder.Delete(true); }
     }
 
     [AvaloniaFact]

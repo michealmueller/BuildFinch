@@ -16,6 +16,10 @@ Expand a version and choose **Edit review**. Add or remove checks, record testin
 
 In Release Center, expand a version. Reliability is the success percentage of up to ten finished or failed attempts for that platform and exact profile through the selected build. The previous ten loaded outcomes provide the comparison. The failure rate change is in percentage points. Median duration uses successful builds with positive build times. Repeated codes appear after two failures. Load older builds for more context.
 
+## Release assistant
+
+Expand a version in Release Center and open **Release assistant**. The store draft starts with your saved release notes or a version label. Edit it before copying. Copy or save the full text report for a timestamped platform and QA summary. The assistant omits private annotations, individual check names, links and commit messages. Review what you wrote before sharing. Exports persist in session-only mode.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

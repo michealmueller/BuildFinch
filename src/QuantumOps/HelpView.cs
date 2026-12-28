@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "See reliability, recurring Expo errors and changes in failure rate and build time for each platform and profile.";
+    const string ReleaseHighlights = "Prepare store notes and copy or export a release report with platform details, readiness and QA progress.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

@@ -7,6 +7,24 @@ public class ReleaseTests
             DateTimeOffset.UnixEpoch.AddDays(day), false, platform == "IOS" ? "ipa" : "aab", null);
 
     [Fact]
+    public void ReportUsesOnlyExplicitReleaseFields()
+    {
+        var group = ReleaseGroup.From([Sample("internal-id", "ANDROID", 1) with
+        {
+            GitCommitMessage = "internal commit", PageUrl = "https://example.org/internal"
+        }]).Single();
+        var review = ReleaseReview.For(group, null) with
+        {
+            Notes = "  Better search  ", PrivateNotes = "internal QA", Steps = [new("internal task", true)]
+        };
+        Assert.Equal("Better search", ReleaseReport.StoreText(group, review));
+        var report = ReleaseReport.Summary(group, review, DateTimeOffset.UnixEpoch);
+        Assert.DoesNotContain("internal", report);
+        Assert.Contains("1/1", report);
+        Assert.Contains("iOS · Missing", report);
+    }
+
+    [Fact]
     public void ReliabilityWindowsExcludeCanceledAndUnrelatedBuilds()
     {
         var sample = Enumerable.Range(1, 20).Select(i => Sample(i.ToString(), "ANDROID", i) with
