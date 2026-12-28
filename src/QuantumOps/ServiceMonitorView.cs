@@ -317,7 +317,9 @@ partial class MainWindow
         var intro = Box(Stack(false, 10, LineUp("2*,4*,Auto", name, url, add), advanced,
             Description("Use a read-only URL without secrets. This device saves names, URLs, 60 checks and up to 30 days of hourly totals."),
             feedback), "White", new(18), 12);
-        var panel = Stack(false, 14, back, heading, totals, intro, filters.Bar,
+        var incidentButton = ActionButton("Incidents");
+        incidentButton.Click += (_, _) => IncidentHistory(incidentButton);
+        var panel = Stack(false, 14, LineUp("*,Auto", back, incidentButton), heading, totals, intro, filters.Bar,
             LineUp("*,Auto,Auto", summary, alerts, background),
             LineUp("Auto,*,Auto,Auto", failed, muted, maintenance, mute), progress, connection, rows,
             Description("HTTP 2xx counts as success. Choose certificate warning days in Check settings. Maintenance silences alerts while checks continue."));

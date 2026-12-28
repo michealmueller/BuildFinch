@@ -40,6 +40,7 @@ record MonitoredService(string Name, string Url, bool Paused, ServiceReading[] H
 {
     public ServiceRules Rules { get; init; } = new();
     public ServiceOutage? Outage { get; init; }
+    public Incident[] Incidents { get; init; } = [];
     public ServiceHour[] Hours { get; init; } = [];
     public DateTimeOffset? WarnedExpiry { get; init; }
     public ServiceReading? Latest => History.LastOrDefault();
@@ -48,7 +49,10 @@ record MonitoredService(string Name, string Url, bool Paused, ServiceReading[] H
 }
 
 record MonitorOptions(MonitoredService[] Services, int Minutes = 5, bool Alerts = false,
-    MaintenanceWindow? Maintenance = null);
+    MaintenanceWindow? Maintenance = null)
+{
+    public MaintenanceEntry[] MaintenanceLog { get; init; } = [];
+}
 
 static class ServiceProbe
 {
@@ -123,20 +127,30 @@ sealed class ServiceMonitor
     public void Schedule(MaintenanceWindow? window)
     {
         if (window != null && window.Start == window.End) throw new ArgumentException("Choose different times.");
-        Save(Options with { Maintenance = window });
+        Save(Options with { Maintenance = window, MaintenanceLog = Log(window == null ?
+            "Daily schedule cleared" : $"Daily schedule set {window.Start:HH:mm} – {window.End:HH:mm} local") });
+    }
+    MaintenanceEntry[] Log(string text) =>
+        [new(DateTimeOffset.UtcNow, text), .. Options.MaintenanceLog.Take(99)];
+
+    public bool UpdateNote(string url, DateTimeOffset start, string note)
+    {
+        if (note.Length > 500 || Current(url) is not { } s || !s.Incidents.Any(i => i.Start == start)) return false;
+        Replace(s, s with { Incidents = s.Incidents.Select(i => i.Start == start ? i with { Note = note } : i).ToArray() });
+        return Warning == null;
     }
     public void SetMaintenance(bool mute)
     {
         MutedUntil = mute ? DateTimeOffset.UtcNow.AddHours(1) : null;
-        Changed?.Invoke();
+        Save(Options with { MaintenanceLog = Log(mute ? "Manual mute for one hour" : "Manual mute ended") });
     }
 
     public bool ClearReadings()
     {
         if (Checking || file.Warning != null && Options.Services.Length == 0) return false;
-        if (Options.Services.Length == 0) return true;
-        Save(Options with { Services = Options.Services.Select(s => s with
-            { History = [], Hours = [], Outage = null, WarnedExpiry = null }).ToArray() });
+        if (Options.Services.Length == 0 && Options.MaintenanceLog.Length == 0) return true;
+        Save(Options with { MaintenanceLog = [], Services = Options.Services.Select(s => s with
+            { History = [], Hours = [], Incidents = [], Outage = null, WarnedExpiry = null }).ToArray() });
         return Warning == null;
     }
 
@@ -153,6 +167,7 @@ sealed class ServiceMonitor
         file = new(folder, "service-monitor.json");
         if (file.Read() is not { Services.Length: <= 32, Minutes: 1 or 5 or 15 } saved) return;
         Options = saved with { Maintenance = saved.Maintenance is { } m && m.Start != m.End ? m : null,
+            MaintenanceLog = (saved.MaintenanceLog ?? []).Where(e => e is { Event.Length: <= 120 }).Take(100).ToArray(),
             Services = saved.Services.Where(s =>
             s is { Name.Length: > 0 and <= 48, History.Length: <= 60 } && ServiceProbe.Endpoint(s.Url) != null &&
             s.History.All(r => r is { Result.Length: > 0 } && r.At < DateTimeOffset.MaxValue.AddDays(-14)))
@@ -162,7 +177,8 @@ sealed class ServiceMonitor
                 var hours = s.Hours is { Length: > 0 and <= 720 } && s.Hours.All(h => h is { Count: > 0 } &&
                     h.Success >= 0 && h.Success <= h.Count && h.Responses >= 0 && h.Responses <= h.Count)
                     ? s.Hours : ServiceHour.FromHistory(s.History);
-                s = s with { Hours = hours };
+                s = s with { Hours = hours, Incidents = (s.Incidents ?? [])
+                    .Where(i => i is { Note.Length: <= 500, Reason.Length: <= 200, Failures: > 0 }).Take(100).ToArray() };
                 // Older profiles stored only the readings and alerted on the first failure.
                 if (s.Latest is { Up: false } && s.Outage == null)
                 {
@@ -307,6 +323,7 @@ sealed class ServiceMonitor
         bool expiring = near && result.Expires != service.WarnedExpiry;
         Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage,
             Hours = ServiceHour.Add(service.Hours, result),
+            Incidents = Incident.Observe(service, result, Muted),
             WarnedExpiry = near && Options.Alerts && !Muted ? result.Expires : service.WarnedExpiry });
         if (!Options.Alerts || Muted) return;
         bool recovered = result.Up && previous?.Announced == true;

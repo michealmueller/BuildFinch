@@ -243,7 +243,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.7.1  ·  Scheduled domain monitoring", ReleaseHighlights),
+            Note("3.7.2  ·  Incident history", ReleaseHighlights),
+            Note("3.7.1  ·  Scheduled domain monitoring", "Save a domain to check DNS, mail policy changes and expiry dates while QuantumOps runs."),
             Note("3.7.0  ·  Operations dashboard", "Expand the Home dashboard for service trends, incidents, approaching expirations and recent failures."),
             Note("3.6.12  ·  Domain Health advanced checks", "Compare DNS propagation, inspect mail delivery policies and opt in to DNSSEC and domain expiration checks."),
             Note("3.6.11  ·  Service Monitor history and alerts", "Add an HTTPS check from Domain Health, review sampled uptime and response trends, and schedule quiet hours."),

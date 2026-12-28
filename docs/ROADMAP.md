@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.7.2 · Incident history
+
+- Track ongoing and resolved outages with failure counts and observed duration.
+- Review mean time to recovery and a history of maintenance settings and manual mutes.
+- Save local incident notes and export a JSON report from Service Monitor.
+
 ## 3.7.1 · Scheduled domain monitoring
 
 - Schedule checks hourly, every six hours or daily and keep 1, 7 or 30 days of local history.

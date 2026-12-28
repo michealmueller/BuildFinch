@@ -131,6 +131,12 @@ sealed class SmokeApp : Application
         Click("Maintenance");
         await Wait("Daily maintenance");
         Click("Save schedule");
+        Click("Incidents");
+        await Wait("Incident history");
+        Click("Save incident report");
+        await Wait("Saved incident report.");
+        if (!(await File.ReadAllTextAsync(report)).Contains("Daily schedule set")) throw new Exception("Missing schedule history");
+        Click("Close");
         Click("Back to Home");
         await Wait("Domain Health");
         Find<Expander>().Single(e => e.Header is StackPanel).IsExpanded = true;

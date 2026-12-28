@@ -224,6 +224,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.7.2  ·  Incident history"));
             Assert.True(Has(w, "3.7.1  ·  Scheduled domain monitoring"));
             Assert.True(Has(w, "3.7.0  ·  Operations dashboard"));
             Assert.True(Has(w, "3.6.12  ·  Domain Health advanced checks"));
