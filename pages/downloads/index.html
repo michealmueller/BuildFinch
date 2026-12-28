@@ -31,7 +31,7 @@
     </section>
     <section class="policy wrap">
       <h2>Code signing policy</h2>
-      <p>We plan to use the <a href="https://signpath.org/">SignPath Foundation</a> for Windows code signing, subject to approval. The current Windows MSI has no publisher signature. The macOS installers lack Developer ID signatures and Apple notarization.</p>
+      <p>The current Windows MSI has no publisher signature. The macOS installers lack Developer ID signatures and Apple notarization.</p>
       <p>Before installing, compare your file’s SHA-256 checksum with the entry in <code>SHA256SUMS.txt</code> from the same release. Our <a href="../signing/">code signing policy</a> includes commands for each platform and explains how QuantumOps verifies in-app updates.</p>
       <h2>Installation</h2>
       <p>Quit any running copy of QuantumOps, including the tray app. On Windows, run the MSI. On macOS, choose the package for your Mac’s processor and open the PKG. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p>

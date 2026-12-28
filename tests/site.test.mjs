@@ -39,13 +39,14 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
   assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/qops\/releases\/latest"/g).length, 4);
 });
 
-test('downloads page offers the same four packages and discloses planned signing', () => {
+test('downloads page offers the same four packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
   assert.match(page, /src="\.\.\/assets\/site\.js"/);
   assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/qops\/releases\/latest"/g)].map(match => match[1]), expected);
   for (const content of [html, page, readFileSync(signing, 'utf8')]) {
-    assert.match(content, /SignPath Foundation.*subject to approval/);
+    assert.match(content, /(?:lack|no)(?: Authenticode)? publisher signature/);
+    assert.doesNotMatch(content, /subject to approval/i);
   }
 });
 
@@ -74,7 +75,7 @@ test('every guide has a sidebar entry, a Wiki page and working screenshot refere
 });
 
 test('repository documentation links resolve', () => {
-  for (const name of ['README.md', 'CHANGELOG.md', 'docs/ROADMAP.md', 'docs/WIKI.md', 'docs/SIGNPATH.md']) {
+  for (const name of ['README.md', 'CHANGELOG.md', 'docs/ROADMAP.md', 'docs/WIKI.md']) {
     const page = new URL(name, root);
     for (const [, link] of readFileSync(page, 'utf8').replace(/`[^`\n]*`/g, '').matchAll(/\]\(([^)]+)\)/g)) {
       const target = new URL(link, page);
@@ -144,7 +145,7 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.7\.4/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.9\.4/);
 });
 
 test('both tours have unique previews and one initial selection each', () => {

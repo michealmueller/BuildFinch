@@ -48,7 +48,7 @@ Open [QuantumOps.slnx](QuantumOps.slnx) or run `dotnet build` at the repository 
 | [src/QuantumOps](src/QuantumOps/) | The Avalonia desktop app and its direct [Expo integration](src/QuantumOps/Expo/) |
 | [tests](tests/) | Automated tests, the transfer harness and Windows tray smoke checks |
 | [packaging](packaging/README.md) | Cross-platform packaging, signing and verification scripts |
-| [docs](docs/) | [Roadmap](docs/ROADMAP.md), [testing guide](docs/TESTING.md) and [SignPath application details](docs/SIGNPATH.md) |
+| [docs](docs/) | [Roadmap](docs/ROADMAP.md), [testing guide](docs/TESTING.md) and [code signing policy](https://michealmueller.github.io/qops/signing/) |
 | [pages](pages/) | [Website](https://michealmueller.github.io/qops/), privacy and code signing policies |
 
 ## License

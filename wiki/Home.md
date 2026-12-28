@@ -22,7 +22,7 @@ QuantumOps brings Expo builds, network diagnostics, service checks and time conv
 
 - [Settings and notifications](Settings.md) covers appearance, refresh and tray behavior.
 - [Updates](Updates.md) explains verification and rollback.
-- [Code signing](Code-Signing.md) covers installer publishers and the SignPath Foundation plan.
+- [Code signing](Code-Signing.md) covers installer signatures and download verification.
 - [Privacy and security](Privacy-and-Security.md) explains what stays on your device.
 - [Troubleshooting](Troubleshooting.md) and [frequently asked questions](FAQ.md) cover common problems.
 
