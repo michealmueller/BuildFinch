@@ -9,7 +9,7 @@ partial class MainWindow
     readonly ICredentialStore? vault;
     readonly ContentControl sessionWarning = new();
     readonly TextBlock credentialInfo = new() { Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
-    static string VaultName => OperatingSystem.IsWindows() ? "Windows Credential Manager" :
+    static string VaultName => PrivateSession.Enabled ? "session memory" : OperatingSystem.IsWindows() ? "Windows Credential Manager" :
         OperatingSystem.IsMacOS() ? "macOS Keychain" : "Linux Secret Service";
 
     async Task<bool> ForgetToken()

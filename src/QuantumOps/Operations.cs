@@ -130,6 +130,17 @@ partial class MainWindow
         }
         panel.PropertyChanged += (_, e) => { if (e.Property == Expander.IsExpandedProperty) Draw(); };
         Draw();
-        return (panel, Draw);
+        bool queued = false;
+        void Refresh()
+        {
+            if (queued) return;
+            queued = true;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                queued = false;
+                if (panel.IsLoaded) Draw();
+            }, Avalonia.Threading.DispatcherPriority.Background);
+        }
+        return (panel, Refresh);
     }
 }

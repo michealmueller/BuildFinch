@@ -87,7 +87,8 @@ partial class MainWindow : Window
         { ItemsSource = values, SelectedIndex = 0, Width = width, CornerRadius = new(7) };
 
     const string Columns = "1.4*,1.15*,1*,1.05*,352";
-    public MainWindow() : this(new ExpoClient(), vault: UpgradeProfile.Vault(), enableTray: true, updateClient: new UpdateClient()) { }
+    public MainWindow() : this(new ExpoClient(), vault: PrivateSession.Enabled ? new MemoryVault() : UpgradeProfile.Vault(),
+        enableTray: true, updateClient: new UpdateClient()) { }
 
     readonly DomainHealth? domainChecks;
     internal MainWindow(BuildsClient client, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
@@ -130,13 +131,30 @@ partial class MainWindow : Window
         showPopup = popup ?? ShowPopup;
         monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
         monitor.Alert += TryPopup;
+        var pruneTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        pruneTimer.Tick += (_, _) => monitor.Prune();
+        void SchedulePrune()
+        {
+            if (monitor.Options.RetentionDays > 0 && !lifetime.IsCancellationRequested) pruneTimer.Start();
+            else pruneTimer.Stop();
+        }
+        monitor.Changed += SchedulePrune;
         watches = new(configuration.Folder, domainChecks ?? DomainHealth.Create(), lifetime.Token);
         watches.Notify += item => { if (!monitor.Muted) TryPopup(item); };
-        watchTimer.Tick += async (_, _) => await watches.Run();
+        watchTimer.Tick += async (_, _) =>
+        {
+            watchTimer.Stop();
+            await watches.Run();
+            ScheduleWatches();
+            SchedulePrune();
+        };
         void ScheduleWatches()
         {
-            if (watches.Items.Length > 0 && !lifetime.IsCancellationRequested) watchTimer.Start();
-            else watchTimer.Stop();
+            watchTimer.Stop();
+            pruneTimer.Stop();
+            if (watches.NextDelay(DateTimeOffset.UtcNow) is not { } delay) return;
+            watchTimer.Interval = delay;
+            watchTimer.Start();
         }
         watches.Changed += ScheduleWatches;
         monitor.Changed += ScheduleServices;

@@ -29,3 +29,9 @@ Cleanup keeps credentials, service definitions, preferences, favorites, projects
 3. Clear unwanted download history, remove saved services and manage exported or downloaded files separately. Review the [privacy policy](https://michealmueller.github.io/qops/privacy/) for remaining storage locations.
 
 For installer verification see [Updates](Updates.md).
+
+## Session mode and retention
+
+Open Settings → Privacy Center → Session mode and service retention. Select session-only mode, quit completely (including the tray) and reopen. Check for the Session only notice on Home before entering data. The saved profile stays separate. To return, clear the checkbox and quit and reopen. Session credentials, projects, preferences, favorites, searches, budgets, monitors and histories stay in memory. Updates, the mode choice, downloaded files and explicit exports persist. Clipboard and notification history can persist outside the app. Session cleanup and Forget token leave the saved profile untouched.
+
+Choose a service retention period and confirm to remove older readings, hourly totals, resolved incidents and maintenance history immediately. Further cleanup runs at startup, on writes and hourly while running. Count limits keep the existing caps. Open incidents stay until resolved. Domain watch limits are separate.

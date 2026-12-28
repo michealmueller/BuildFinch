@@ -115,6 +115,35 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task PrivateModeAndRetentionAreExplicitChoices()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = Launch(new Vault { FailRead = true }, dir, openExpo: false);
+        try
+        {
+            Press(w, "Settings");
+            Press(w, "Privacy Center");
+            var panel = Find<Expander>(w).Single(p => p.Header?.ToString() == "Session mode and service retention");
+            panel.IsExpanded = true;
+            var option = Find<CheckBox>(w).Single(c => c.Content?.ToString() == "Use session-only mode after restart");
+            Assert.False(option.IsChecked);
+            option.IsChecked = true;
+            Assert.True(PrivateSession.Requested(dir.FullName));
+            Assert.False(PrivateSession.Enabled);
+            option.IsChecked = false;
+            Assert.False(PrivateSession.Requested(dir.FullName));
+            var period = Find<ComboBox>(w).Single(c => c.SelectedItem?.ToString() == "Count limits");
+            period.SelectedIndex = 2;
+            Press(w, "Apply retention");
+            Assert.Equal(0, new ServiceMonitor(dir.FullName, default).Options.RetentionDays);
+            Press(w, "Confirm retention");
+            await Until(() => Has(w, "Service retention updated"));
+            Assert.Equal(7, new ServiceMonitor(dir.FullName, default).Options.RetentionDays);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
     public async Task PrivacyCleanupRequiresConfirmationAndOnlyClearsSelectedRecords()
     {
         var dir = Directory.CreateTempSubdirectory();

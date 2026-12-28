@@ -38,7 +38,11 @@ partial class MainWindow
         var cacheBuilds = new CheckBox { Content = "Keep recent builds for offline browsing",
             IsChecked = configuration.Value.CacheBuilds, IsEnabled = !sessionOnly };
         var status = new TextBlock { Foreground = Color(Accent), TextWrapping = TextWrapping.Wrap };
-        try { launch.IsChecked = login.Enabled; }
+        try
+        {
+            if (PrivateSession.Enabled) launch.IsEnabled = false;
+            else launch.IsChecked = login.Enabled;
+        }
         catch (Exception) { launch.IsEnabled = false; status.Text = "Login preferences are unavailable."; }
         hidden.IsEnabled = launch.IsEnabled && launch.IsChecked == true;
         var changing = false;

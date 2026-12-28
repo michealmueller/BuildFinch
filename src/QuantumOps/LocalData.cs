@@ -14,6 +14,8 @@ sealed class LocalFile<T>(string folder, string name) where T : class
     {
         try
         {
+            if (PrivateSession.UsesMemory(name))
+                return PrivateSession.Read(file) is { } data ? JsonSerializer.Deserialize<T>(data, Options) : null;
             if (!File.Exists(file)) return null;
             return JsonSerializer.Deserialize<T>(File.ReadAllText(file), Options);
         }
@@ -28,7 +30,9 @@ sealed class LocalFile<T>(string folder, string name) where T : class
     {
         try
         {
-            if (value == null)
+            if (PrivateSession.UsesMemory(name))
+                PrivateSession.Write(file, value == null ? null : JsonSerializer.Serialize(value, Options));
+            else if (value == null)
             {
                 if (Directory.Exists(folder)) File.Delete(file);
             }

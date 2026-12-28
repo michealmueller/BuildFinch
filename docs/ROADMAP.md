@@ -1,5 +1,11 @@
 # QuantumOps roadmap
 
+## 3.7.4 · Session privacy and retention
+
+- Enable session-only mode in Privacy Center and restart to keep your saved profile separate.
+- Choose how long to retain service history and see a breakdown of storage by file type.
+- Reduce background wakeups between domain checks and combine dashboard refreshes.
+
 ## 3.7.3 · Availability and printable reports
 
 - Review weekly and monthly service availability over rolling 7-day and 30-day periods.
@@ -13,6 +19,8 @@
 - Save local incident notes and export a JSON report from Service Monitor.
 
 ## 3.7.1 · Scheduled domain monitoring
+
+See the [domain monitoring privacy review](Domain-monitoring-privacy.md).
 
 - Schedule checks hourly, every six hours or daily and keep 1, 7 or 30 days of local history.
 - Compare saved checks and optionally receive desktop alerts when DNS or email policies change.
@@ -217,17 +225,13 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 
 ## Backlog · Unscheduled
 
-See the [domain monitoring privacy review](Domain-monitoring-privacy.md) for the optional 3.7.1 schedule.
-
-**Additional local privacy controls** could include a session-only mode covering Expo credentials, project selections, favorites, saved searches, monitoring, budgets and histories. Decide which preferences should survive a restart and how to handle files people explicitly download or export. Explain what **Forget token** removes and report any cleanup failures. Test sign-in, tray use, project switching and restart with fictional data.
-
 **Optional engagement metrics** could help prioritize improvements by counting tool opens and completed actions. The proposal would keep collection off by default, require opt-in and avoid persistent identifiers, project data, URLs, paths and free text. Review provider logs, retention, withdrawal of consent and privacy disclosures before deciding whether to proceed. No provider or release is selected.
 
 **Release readiness** is deferred from the proposed 2.12 release. Revisit checklists, build tags and notes, release comparisons, build health indicators, generated release notes, pinned builds and report exports when the team needs them.
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 
-### Microsoft Store Submission Assistant (implemented with 3.7.0)
+## Microsoft Store Submission Assistant (implemented with 3.7.0)
 
 Use GitHub Actions to prepare future Store updates when a stable GitHub release is published. Keep the workflow free to use, with no credit card, Entra tenant, or Partner Center credentials in GitHub. This workflow change needs no app version bump.
 

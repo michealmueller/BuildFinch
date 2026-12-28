@@ -27,7 +27,7 @@ sealed class ProjectStorage(string root)
     {
         var key = Guid.ParseExact(id, "D").ToString("D");
         var folder = Path.Combine(root, "projects", key);
-        if (Directory.Exists(folder)) return folder;
+        if (PrivateSession.Enabled || Directory.Exists(folder)) return folder;
         if (legacy.Read() == key || UpgradeProfile.Read(root)?.Project == key) return root;
         if (new CatalogCache(root).Read(ExpoClient.Key(key)) != null)
         {
@@ -39,6 +39,7 @@ sealed class ProjectStorage(string root)
 
     public void ClearCatalogs()
     {
+        if (PrivateSession.Enabled) { PrivateSession.Clear("catalog.json"); return; }
         new CatalogCache(root).Clear();
         var folder = Path.Combine(root, "projects");
         try
