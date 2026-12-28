@@ -65,7 +65,7 @@ sealed class AppPreferences
     {
         file = filename ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "QuantumOps", "settings.json");
-        if (!File.Exists(file)) return;
+        if (PrivateSession.Enabled || !File.Exists(file)) return;
         try
         {
             var settings = JsonSerializer.Deserialize<AppOptions>(File.ReadAllText(file));
@@ -82,6 +82,7 @@ sealed class AppPreferences
     {
         if (!Valid(options)) throw new ArgumentException("Invalid settings.");
         Value = options;
+        if (PrivateSession.Enabled) return;
         var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {

@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.7.4 Session privacy and retention
+
+- Enable session-only mode in Privacy Center and restart to keep your saved profile separate.
+- Choose how long to retain service history and see a breakdown of storage by file type.
+- Reduce background wakeups between domain checks and combine dashboard refreshes.
+
 ## 3.7.3 Availability and printable reports
 
 - Review weekly and monthly service availability over rolling 7-day and 30-day periods.

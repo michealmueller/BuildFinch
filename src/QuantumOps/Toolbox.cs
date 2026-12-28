@@ -66,6 +66,7 @@ partial class MainWindow
         var cards = new StackPanel { Spacing = 12 };
         var message = Description("");
         var body = Stack(false, 18, Label("Home", 30, Ink, true));
+        if (PrivateSession.Enabled) body.Children.Add(Label("Session only · Quit to discard session data", 15, Accent, true));
         if (configuration.Value.DismissedRelease != AppPreferences.Version)
         {
             var dismiss = ActionButton("Dismiss");

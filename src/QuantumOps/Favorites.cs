@@ -14,6 +14,8 @@ sealed class Favorites(string? folder = null)
     public HashSet<string> Read(string projectPath)
     {
         var file = FileFor(projectPath);
+        if (PrivateSession.Enabled) return PrivateSession.Read(file) is { } data ?
+            JsonSerializer.Deserialize<HashSet<string>>(data) ?? [] : [];
         if (!File.Exists(file)) return [];
         return JsonSerializer.Deserialize<HashSet<string>>(File.ReadAllText(file)) ?? [];
     }
@@ -23,6 +25,11 @@ sealed class Favorites(string? folder = null)
         var ids = Read(projectPath);
         if (favorite) ids.Add(id);
         else ids.Remove(id);
+        if (PrivateSession.Enabled)
+        {
+            PrivateSession.Write(FileFor(projectPath), JsonSerializer.Serialize(ids));
+            return ids;
+        }
         Directory.CreateDirectory(root);
         var file = FileFor(projectPath);
         var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";

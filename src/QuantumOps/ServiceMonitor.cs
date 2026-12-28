@@ -52,6 +52,7 @@ record MonitorOptions(MonitoredService[] Services, int Minutes = 5, bool Alerts 
     MaintenanceWindow? Maintenance = null)
 {
     public MaintenanceEntry[] MaintenanceLog { get; init; } = [];
+    public int RetentionDays { get; init; }
 }
 
 static class ServiceProbe
@@ -187,12 +188,48 @@ sealed class ServiceMonitor
                 }
                 return s;
             }).ToArray() };
+        if (Options.RetentionDays is not (0 or 1 or 7 or 30)) Options = Options with { RetentionDays = 0 };
+        Prune();
+    }
+
+    public void Retain(int days)
+    {
+        if (days is not (0 or 1 or 7 or 30)) throw new ArgumentOutOfRangeException(nameof(days));
+        Save(Options with { RetentionDays = days });
+    }
+
+    internal static MonitorOptions Trim(MonitorOptions options, DateTimeOffset now)
+    {
+        if (options.RetentionDays is not (1 or 7 or 30)) return options with { RetentionDays = 0 };
+        var cutoff = now.AddDays(-options.RetentionDays);
+        var hour = ServiceHour.Index(cutoff);
+        var services = options.Services.Select(s =>
+        {
+            if (s.History.All(r => r.At > cutoff) && s.Hours.All(h => h.Hour > hour) &&
+                s.Incidents.All(i => i.End == null || i.End > cutoff)) return s;
+            return s with
+            {
+                History = s.History.Where(r => r.At > cutoff).ToArray(),
+                Hours = s.Hours.Where(h => h.Hour > hour).ToArray(),
+                Incidents = s.Incidents.Where(i => i.End == null || i.End > cutoff).ToArray(),
+                WarnedExpiry = s.Latest?.At > cutoff ? s.WarnedExpiry : null
+            };
+        }).ToArray();
+        return options with { Services = services, MaintenanceLog = options.MaintenanceLog.Where(m => m.At > cutoff).ToArray() };
+    }
+
+    public void Prune()
+    {
+        if (Options.RetentionDays == 0 || Checking) return;
+        var next = Trim(Options, DateTimeOffset.UtcNow);
+        if (!next.Services.SequenceEqual(Options.Services) || next.MaintenanceLog.Length != Options.MaintenanceLog.Length)
+            Save(next);
     }
 
     void Save(MonitorOptions next)
     {
-        Options = next;
-        file.Save(next);
+        Options = next.RetentionDays == 0 ? next : Trim(next, DateTimeOffset.UtcNow);
+        file.Save(Options);
         Changed?.Invoke();
     }
 

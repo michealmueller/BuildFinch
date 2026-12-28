@@ -94,6 +94,27 @@ sealed class DomainWatches
             Save(Items.Select(w => w.Trim(now)).ToArray());
     }
 
+    public TimeSpan? NextDelay(DateTimeOffset now)
+    {
+        if (Busy || stop.IsCancellationRequested) return null;
+        TimeSpan? delay = null;
+        void Include(TimeSpan value)
+        {
+            if (delay == null || value < delay) delay = value;
+        }
+        foreach (var watch in Items)
+        {
+            if (!watch.Paused)
+                Include(watch.History.Length == 0 ? TimeSpan.Zero :
+                    watch.History[0].At - now + TimeSpan.FromHours(watch.Hours));
+            if (watch.History.Length != 0)
+                Include(watch.History[^1].At - now + TimeSpan.FromDays(watch.Days));
+        }
+        if (delay == null) return null;
+        // Re-evaluate after sleep or clock changes without polling every minute.
+        return TimeSpan.FromSeconds(Math.Clamp(Math.Max((retry - now).TotalSeconds, delay.Value.TotalSeconds), 60, 3600));
+    }
+
     public async Task Run(string? manual = null)
     {
         if (Busy || stop.IsCancellationRequested || manual == null && DateTimeOffset.UtcNow < retry) return;

@@ -43,7 +43,7 @@ static class PrivacyStorage
             {
                 "downloads.json" => LocalCategory.Downloads,
                 "service-monitor.json" or "domain-watches.json" => LocalCategory.Monitoring,
-                "dashboard.json" => LocalCategory.Preferences,
+                "dashboard.json" or "session-mode.json" => LocalCategory.Preferences,
                 "settings.json" or "projects.json" or "default-project.json" or "legacy-project.json" or
                     "budgets.json" or "notifications.json" => LocalCategory.Preferences,
                 "update-policy.json" or "update-journal.json" or "update-history.json" or
@@ -83,10 +83,21 @@ static class PrivacyStorage
     public static Dictionary<LocalCategory, long> Measure(string root) =>
         Files(root).GroupBy(pair => pair.Category).ToDictionary(g => g.Key, g => g.Sum(pair => pair.File.Length));
 
+    public static string[] Breakdown(string root) => Files(root)
+        .GroupBy(x => x.Category == LocalCategory.Updates ? "Update files" :
+            x.File.Directory?.Name == "favorites" ? "Favorites" : x.File.Name)
+        .OrderByDescending(g => g.Sum(f => f.File.Length))
+        .Select(g => $"{g.Key} · {g.Count()} files · {TransferProgress.Size(g.Sum(x => x.File.Length))}").ToArray();
+
     public static void Clear(string root, LocalCategory category)
     {
         if (category is not (LocalCategory.Catalogs or LocalCategory.Notifications))
             throw new ArgumentOutOfRangeException(nameof(category));
+        if (PrivateSession.Enabled)
+        {
+            PrivateSession.Clear(category == LocalCategory.Catalogs ? "catalog.json" : "activity.json");
+            return;
+        }
         foreach (var item in Files(root).Where(item => item.Category == category).ToArray()) item.File.Delete();
     }
 }
@@ -121,7 +132,7 @@ partial class MainWindow
             pending = selection;
             message.IsVisible = true;
             message.Foreground = Color("#98362D");
-            message.Text = selection.Length == 1
+            message.Text = PrivateSession.Enabled ? "Clear the selected session records? The saved profile stays unchanged." : selection.Length == 1
                 ? $"Clear {rows.Single(r => r.Category == selection[0]).Title.ToLowerInvariant()} across this device’s QuantumOps profile? This cannot be undone."
                 : "Clear offline catalogs, notifications, download history and service readings across all projects? This cannot be undone.";
             confirmation.IsVisible = true;
@@ -134,6 +145,7 @@ partial class MainWindow
             confirmation.IsVisible = false;
             list.IsEnabled = clearAll.IsVisible = true;
             list.Children.Clear();
+            list.Children.Add(PrivacyOptions());
             Dictionary<LocalCategory, long> usage;
             try { usage = PrivacyStorage.Measure(root); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -145,6 +157,15 @@ partial class MainWindow
                 return;
             }
             clearAll.IsEnabled = true;
+            try
+            {
+                var files = PrivacyStorage.Breakdown(root);
+                if (files.Length > 0) list.Children.Add(FindingsGroup("Storage by file type",
+                    Description(string.Join("\n", files)), false));
+            }
+            catch (IOException) { list.Children.Add(Description("Storage details unavailable.")); }
+            catch (UnauthorizedAccessException) { list.Children.Add(Description("Storage details unavailable.")); }
+            list.Children.Add(Label($"Total tracked storage · {TransferProgress.Size(usage.Values.Sum())}", 15, Ink, true));
             foreach (var (category, title, detail) in rows)
             {
                 var action = ActionButton("Clear");
@@ -207,10 +228,12 @@ partial class MainWindow
         };
         Draw();
         var title = Stack(false, 12, LineUp("*,Auto", Label("Privacy Center", 23, Ink, true), close),
-            Description("Sizes cover local app files. Cleanup keeps settings, credentials, downloads and exports."));
+            Description(PrivateSession.Enabled ? "Session only. Sizes show the saved profile. Cleanup affects only session data." :
+                "Sizes cover local app files. Cleanup keeps settings, credentials, downloads and exports."));
         var footer = Stack(false, 10,
-            Description("Domain Health uses DNS and HTTPS. Expanded SPF inputs may enter DNS queries. Comparisons contact Cloudflare and Google. Reputation checks share the IP with the selected resolver, PSBL and DroneBL. Results stay in the view unless copied or exported."),
-            Description("In Settings, Forget token removes the saved Expo credential, recent and default projects and offline catalogs. It closes the app and keeps histories and favorites."),
+            Description("DNS and HTTPS checks may contact external services. Monitored domains retain statuses, dates and record fingerprints. Clear service readings to remove samples."),
+            Description(PrivateSession.Enabled ? "Forget token closes this session. To remove a saved Expo credential, switch back to normal mode first." :
+                "In Settings, Forget token removes the saved Expo credential, recent and default projects and offline catalogs. It closes the app and keeps histories and favorites."),
             message, clearAll, confirmation);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 12,
             Children = { title, scroll, footer } };

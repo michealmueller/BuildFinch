@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Compare sampled uptime and response times and export reports in CSV, JSON or PDF.";
+    const string ReleaseHighlights = "Use a separate in-memory profile, choose service history limits and inspect local storage in Privacy Center.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

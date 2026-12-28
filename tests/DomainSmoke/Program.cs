@@ -36,6 +36,7 @@ sealed class SmokeApp : Application
             try
             {
                 await Exercise(window, report);
+                SessionSmoke(folder.FullName);
                 Console.WriteLine($"Passed native Domain Health smoke on {Environment.OSVersion}");
                 code = 0;
             }
@@ -48,6 +49,28 @@ sealed class SmokeApp : Application
             }
         });
         base.OnFrameworkInitializationCompleted();
+    }
+
+    static void SessionSmoke(string root)
+    {
+        // This is a disposable process. Exercise isolation only after the regular profile tests.
+        var profile = Path.Combine(root, "private");
+        var existing = new LocalFile<string>(profile, "catalog.json");
+        existing.Save("existing");
+        PrivateSession.Start();
+        if (existing.Read() != null) throw new Exception("Read saved profile");
+        existing.Save("session");
+        if (existing.Read() != "session") throw new Exception("Missing session item");
+        var favorites = new Favorites(Path.Combine(profile, "favorites"));
+        favorites.Set("project", "sample", true);
+        if (!favorites.Read("project").Contains("sample")) throw new Exception("Missing favorite");
+        new AppPreferences(Path.Combine(profile, "settings.json")).Save(new());
+        new AlertPreferences(Path.Combine(profile, "notifications.json")).Save(new());
+        new ServiceMonitor(profile, default).Configure(1, true);
+        PrivacyStorage.Clear(profile, LocalCategory.Catalogs);
+        if (existing.Read() != null || Directory.GetFiles(profile, "*", SearchOption.AllDirectories).Length != 1 ||
+            !File.ReadAllText(Path.Combine(profile, "catalog.json")).Contains("existing"))
+            throw new Exception("Session modified saved profile");
     }
 
     static Task<DomainAnswer> Query(string name, QueryType type, Resolver resolver, CancellationToken stop)

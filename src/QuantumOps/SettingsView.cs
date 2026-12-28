@@ -150,7 +150,8 @@ partial class MainWindow
         var projectPanel = DefaultProjectPanel();
         DrawPermissions();
         var connection = Stack(false, 12, Label("Expo connection", 18, Ink, true),
-            credentialInfo, Tip("Forget token removes the credential, recent and default projects and offline catalogs, then closes QuantumOps. Local history and favorites stay on this device."),
+            credentialInfo, Tip(PrivateSession.Enabled ? "Forget token closes this session and leaves your saved profile intact." :
+                "Forget token removes the credential, recent and default projects and offline catalogs, then closes QuantumOps. Local history and favorites stay on this device."),
             forget);
         var connectionPanel = Box(connection, "White", new(20), 12);
         appSettings.Children.Add(preferencesStatus);
@@ -243,7 +244,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.7.3  ·  Availability and printable reports", ReleaseHighlights),
+            Note("3.7.4  ·  Session privacy and retention", ReleaseHighlights),
+            Note("3.7.3  ·  Availability and printable reports", "Compare sampled uptime and response times and export reports in CSV, JSON or PDF."),
             Note("3.7.2  ·  Incident history", "Review outage timelines, recovery times, notes and maintenance changes in Service Monitor."),
             Note("3.7.1  ·  Scheduled domain monitoring", "Save a domain to check DNS, mail policy changes and expiry dates while QuantumOps runs."),
             Note("3.7.0  ·  Operations dashboard", "Expand the Home dashboard for service trends, incidents, approaching expirations and recent failures."),

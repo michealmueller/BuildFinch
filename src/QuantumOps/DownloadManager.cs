@@ -59,7 +59,7 @@ sealed class DownloadManager
         this.api = api;
         this.file = file ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "QuantumOps", "downloads.json");
-        if (!File.Exists(this.file)) return;
+        if (PrivateSession.Enabled || !File.Exists(this.file)) return;
         try
         {
             var loaded = JsonSerializer.Deserialize<DownloadLog>(File.ReadAllText(this.file));
@@ -79,7 +79,7 @@ sealed class DownloadManager
 
     void Save()
     {
-        if (unreadable) return;
+        if (PrivateSession.Enabled || unreadable) return;
         var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {

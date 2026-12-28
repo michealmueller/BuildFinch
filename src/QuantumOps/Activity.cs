@@ -49,7 +49,7 @@ sealed class AlertPreferences
     {
         file = filename ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "QuantumOps", "notifications.json");
-        if (!File.Exists(file)) return;
+        if (PrivateSession.Enabled || !File.Exists(file)) return;
         try
         {
             var saved = JsonSerializer.Deserialize<AlertSettings>(File.ReadAllText(file));
@@ -67,6 +67,7 @@ sealed class AlertPreferences
         if (!AlertSettings.Intervals.Contains(next.Seconds)) throw new ArgumentOutOfRangeException(nameof(next));
         if (!next.ValidRules) throw new ArgumentException("Invalid notification rules.");
         Value = next;
+        if (PrivateSession.Enabled) return;
         var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
