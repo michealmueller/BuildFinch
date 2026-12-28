@@ -244,7 +244,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.6", 19, Ink, true),
-            Note("3.9.2  ·  Failure diagnostics", ReleaseHighlights),
+            Note("3.9.3  ·  Build controls", ReleaseHighlights),
+            Note("3.9.2  ·  Failure diagnostics", "Find likely causes of failed builds, review suggested fixes and see recurring failures across loaded builds."),
             Note("3.9.1  ·  Build logs", "Search Expo build logs, highlight errors and export filtered text from the build details window."),
             Note("3.9.0  ·  Build Command Center", "Follow queued and running Expo builds on Dashboard with live elapsed time, build stages and available wait estimates."),
             Note("3.8.5  ·  Release Center refinements", "Choose target platforms, pin releases, search custom tags and see when automatic downloads are paused. QA checks now account for failed builds."),

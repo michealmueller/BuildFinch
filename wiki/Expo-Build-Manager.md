@@ -40,6 +40,10 @@ Choose Details + QR → Build logs to fetch logs on demand. Search and filter er
 
 Open a failed build to see suggested checks based on its Expo error code. Open Build logs to use additional evidence from visible log messages. Suggestions are local and advisory. Recurrence counts use distinct loaded failed builds on the same platform and exact profile with the same Expo error code.
 
+## Build controls
+
+Use Details + QR to cancel an active build or retry a failed build. QuantumOps checks the active project and current status again before sending a single request. Expo permissions and retained source determine availability. To start a build, install Node and global eas-cli, sign in with eas login, and select Start build on Dashboard. Choose a trusted folder with eas.json and a static app.json matching the current EAS project ID. Dynamic configurations are unsupported. Choose a platform and profile, then confirm the upload. Local scripts can run and builds can incur charges. The CLI uses its own login. Confirm the result on Expo before repeating any interrupted action.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

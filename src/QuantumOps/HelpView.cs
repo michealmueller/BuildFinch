@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Find likely causes of failed builds, review suggested fixes and see recurring failures across loaded builds.";
+    const string ReleaseHighlights = "Cancel active builds, retry failed Android or iOS builds and start builds from a trusted local project using EAS CLI.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
