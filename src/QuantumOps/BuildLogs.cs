@@ -31,7 +31,9 @@ record LogLine(string Text, bool Error)
         text = Escape.Replace(text, "").ReplaceLineEndings(" ");
         error |= text.Contains("error", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("exception", StringComparison.OrdinalIgnoreCase);
+            text.Contains("exception", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("fatal", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("out of memory", StringComparison.OrdinalIgnoreCase);
         return new(Sensitive.IsMatch(text) ? "[Sensitive line hidden]" : text, error);
     }
 }
@@ -76,6 +78,12 @@ partial class MainWindow
         }
         if (logRequest != cancel || cancel.IsCancellationRequested || ProjectDenied) return;
         cancel.CancelAfter(Timeout.InfiniteTimeSpan);
+        if (build.Status == "ERRORED")
+        {
+            var hint = await Task.Run(() => BuildDiagnosis.Explain(build, log.Lines));
+            if (logRequest != cancel || ProjectDenied) return;
+            header.Children.Insert(1, Description($"Suggested check · {hint.Area}\n{hint.Advice}"));
+        }
         LogLine[] matches = [];
         void Draw()
         {

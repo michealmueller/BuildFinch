@@ -3,6 +3,17 @@ namespace QuantumOps.Tests;
 public class ReleaseTests
 {
     [Fact]
+    public void DiagnosticEvidenceAndRepeatCountsRespectTheSelectedProfile()
+    {
+        var failure = Sample("a", "ANDROID", 2) with { Status = "ERRORED", ErrorCode = "GRADLE_ERROR" };
+        Assert.Equal("Android compilation", BuildDiagnosis.Explain(failure).Area);
+        Assert.Equal("Memory limit", BuildDiagnosis.Explain(failure, [new("Java heap space", true)]).Area);
+        Assert.Equal("Cause unconfirmed", BuildDiagnosis.Explain(failure with { ErrorCode = null }).Area);
+        Assert.Equal(2, BuildDiagnosis.Occurrences(failure, [failure, failure with { Id = "b" },
+            failure with { Id = "c", BuildProfile = "preview" }, failure with { Id = "d", Status = "FINISHED" }]));
+    }
+
+    [Fact]
     public async Task LogsAreScopedFilteredAndRedacted()
     {
         var calls = 0;

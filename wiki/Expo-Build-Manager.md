@@ -36,6 +36,10 @@ Open Dashboard to track active builds. Elapsed time starts at creation. Status a
 
 Choose Details + QR → Build logs to fetch logs on demand. Search and filter errors, then export the matching lines as text. The preview shows the last 150 matches. The viewer limits downloads to eight files, 8 MiB total and 20,000 lines. Common secret patterns and URLs are hidden, but review the export before sharing. Logs may contain private data. Unavailable, unsupported or expired sources can be reviewed on the Expo build page.
 
+## Failure diagnostics
+
+Open a failed build to see suggested checks based on its Expo error code. Open Build logs to use additional evidence from visible log messages. Suggestions are local and advisory. Recurrence counts use distinct loaded failed builds on the same platform and exact profile with the same Expo error code.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

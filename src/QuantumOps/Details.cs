@@ -59,7 +59,11 @@ partial class MainWindow
         Field("Channel", b.Channel);
         Field("Distribution", b.Distribution);
         Field("Status", b.StatusName);
-        if (b.Status == "ERRORED") Field("Error code", b.ErrorCode ?? "Unspecified");
+        if (b.Status == "ERRORED")
+        {
+            Field("Error code", b.ErrorCode ?? "Unspecified");
+            info.Children.Add(Box(Description(DiagnosticHint(b)), "#FFECE6", new(12), 8));
+        }
         if (b.QueueDurationMs >= 0) Field("Queue time", BuildStatistics.Duration(b.QueueDurationMs));
         if (b.BuildDurationMs > 0) Field("Build time", BuildStatistics.Duration(b.BuildDurationMs));
         Field("Archive", b.IsExpired ? "Expired" : b.FileType?.ToUpperInvariant() ?? "Unavailable");

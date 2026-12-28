@@ -1,5 +1,9 @@
 # QuantumOps roadmap
 
+## 3.9.2 · Failure diagnostics
+
+- Find likely causes of failed builds, review suggested fixes and see recurring failures across loaded builds.
+
 ## 3.9.1 · Build logs
 
 - Search Expo build logs, highlight errors and export filtered text from the build details window.

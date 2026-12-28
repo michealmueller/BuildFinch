@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Search Expo build logs, highlight errors and export filtered text from the build details window.";
+    const string ReleaseHighlights = "Find likely causes of failed builds, review suggested fixes and see recurring failures across loaded builds.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
