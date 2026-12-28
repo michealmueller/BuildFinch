@@ -48,6 +48,19 @@ partial class MainWindow
         var choices = Stack(false, 6);
         var disclosure = Description("");
         var findings = Stack(false, 10);
+        var monitorHost = ActionButton("Add to Service Monitor");
+        var handoff = Stack(false, 5, monitorHost,
+            Description("Saves the HTTPS root locally and starts recurring checks. DNS and mail inputs stay here."));
+        handoff.IsVisible = false;
+        Uri? endpoint = null;
+        monitorHost.Click += (_, _) =>
+        {
+            if (endpoint == null) return;
+            var name = endpoint.IdnHost;
+            var error = monitor.Add(name[..Math.Min(name.Length, 48)], endpoint.AbsoluteUri);
+            feedback.Text = error ?? monitor.Warning ?? "Added to Service Monitor. Open it from Home to edit or pause.";
+            if (error == null) handoff.IsVisible = false;
+        };
         var summary = Stack(false, 8);
         var differences = Stack(false, 8);
         DomainFinding[]? previous = null;
@@ -87,6 +100,8 @@ partial class MainWindow
         {
             if (active != null) return;
             previous = null;
+            endpoint = null;
+            handoff.IsVisible = false;
             differences.Children.Clear();
             Draw(findings, checks = []);
             choices.Children.Clear();
@@ -125,7 +140,7 @@ partial class MainWindow
             }
             using var pending = new CancellationTokenSource();
             active = pending;
-            Control[] inputs = [run, target, selector, compare, advanced, sender, resolver, reputation, choices];
+            Control[] inputs = [run, target, selector, compare, advanced, sender, resolver, reputation, choices, monitorHost];
             foreach (var input in inputs) input.IsEnabled = false;
             progress.IsVisible = cancel.IsVisible = true;
             feedback.Text = checkLists ? "Verifying blocklist access…" : "Checking DNS and HTTPS…";
@@ -154,6 +169,8 @@ partial class MainWindow
                             Description(changes.Length == 0 ? "No changes detected." : string.Join("\n", changes))));
                     }
                     previous = scan.Findings;
+                    endpoint = new UriBuilder("https", host!).Uri;
+                    handoff.IsVisible = !monitor.Options.Services.Any(s => s.Url == endpoint.AbsoluteUri);
                     Draw(findings, checks = scan.Findings);
                     foreach (var address in scan.Addresses.Take(10))
                     {
@@ -202,7 +219,7 @@ partial class MainWindow
             Box(Stack(false, 10, Label("DNS, mail and HTTPS", 17, Ink, true),
                 Description("Query your configured DNS servers and contact the host over HTTPS. DNS records alone cannot verify a signed message."),
                 LineUp("3*,2*", target, selector), advanced, LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
-            LineUp("*,Auto", feedback, cancel), progress, summary, differences,
+            LineUp("*,Auto", feedback, cancel), progress, summary, differences, handoff,
             Box(Stack(false, 9, Label("IP reputation", 17, Ink, true),
                 Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),
                 choices, sender, LineUp("Auto,*,Auto", Label("DNS resolver", 14, Ink, true), resolver, reputation),

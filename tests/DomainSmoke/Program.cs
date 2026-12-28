@@ -27,7 +27,8 @@ sealed class SmokeApp : Application
             new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, expiry)));
         var window = new MainWindow(new ExpoClient(), picker: _ => Task.FromResult<string?>(report),
             store: new Favorites(folder.FullName), historyFile: Path.Combine(folder.FullName, "downloads.json"),
-            settings: new AlertPreferences(Path.Combine(folder.FullName, "notifications.json")), domainChecks: fixture);
+            settings: new AlertPreferences(Path.Combine(folder.FullName, "notifications.json")), domainChecks: fixture,
+            serviceProbe: (_, _) => Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 41, expiry)));
         desktop.MainWindow = window;
         window.Opened += (_, _) => Dispatcher.UIThread.Post(async () =>
         {
@@ -100,6 +101,16 @@ sealed class SmokeApp : Application
         var json = await File.ReadAllTextAsync(report);
         if (!json.Contains("Reject") || !json.Contains("Invalid") || !json.Contains("Not listed") ||
             json.Contains("example.test") || json.Contains("1.2.3.4")) throw new Exception("Unexpected report");
+        Click("Add to Service Monitor");
+        await Wait("Added to Service Monitor");
+        Click("Back to Home");
+        Click("Open Service Monitor");
+        await Wait("mail.example.test");
+        Click("History");
+        await Wait("Response time by period");
+        Click("Maintenance");
+        await Wait("Daily maintenance");
+        Click("Save schedule");
         Click("Back to Home");
         await Wait("Domain Health");
     }
