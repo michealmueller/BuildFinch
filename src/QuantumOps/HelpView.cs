@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Expand the Home dashboard for service trends, incidents, approaching expirations and recent failures.";
+    const string ReleaseHighlights = "Save a domain to check DNS, mail policy changes and expiry dates while QuantumOps runs.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

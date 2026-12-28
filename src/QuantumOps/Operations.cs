@@ -93,7 +93,11 @@ partial class MainWindow
                 var cutoff = DateTimeOffset.UtcNow.AddDays(60);
                 Widget("Expirations · next 60 days and overdue", services.Where(s => s.Latest?.Expires <= cutoff)
                     .OrderBy(s => s.Latest!.Expires).Select(s => $"{s.Name} · TLS {s.Latest!.Expires:yyyy-MM-dd}")
-                    .Concat(registrationDates.Where(d => d.Value <= cutoff).Select(d => $"{d.Key} · registration {d.Value:yyyy-MM-dd}")),
+                    .Concat(registrationDates.Where(d => d.Value <= cutoff).Select(d => $"{d.Key} · registration {d.Value:yyyy-MM-dd}"))
+                    .Concat(watches.Items.SelectMany(w => new[] {
+                        w.History.FirstOrDefault()?.Certificate is { } c && c <= cutoff ? $"{w.Host} · TLS {c:yyyy-MM-dd}" : null,
+                        w.History.FirstOrDefault()?.Registration is { } r && r <= cutoff ? $"{w.Host} · registration {r:yyyy-MM-dd}" : null
+                    }).OfType<string>()).Distinct(),
                     "No upcoming dates in checked services.");
             }
             if (options.Failures)

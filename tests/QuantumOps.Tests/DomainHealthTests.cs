@@ -196,7 +196,8 @@ public partial class WindowTests
             Find<TextBox>(window).Single(t => t.Watermark == "Public sending IPv4 address").Text = "1.2.3.4";
             await Until(() => check.IsEnabled);
             Assert.True(Has(window, "sends 1.2.3.4"));
-            var resolver = Find<ComboBox>(window).Single();
+            var resolver = Find<ComboBox>(window).Single(c =>
+                Avalonia.Automation.AutomationProperties.GetName(c) == "Reputation DNS resolver");
             Assert.Equal(Resolver.Device, resolver.SelectedItem);
             resolver.SelectedItem = Resolver.Cloudflare;
             Assert.True(Has(window, "through Cloudflare"));

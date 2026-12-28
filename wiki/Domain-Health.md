@@ -38,7 +38,7 @@ The default **Device** resolver may filter blocklist responses. QuantumOps verif
 
 ## Share a report
 
-Expand **Preview redacted JSON**. **Copy report** and **Export JSON** use only check names and statuses. The view keeps no persistent history. Clipboard history and saved files can remain after you leave.
+Expand **Preview redacted JSON**. **Copy report** and **Export JSON** use only check names and statuses. One-off reports stay in memory. Clipboard history and saved files can remain after you leave.
 
 Select **Add to Service Monitor** after a scan to save the HTTPS root locally and start recurring checks. Only the endpoint and its name are copied. Use **Home → Service Monitor** to edit or pause the service.
 
@@ -53,3 +53,9 @@ Expand **Optional domain lookups** and select individual services before running
 - **MTA-STS** fetches the published policy from the mta-sts host over HTTPS when there is a valid DNS identifier. Review its mode, cache lifetime and MX coverage. The app does not follow redirects or attempt SMTP delivery.
 
 Successful registration checks share the domain and expiration date with the Home dashboard until the app exits.
+
+## Scheduled domain monitoring
+
+Enter a domain and optional selector, expand **Scheduled domain monitoring**, select frequency and retention, then select **Start monitoring**. Use **Pause**, **Check now** or **Remove** for a saved domain. Expand **Compare saved checks** and choose two timestamps. Unavailable checks are excluded from value comparisons. Expiry reminders start at 30 days. Checks use device DNS and HTTPS, never reputation lists or SPF sender inputs.
+
+Scheduled domain monitoring is off by default. Starting it stores the domain, optional DKIM selector, preferences, timestamps, expiration dates, statuses and record fingerprints locally for comparison. The app queries configured DNS and HTTPS while running, including in the tray. Registry requests and desktop alerts are separate choices. Alerts can display domain names. History expires after 1, 7 or 30 days while running or on next start. Clear service readings to erase samples or remove a watch to erase its configuration.

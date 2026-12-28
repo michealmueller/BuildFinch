@@ -245,7 +245,7 @@ partial class MainWindow
                 Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),
                 choices, sender, LineUp("Auto,*,Auto", Label("DNS resolver", 14, Ink, true), resolver, reputation),
                 disclosure, reputationRows), "White", new(18), 12),
-            report, findings);
+            WatchEditor(target, selector), report, findings);
         panel.Margin = new(32);
         panel.MaxWidth = 840;
         panel.VerticalAlignment = VerticalAlignment.Top;

@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.7.1 Scheduled domain monitoring
+
+- Schedule checks hourly, every six hours or daily and keep 1, 7 or 30 days of local history.
+- Compare saved checks and optionally receive desktop alerts when DNS or email policies change.
+- Get certificate and optional registry expiration reminders. Clear history in Privacy Center.
+
 ## 3.7.0 Operations dashboard
 
 - See service health, outages, recoveries and upcoming certificate and domain expirations on Home.

@@ -42,7 +42,8 @@ static class PrivacyStorage
             LocalCategory? category = item.Name switch
             {
                 "downloads.json" => LocalCategory.Downloads,
-                "service-monitor.json" => LocalCategory.Monitoring,
+                "service-monitor.json" or "domain-watches.json" => LocalCategory.Monitoring,
+                "dashboard.json" => LocalCategory.Preferences,
                 "settings.json" or "projects.json" or "default-project.json" or "legacy-project.json" or
                     "budgets.json" or "notifications.json" => LocalCategory.Preferences,
                 "update-policy.json" or "update-journal.json" or "update-history.json" or
@@ -109,7 +110,7 @@ partial class MainWindow
             (LocalCategory.Catalogs, "Offline catalogs", "Cached builds across projects. Future refreshes can cache them again."),
             (LocalCategory.Notifications, "Notification history", "Saved alerts across projects. Notification rules stay in place."),
             (LocalCategory.Downloads, "Download history", "Paths and checksums across projects. Keep files and folder preferences."),
-            (LocalCategory.Monitoring, "Service readings", "Clear samples and incidents. Keep service names, URLs and schedules."),
+            (LocalCategory.Monitoring, "Service readings", "Clear samples, incidents and domain history. Keep monitored targets and schedules."),
             (LocalCategory.Preferences, "Settings and projects", "Preferences, projects, favorites, filters and budgets."),
             (LocalCategory.Updates, "Software updates", "Update settings, history and cached installers.")
         ];
@@ -161,7 +162,7 @@ partial class MainWindow
         confirm.Click += (_, _) =>
         {
             if (pending.Contains(LocalCategory.Downloads) && downloads.Jobs.Count != 0 ||
-                pending.Contains(LocalCategory.Monitoring) && monitor.Checking ||
+                pending.Contains(LocalCategory.Monitoring) && (monitor.Checking || watches.Busy) ||
                 pending.Contains(LocalCategory.Catalogs) && busy)
             {
                 message.Text = "Cleanup paused. Cancel and try again after the current refresh, transfer or service check finishes.";
@@ -190,7 +191,8 @@ partial class MainWindow
                             success = downloads.Warning == null;
                             break;
                         case LocalCategory.Monitoring:
-                            success = monitor.ClearReadings();
+                            registrationDates.Clear();
+                            success = monitor.ClearReadings() & watches.Clear();
                             break;
                     }
                 }
