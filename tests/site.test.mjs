@@ -121,12 +121,23 @@ test('recommend desktop installers while leaving Mac processor selection to the 
     assert.equal(desktopPlatform(ua), undefined);
 });
 
-test('3.7 highlights link to the published guides and signing information', () => {
-  assert.match(html, /id="whats-new"/);
-  assert.match(html, /releases\/tag\/3\.7\.4/);
-  for (const guide of ['Domain-Health', 'Service-Monitor', 'Privacy-and-Security'])
-    assert.ok(html.includes('href="docs/' + guide + '.html"'));
-  assert.match(readFileSync(downloads, 'utf8'), /href="\.\.\/#whats-new"/);
+test('monitoring cards link to guides and release links stay current', () => {
+  const section = html.match(/<section[^>]+id="monitoring"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(section, /Monitoring &amp; Diagnostics/);
+  assert.deepEqual([...section.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), [
+    'Operations Dashboard', 'Domain Health', 'Service Monitoring',
+    'Incident Management', 'Reporting &amp; Analytics', 'Privacy Controls'
+  ]);
+  assert.equal(section.match(/href="docs\//g)?.length, 6);
+  const page = readFileSync(downloads, 'utf8');
+  assert.ok(page.includes('href="../#monitoring"'));
+  for (const content of [html, page]) {
+    assert.doesNotMatch(content, /whats-new|releases\/tag\/|3\.7\.4/);
+    assert.ok(content.includes('releases/latest" data-version'));
+  }
+});
+
+test('signing guidance identifies the release it covers', () => {
   assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.7\.4/);
 });
 
