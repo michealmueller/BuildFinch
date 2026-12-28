@@ -1,0 +1,195 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+
+namespace QuantumOps;
+
+partial class MainWindow
+{
+    Control DomainHealthView(Action home)
+    {
+        localGuide = "Domain-Health";
+        var engine = DomainHealth.Create();
+        var back = ActionButton("Back to Home");
+        back.Click += (_, _) => home();
+        TextBox Field(string hint, int length)
+        {
+            var box = new TextBox { Watermark = hint, MaxLength = length };
+            AutomationProperties.SetName(box, hint);
+            return box;
+        }
+        var target = Field("Domain or IP address", 253);
+        var selector = Field("DKIM selector (optional)", 200);
+        var compare = new CheckBox { Content = "Compare DNS with Cloudflare and Google" };
+        var run = ActionButton("Run checks", primary: true);
+        var cancel = ActionButton("Cancel");
+        cancel.IsVisible = false;
+        var progress = LoadingStrip();
+        var feedback = Description("Ready. Results stay in this view.");
+        var sender = Field("Public sending IPv4 address", 15);
+        var resolver = new ComboBox { ItemsSource = Enum.GetValues<Resolver>(), SelectedIndex = 0,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        AutomationProperties.SetName(resolver, "Reputation DNS resolver");
+        Resolver SelectedResolver() => resolver.SelectedItem is Resolver choice ? choice : Resolver.Device;
+        var reputation = ActionButton("Check reputation");
+        var choices = Stack(false, 6);
+        var disclosure = Description("");
+        var findings = Stack(false, 10);
+        var reputationRows = Stack(false, 8);
+        var copy = ActionButton("Copy report");
+        var export = ActionButton("Export JSON");
+        var preview = new SelectableTextBlock { Foreground = Color(Ink), TextWrapping = TextWrapping.Wrap };
+        var report = Stack(false, 8, new Expander { Header = "Preview redacted JSON", Content = preview,
+            HorizontalAlignment = HorizontalAlignment.Stretch }, Stack(true, 10, copy, export));
+        report.IsVisible = false;
+        DomainFinding[] checks = [], lists = [];
+        CancellationTokenSource? active = null;
+
+        void Draw(StackPanel panel, DomainFinding[] rows)
+        {
+            panel.Children.Clear();
+            foreach (var row in rows)
+            {
+                var color = row.Status switch
+                {
+                    "Listed" or "Invalid" or "TLS failure" or "Duplicate" or "Revoked" => "#AC3041",
+                    "Not listed" or "Valid" or "Found" => "#087253",
+                    _ => Ink
+                };
+                panel.Children.Add(Box(Stack(false, 5, LineUp("*,Auto", Label(row.Check, 15, Ink, true),
+                    Label(row.Status, 14, color, true)), new SelectableTextBlock
+                    {
+                        Text = row.Detail, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap
+                    }), "White", new(16, 12), 10));
+            }
+            preview.Text = DomainFinding.Report(checks.Concat(lists));
+            report.IsVisible = checks.Length + lists.Length > 0;
+        }
+
+        void AddressChanged()
+        {
+            var ip = sender.Text?.Trim() ?? "";
+            bool valid = DomainInput.PublicV4(ip);
+            reputation.IsEnabled = valid && active == null;
+            string via = SelectedResolver() == Resolver.Device ? "your device’s DNS resolver" : SelectedResolver().ToString();
+            disclosure.Text = valid
+                ? $"Check reputation sends {ip} through {via} to PSBL (spam) and DroneBL (network abuse)."
+                : "Enter a public IPv4 address to enable PSBL and DroneBL checks. Private and reserved addresses are excluded.";
+            Draw(reputationRows, lists = []);
+        }
+        AddressChanged();
+        sender.TextChanging += (_, _) => AddressChanged();
+        resolver.SelectionChanged += (_, _) => AddressChanged();
+        void Reset()
+        {
+            if (active != null) return;
+            Draw(findings, checks = []);
+            choices.Children.Clear();
+            sender.Text = "";
+            AddressChanged();
+            feedback.Text = "Ready. Results stay in this view.";
+        }
+        target.TextChanging += (_, _) => Reset();
+        selector.TextChanging += (_, _) => Reset();
+        compare.IsCheckedChanged += (_, _) => Reset();
+        cancel.Click += (_, _) => active?.Cancel();
+
+        async Task Execute(bool checkLists)
+        {
+            if (active != null) return;
+            var host = DomainInput.Host(target.Text ?? "");
+            var key = selector.Text?.Trim() ?? "";
+            var ip = sender.Text?.Trim() ?? "";
+            if (checkLists && !DomainInput.PublicV4(ip)) return;
+            if (!checkLists && (host == null || !DomainInput.Selector(host, key)))
+            {
+                feedback.Text = "Enter a domain or IP without a URL, port or credentials. Use a DKIM selector only with a domain.";
+                return;
+            }
+            using var pending = new CancellationTokenSource();
+            active = pending;
+            Control[] inputs = [run, target, selector, compare, sender, resolver, reputation, choices];
+            foreach (var input in inputs) input.IsEnabled = false;
+            progress.IsVisible = cancel.IsVisible = true;
+            feedback.Text = checkLists ? "Verifying blocklist access…" : "Checking DNS and HTTPS…";
+            try
+            {
+                if (checkLists)
+                {
+                    Draw(reputationRows, lists = []);
+                    var selected = SelectedResolver();
+                    var result = await Task.Run(() => engine.Reputation(ip, selected, pending.Token), pending.Token);
+                    pending.Token.ThrowIfCancellationRequested();
+                    Draw(reputationRows, lists = result);
+                    feedback.Text = $"Reputation results for {ip}. Each list covers different activity.";
+                }
+                else
+                {
+                    Draw(findings, checks = []);
+                    choices.Children.Clear();
+                    bool compareDns = compare.IsChecked == true;
+                    var scan = await Task.Run(() => engine.Run(host!, key, compareDns, pending.Token), pending.Token);
+                    pending.Token.ThrowIfCancellationRequested();
+                    Draw(findings, checks = scan.Findings);
+                    foreach (var address in scan.Addresses.Take(10))
+                    {
+                        var choose = ActionButton($"Use {address}");
+                        choose.Click += (_, _) => sender.Text = address;
+                        choices.Children.Add(choose);
+                    }
+                    if (DomainInput.PublicV4(host!)) sender.Text = host;
+                    feedback.Text = $"Results for {host}. Review unavailable checks separately.";
+                }
+            }
+            catch (OperationCanceledException) { feedback.Text = "Check canceled."; }
+            catch (Exception) { feedback.Text = "Check failed. Verify the input and connection and retry."; }
+            finally
+            {
+                active = null;
+                foreach (var input in inputs) input.IsEnabled = true;
+                reputation.IsEnabled = DomainInput.PublicV4(sender.Text?.Trim() ?? "");
+                progress.IsVisible = cancel.IsVisible = false;
+            }
+        }
+        run.Click += async (_, _) => await Execute(false);
+        reputation.Click += async (_, _) => await Execute(true);
+        copy.Click += async (_, _) =>
+            feedback.Text = await CopyText(preview.Text!) ? "Redacted report copied." : "Clipboard unavailable.";
+        export.Click += async (_, _) =>
+        {
+            if (picking) return;
+            picking = true;
+            var json = preview.Text!;
+            try
+            {
+                var path = await pickFile(new()
+                {
+                    Title = "Export redacted report", SuggestedFileName = "domain-health.json",
+                    DefaultExtension = "json", ShowOverwritePrompt = true
+                });
+                if (path == null) return;
+                await File.WriteAllTextAsync(path, json);
+                feedback.Text = "Redacted report saved.";
+            }
+            catch (Exception) { feedback.Text = "Could not save the report. Check the destination."; }
+            finally { picking = false; }
+        };
+        var panel = Stack(false, 14, back, Label("Domain Health", 29, Ink, true),
+            Box(Stack(false, 10, Label("DNS, mail and HTTPS", 17, Ink, true),
+                Description("Query your configured DNS servers and contact the host over HTTPS. DNS records alone cannot verify a signed message."),
+                LineUp("3*,2*", target, selector), LineUp("*,Auto", compare, run)), "#E1F7EE", new(18), 12),
+            LineUp("*,Auto", feedback, cancel), progress,
+            Box(Stack(false, 9, Label("IP reputation", 17, Ink, true),
+                Description("Use the outbound mail server’s IP. A website or inbound MX host may use a different address."),
+                choices, sender, LineUp("Auto,*,Auto", Label("DNS resolver", 14, Ink, true), resolver, reputation),
+                disclosure, reputationRows), "White", new(18), 12),
+            report, findings);
+        panel.Margin = new(32);
+        panel.MaxWidth = 840;
+        panel.VerticalAlignment = VerticalAlignment.Top;
+        var view = new ScrollViewer { Content = panel };
+        view.DetachedFromVisualTree += (_, _) => active?.Cancel();
+        return view;
+    }
+}

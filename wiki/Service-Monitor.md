@@ -2,7 +2,7 @@
 
 Use **Home → Service Monitor** to check a service you manage. Checks run directly from this computer. A failed check can reflect a local network problem.
 
-![Service Monitor with two fictional healthy services](images/Monitor.png)
+![Service Monitor with a sample outage and a response time chart](images/Monitor.png)
 
 ## Add a check
 
@@ -17,6 +17,14 @@ Use **Home → Service Monitor** to check a service you manage. Checks run direc
 **Check** refreshes one service. **Check now** includes every active service, even rows hidden by a filter. A slow response and a failed request have different meanings. Review the HTTP status and latency before changing thresholds.
 
 With **Desktop alerts** enabled, the failure count controls when an alert appears. A service can show Down before reaching that count. Recovery alerts follow an announced outage. Certificate warnings begin within 14 days of expiry.
+
+## Investigate an incident
+
+Choose **History** to see response times in order, with the newest check on the right. Short red marks can indicate missing HTTP responses. Down services show elapsed time since the first observed failure and the last known success, when available. Time away from the app can be included.
+
+**Check failed services** rechecks all down services, including those hidden by filters. Paused services are skipped. If multiple hosts have connection failures during one sweep, QuantumOps can group the alerts. Check [Network Diagnostics](Network-Diagnostics.md) before treating this as a confirmed outage. Each check still counts toward sampled uptime.
+
+With desktop alerts enabled, choose **Mute for 1 hour** during maintenance. Checks continue. Alerts resume when you choose **Unmute**, the hour ends or the app restarts.
 
 ## Stop checking
 

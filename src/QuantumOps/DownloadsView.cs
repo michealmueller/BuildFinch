@@ -17,6 +17,8 @@ partial class MainWindow
     readonly StackPanel historyRows = new() { Spacing = 1 };
     readonly Dictionary<DownloadJob, (TextBlock Text, ProgressBar Bar)> meters = [];
     readonly Dictionary<DownloadRecord, string> checks = [];
+    readonly Button retryFailed = ActionButton("Retry failed");
+    DownloadRecord[] retrySelection = [];
     readonly Button clearHistory = ActionButton("Clear history");
     readonly TextBox historySearch = new() { Watermark = "Search files, versions or builds", MaxLength = 160 };
     readonly ComboBox historyStatus = Filter(148, "All statuses", "Completed", "Failed", "Canceled");
@@ -24,8 +26,9 @@ partial class MainWindow
     string? historyProject;
     bool showingDownloads => current == Section.Downloads;
 
-    void Message(string text)
+    void Message(string text, bool success = false)
     {
+        downloadNotice.Foreground = Color(success ? "#087253" : Muted);
         notice.Text = downloadNotice.Text = text;
     }
 
@@ -65,7 +68,7 @@ partial class MainWindow
         {
             checks.Clear();
             downloads.ClearHistory(path);
-            Message(downloads.Warning ?? "History cleared. Saved files are unchanged.");
+            Message(downloads.Warning ?? "History cleared. Saved files are unchanged.", downloads.Warning == null);
         };
         ToolTip.SetTip(clearHistory, "Reset filters before clearing this project’s history and checksums. Saved files stay on disk.");
         AutomationProperties.SetName(historySearch, "Search download history");
@@ -80,7 +83,26 @@ partial class MainWindow
             historySearch.Focus();
         };
         var filters = LineUp("*,Auto,Auto", historySearch, historyStatus, resetHistoryFilter);
-        var historyTitle = LineUp("*,Auto", Label("History", 19, Ink, true), clearHistory);
+        retryFailed.Click += async (_, _) =>
+        {
+            if (picking || offline || closing || retrySelection.Length == 0) return;
+            var project = path;
+            var selection = retrySelection;
+            picking = true;
+            try
+            {
+                var folders = await StorageProvider.OpenFolderPickerAsync(new()
+                    { Title = $"Retry {selection.Length} failed downloads · existing files will be skipped" });
+                using var folder = folders.FirstOrDefault();
+                if (folder?.TryGetLocalPath() is not { } destination || path != project || offline || closing) return;
+                int count = downloads.RetryFailed(project, destination, selection, api is ExpoClient ? selected.Slug : null);
+                Message($"{count} queued · {selection.Length - count} skipped. Existing files are kept.");
+            }
+            catch (Exception) { Message("Could not retry downloads. Check the destination folder."); }
+            finally { picking = false; }
+        };
+        ToolTip.SetTip(retryFailed, "Choose a folder for matching builds whose latest attempt failed. Existing files are skipped.");
+        var historyTitle = LineUp("*,Auto,Auto", Label("History", 19, Ink, true), retryFailed, clearHistory);
         var list = new StackPanel { Spacing = 14, Children =
             { Label("Queue", 19, Ink, true), activeRows, historyTitle, filters, historyRows } };
         page.Children.Add(new ScrollViewer { Content = list });
@@ -105,7 +127,7 @@ partial class MainWindow
                 DownloadState.Completed => $"Saved {Path.GetFileName(r.Destination)}   ·   SHA-256 checked",
                 DownloadState.Canceled => "Download canceled.",
                 _ => "Download failed. " + r.Error
-            });
+            }, r.State == DownloadState.Completed);
         };
         downloads.Changed += () =>
         {
@@ -153,18 +175,22 @@ partial class MainWindow
             historySearch.Clear();
             historyStatus.SelectedIndex = 0;
         }
-        if (downloads.Warning != null) downloadNotice.Text = downloads.Warning;
+        if (downloads.Warning != null)
+        {
+            downloadNotice.Foreground = Color("#AC3041");
+            downloadNotice.Text = downloads.Warning;
+        }
         meters.Clear();
         activeRows.Children.Clear();
         if (downloads.Jobs.Count == 0)
-            activeRows.Children.Add(Box(Label("No active downloads. Choose Download on a build to start.", 14, Muted),
+            activeRows.Children.Add(Box(Description("No active downloads. Choose Download in Builds or retry failed transfers below."),
                 "White", new(18), 10));
         foreach (var job in downloads.Jobs)
         {
             var prefix = job.Build.ProjectSlug == null ? "" : job.Build.ProjectSlug + "   ·   ";
             var title = Label($"{prefix}{job.Build.PlatformName}  ·  {job.Build.AppVersion} ({job.Build.AppBuildVersion})", 14, Ink, true);
             var statusText = Label("", 13, Muted);
-            var bar = new ProgressBar { Height = 5, Maximum = 100, Foreground = Color(Accent) };
+            var bar = new ProgressBar { Height = 5, Maximum = 100, Foreground = Color(Palette.Mint) };
             meters[job] = (statusText, bar);
             UpdateProgress(job);
             var pause = ActionButton(job.State == DownloadState.Paused ? "Resume" : "Pause");
@@ -173,7 +199,7 @@ partial class MainWindow
             var stop = ActionButton("Cancel");
             stop.Click += (_, _) => downloads.Cancel(job);
             var actions = Stack(true, 8, pause, stop);
-            var info = Stack(false, 7, LineUp("*,Auto", title, statusText), bar, Label(job.Destination, 12, Muted));
+            var info = Stack(false, 7, title, bar, statusText, Label(job.Destination, 12, Muted));
             activeRows.Children.Add(Box(LineUp("*,Auto", info, actions), "White", new(18, 14), 10));
         }
         DrawHistory();
@@ -189,6 +215,8 @@ partial class MainWindow
             (historyStatus.SelectedIndex <= 0 || r.State.ToString() == selectedStatus) &&
             $"{r.Destination} {r.Platform} {r.FileType} {r.Version} {r.Number} {r.BuildId} {r.Profile}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        retrySelection = downloads.Failed(path).Intersect(visible).ToArray();
+        retryFailed.IsEnabled = !offline && retrySelection.Length > 0;
         resetHistoryFilter.IsEnabled = filtered;
         clearHistory.IsEnabled = !filtered && history.Length > 0;
         var matches = filtered ? $"{visible.Length} of " : "";
@@ -211,7 +239,7 @@ partial class MainWindow
         if (entry.Result is { } result)
         {
             bool exists = File.Exists(entry.Destination);
-            var statusText = !exists ? "File missing" : checks.GetValueOrDefault(entry) ?? "Local checksum recorded";
+            var statusText = !exists ? "File missing or moved" : checks.GetValueOrDefault(entry) ?? "Local checksum recorded";
             var verified = Label($"{TransferProgress.Size(result.Bytes)}   ·   {statusText}", 13,
                 !exists || statusText is "Checksum mismatch" or "Cannot read file" ? "#AC3041" : "#087253", true);
             info.Children.Add(verified);
@@ -235,7 +263,28 @@ partial class MainWindow
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             };
-            actions.Children.Add(verify);
+            if (exists) actions.Children.Add(verify);
+            else
+            {
+                var locate = ActionButton("Locate file");
+                locate.Click += async (_, _) =>
+                {
+                    locate.IsEnabled = false;
+                    try
+                    {
+                        using var chosen = (await StorageProvider.OpenFilePickerAsync(new()
+                            { Title = "Locate the original file to verify its checksum" })).FirstOrDefault();
+                        if (chosen?.TryGetLocalPath() is not { } saved || path != entry.Project) return;
+                        Message("Checking SHA-256…");
+                        var outcome = await downloads.Locate(entry, saved, lifetime.Token);
+                        if (path == entry.Project) Message(outcome);
+                    }
+                    catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+                    catch (Exception) { Message("Could not verify that file."); }
+                    finally { locate.IsEnabled = true; }
+                };
+                actions.Children.Add(locate);
+            }
             var folder = ActionButton("Open folder");
             folder.Click += async (_, _) =>
             {
@@ -247,7 +296,7 @@ partial class MainWindow
                 catch (Exception) { }
                 Message("Cannot open the containing folder.");
             };
-            actions.Children.Add(folder);
+            if (exists) actions.Children.Add(folder);
         }
         else info.Children.Add(Label(entry.Error ?? entry.State.ToString(), 13,
             entry.State == DownloadState.Failed ? "#AC3041" : Muted, true));

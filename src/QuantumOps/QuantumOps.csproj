@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.6.7</Version>
-    <PreviousRelease>3.6.6</PreviousRelease>
+    <Version>3.6.8</Version>
+    <PreviousRelease>3.6.7</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon>QuantumOps.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>
@@ -14,6 +14,8 @@
     <RuntimeHostConfigurationOption Include="QuantumOps.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
     <None Include="../../LICENSE" Link="QuantumOps-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <None Include="../../docs/DnsClient-LICENSE.txt" Link="DnsClient-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <InternalsVisibleTo Include="QuantumOps.Tests" />
     <InternalsVisibleTo Include="Transfer" />
     <InternalsVisibleTo Include="TraySmoke" />
@@ -23,6 +25,7 @@
     <AssemblyMetadata Include="PreviousRelease" Value="$(PreviousRelease)" />
     <AvaloniaResource Include="QuantumOps.ico" />
     <AvaloniaResource Include="Updates/Signature.png" />
+    <PackageReference Include="DnsClient" Version="1.8.0" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />

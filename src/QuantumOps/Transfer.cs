@@ -44,7 +44,7 @@ partial class BuildsClient
     }
 
     public async Task<DownloadResult> Download(string path, Build build, string destination,
-        IProgress<TransferProgress> progress, CancellationToken ct, PauseGate? gate = null)
+        IProgress<TransferProgress> progress, CancellationToken ct, PauseGate? gate = null, bool overwrite = true)
     {
         var temp = destination + "." + Guid.NewGuid().ToString("N") + ".part";
         try
@@ -93,7 +93,7 @@ partial class BuildsClient
             if (await HashFile(temp, ct).ConfigureAwait(false) != expected)
                 throw new InvalidDataException("Saved file checksum mismatch.");
             ct.ThrowIfCancellationRequested();
-            File.Move(temp, destination, true);
+            File.Move(temp, destination, overwrite);
             return new(total, expected);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

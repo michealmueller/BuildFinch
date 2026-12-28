@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Search download history, convert dates to Unix time and see service uptime at a glance. Press F1 for the current guide or find keyboard shortcuts in About.";
+    const string ReleaseHighlights = "Check DNS, email policies and IP reputation in Domain Health. Test connections, review service incidents, retry failed downloads and manage local history in Privacy Center.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

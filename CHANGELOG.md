@@ -2,6 +2,16 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.6.8 Domain Health and connectivity
+
+- Review DNS records, mail policies and HTTPS certificate expiry from Home. Optionally compare answers with Cloudflare and Google.
+- Check a public sending IPv4 address with PSBL and DroneBL on demand. Preview a redacted report before copying or saving JSON.
+- Run Network Diagnostics from Home to check DNS, proxy routing and HTTPS. Copy a report that omits addresses.
+- Review service response trends, time since the first failure and last success. Recheck failed services, mute alerts for one hour and spot possible connection problems across hosts.
+- Open Settings → Privacy Center to review local storage and clear selected histories and cached catalogs.
+- Retry failed downloads in a folder you choose. Locate moved files by checksum and see transfer speed and estimated time on a dedicated line.
+- See live service health and queue counts on Home, with mint progress indicators during checks and downloads.
+
 ## 3.6.7 Everyday improvements
 
 - Press **F1** for the current page’s Wiki guide. Open **About → Keyboard shortcuts** to search by action or key.

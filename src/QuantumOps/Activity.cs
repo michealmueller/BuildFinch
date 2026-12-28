@@ -107,6 +107,7 @@ sealed class ActivityFeed(string? folder = null)
         Save();
     }
     public void Clear() { items.Clear(); Unread = 0; Save(); }
+    public void ForgetHistory() { items.Clear(); Unread = 0; warned.Clear(); }
     void Save()
     {
         if (scope != null) history?.Save(new(scope, items.ToArray(), Unread, warned));

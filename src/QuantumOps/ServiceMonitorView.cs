@@ -42,6 +42,26 @@ partial class MainWindow
         return bars;
     }
 
+    static Control ResponseTrend(ServiceReading[] history)
+    {
+        var peak = Math.Max(1, history.Where(r => r.Status != null).Select(r => r.Milliseconds).DefaultIfEmpty().Max());
+        var chart = new Avalonia.Controls.Primitives.UniformGrid { Rows = 1, Columns = history.Length, Height = 58 };
+        foreach (var reading in history)
+        {
+            var bar = new Border
+            {
+                Background = Color(!reading.Up ? "#AC3041" : reading.Slow ? "#D48900" : "#087253"),
+                Height = reading.Status == null ? 3 : Math.Clamp(54d * reading.Milliseconds / peak, 4, 54),
+                MaxWidth = 34, VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new(1, 0), CornerRadius = new(2)
+            };
+            ToolTip.SetTip(bar, $"{reading.At.LocalDateTime:G} · {reading.Result} · {reading.Milliseconds} ms");
+            chart.Children.Add(bar);
+        }
+        return Box(Stack(false, 6, LineUp("*,Auto", Label("HTTP response time", 13, Ink, true),
+            Label($"Peak {peak:N0} ms · latest on right", 12, Muted)), chart), "#F8FAFD", new(12), 8);
+    }
+
     void ShowServiceRename(MonitoredService service, Button from)
     {
         var input = new TextBox { Text = service.Name, MaxLength = 48 };
@@ -80,8 +100,20 @@ partial class MainWindow
         var countdown = Label("", 13, Muted);
         ToolTip.SetTip(countdown, "Time until the next scheduled check of all active services.");
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        var mute = ActionButton("Mute for 1 hour");
+        var muted = Label("", 13, Muted);
+        var incidents = new List<(TextBlock Label, ServiceOutage Outage)>();
         void UpdateClock()
         {
+            mute.IsEnabled = monitor.Options.Alerts || monitor.Muted;
+            muted.IsVisible = monitor.Muted;
+            muted.Text = monitor.Muted ? $"Muted until {monitor.MutedUntil?.LocalDateTime:t}" : "";
+            if (mute.Content is TextBlock text) text.Text = monitor.Muted ? "Unmute" : "Mute for 1 hour";
+            foreach (var (label, outage) in incidents)
+            {
+                var elapsed = DateTimeOffset.UtcNow - outage.FirstFailure;
+                label.Text = $"{(elapsed.TotalMinutes < 1 ? "<1" : Math.Floor(elapsed.TotalMinutes).ToString("N0"))} min since first failure";
+            }
             countdown.IsVisible = ServiceTimer.IsEnabled && HasServices;
             var seconds = Math.Max(0, (nextCheck - Environment.TickCount64 + 999) / 1000);
             countdown.Text = $"Next check in {seconds / 60}:{seconds % 60:00}";
@@ -91,6 +123,14 @@ partial class MainWindow
         back.Click += (_, _) => home();
         var check = ActionButton("Check now");
         check.Click += async (_, _) => await monitor.CheckAll();
+        var failed = ActionButton("Check failed services");
+        failed.Click += async (_, _) => await monitor.CheckFailed();
+        ToolTip.SetTip(failed, "Check all down services, including those hidden by filters.");
+        mute.Click += (_, _) => { monitor.SetMaintenance(!monitor.Muted); UpdateClock(); };
+        ToolTip.SetTip(mute, "Silence all service alerts for an hour or until you quit. Checks continue.");
+        var progress = LoadingStrip();
+        var connection = Description("");
+        connection.Foreground = Color("#98362D");
         var interval = Filter(133, "Every minute", "Every 5 min", "Every 15 min");
         AutomationProperties.SetName(interval, "Check interval");
         int[] minutes = [1, 5, 15];
@@ -124,7 +164,7 @@ partial class MainWindow
         filters.Changed += Draw;
         void Draw()
         {
-            UpdateClock();
+            incidents.Clear();
             var services = monitor.Options.Services;
             var visible = filters.Apply(services);
             int Count(string state) => services.Count(s => s.State == state);
@@ -132,8 +172,15 @@ partial class MainWindow
             slow.Text = $"{Count("Slow")} slow";
             down.Text = $"{Count("Down")} down";
             paused.Text = $"{Count("Paused")} paused";
-            summary.Text = $"Showing {visible.Length} of {services.Length} services" +
+            summary.Text = $"Showing {visible.Length} of {services.Length} {(services.Length == 1 ? "service" : "services")}" +
                 (Count("Pending") > 0 ? $" · {Count("Pending")} pending" : "") + (monitor.Checking ? " · Checking…" : "");
+            failed.IsEnabled = !monitor.Checking && Count("Down") > 0;
+            progress.IsVisible = monitor.Checking;
+            var recentFailures = services.Where(s => !s.Paused && s.Latest is
+                { Result: "DNS failure" or "Connection failed" or "Timeout" } sample &&
+                sample.At >= DateTimeOffset.UtcNow.AddMinutes(-monitor.Options.Minutes)).ToArray();
+            connection.IsVisible = recentFailures.Select(s => new Uri(s.Url).IdnHost).Distinct().Count() > 1;
+            connection.Text = "Multiple hosts unreachable. Check your network or VPN before assuming a service outage.";
             check.IsEnabled = HasServices && !monitor.Checking;
             if (check.Content is TextBlock caption) caption.Text = monitor.Checking ? "Checking…" : "Check now";
             totals.IsVisible = filters.Bar.IsVisible = services.Length > 0;
@@ -154,6 +201,7 @@ partial class MainWindow
                 rows.Children.Add(LineUp("*,Auto", Label(group.Key, 16, Ink, true), Label(health, 13, Muted)));
                 foreach (var service in group) DrawService(service);
             }
+            UpdateClock();
         }
 
         void DrawService(MonitoredService service)
@@ -201,11 +249,20 @@ partial class MainWindow
                     Label(cert, 13, last.Expiring ? "#AC3041" : Muted), Label($"Last check {last.At.LocalDateTime:g}", 13, Muted));
                 ToolTip.SetTip(metrics, $"Uptime is the share of successful checks in the last {service.History.Length} samples. Average includes HTTP responses only.");
                 body.Children.Add(metrics);
+                if (service.Outage is { } outage)
+                {
+                    var duration = Label("", 13, "#AC3041", true);
+                    incidents.Add((duration, outage));
+                    string success = (outage.LastSuccess ?? service.History.LastOrDefault(s => s.Up)?.At) is { } ok
+                        ? $"Last success {ok.LocalDateTime:g}" : "No success in recent history";
+                    body.Children.Add(LineUp("*,Auto", duration, Label(success, 13, Muted)));
+                }
                 var count = service.History.Length;
                 body.Children.Add(LineUp("Auto,*", Label($"{count} {(count == 1 ? "check" : "checks")}", 12, Muted),
                     ServiceTimeline(service.History)));
                 if (expanded == service.Url)
                 {
+                    if (responses.Length > 0) body.Children.Add(ResponseTrend(service.History));
                     var readings = new StackPanel { Spacing = 6 };
                     foreach (var sample in service.History.Reverse())
                         readings.Children.Add(LineUp("2*,*,*,*", Label(sample.At.LocalDateTime.ToString("G"), 13, Muted),
@@ -257,7 +314,8 @@ partial class MainWindow
             Description("Use a read-only health URL without secrets. Names, URLs and the last 60 checks are saved on this device."),
             feedback), "White", new(18), 12);
         var panel = Stack(false, 14, back, heading, totals, intro, filters.Bar,
-            LineUp("*,Auto,Auto", summary, alerts, background), rows,
+            LineUp("*,Auto,Auto", summary, alerts, background),
+            LineUp("Auto,*,Auto", failed, muted, mute), progress, connection, rows,
             Description("HTTP 2xx counts as success. Check settings control slow responses, timeouts and failure alerts. Certificate alerts start 14 days before expiry."));
         panel.Margin = new(32);
         panel.MaxWidth = 1100;

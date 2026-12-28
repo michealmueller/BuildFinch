@@ -215,7 +215,7 @@ partial class MainWindow
         var releaseNotes = new Expander { HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = Color(Palette.Surface), BorderBrush = Color(Line), CornerRadius = new(7),
             Content = Stack(false, 10, new ScrollViewer { MaxHeight = 160, Content = notes }, skip) };
-        var progress = new ProgressBar { Height = 8, Maximum = 100, Foreground = Color("#087253"),
+        var progress = new ProgressBar { Height = 8, Maximum = 100, Foreground = Color(Palette.Mint),
             Background = Color(Line), CornerRadius = new(4) };
         AutomationProperties.SetName(progress, "Update progress");
         var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 8,

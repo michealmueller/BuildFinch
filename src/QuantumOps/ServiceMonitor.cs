@@ -29,7 +29,7 @@ record ServiceRules(string Group = "", int SlowAfterMs = 1000, int TimeoutSecond
     }
 }
 
-record ServiceOutage(DateTimeOffset FirstFailure, int Failures, bool Announced);
+record ServiceOutage(DateTimeOffset FirstFailure, int Failures, bool Announced, DateTimeOffset? LastSuccess = null);
 
 record MonitoredService(string Name, string Url, bool Paused, ServiceReading[] History)
 {
@@ -103,6 +103,22 @@ sealed class ServiceMonitor
     readonly SemaphoreSlim slots = new(4);
     public MonitorOptions Options { get; private set; } = new([]);
     public string? Warning => file.Warning;
+    public DateTimeOffset? MutedUntil { get; private set; }
+    public bool Muted => MutedUntil > DateTimeOffset.UtcNow;
+    public void SetMaintenance(bool mute)
+    {
+        MutedUntil = mute ? DateTimeOffset.UtcNow.AddHours(1) : null;
+        Changed?.Invoke();
+    }
+
+    public bool ClearReadings()
+    {
+        if (Checking || file.Warning != null && Options.Services.Length == 0) return false;
+        if (Options.Services.Length == 0) return true;
+        Save(Options with { Services = Options.Services.Select(s => s with { History = [], Outage = null }).ToArray() });
+        return Warning == null;
+    }
+
     public bool Checking => pending.Count > 0;
     public bool IsChecking(string url) => pending.ContainsKey(url);
     public event Action? Changed;
@@ -201,11 +217,26 @@ sealed class ServiceMonitor
     void Replace(MonitoredService old, MonitoredService next) =>
         Save(Options with { Services = Options.Services.Select(s => s == old ? next : s).ToArray() });
 
-    public Task CheckAll() => Task.WhenAll(Options.Services.Select(Check));
+    public Task CheckAll() => CheckBatch(Options.Services);
+    public Task CheckFailed() => CheckBatch(Options.Services.Where(s => s.State == "Down"));
+
+    // Coalesce transport failures within a single sweep. HTTP and certificate alerts stay independent.
+    async Task CheckBatch(IEnumerable<MonitoredService> services)
+    {
+        var failures = new List<(string Url, ActivityItem Notice)>();
+        await Task.WhenAll(services.Select(s => Check(s, failures)));
+        if (Muted || !Options.Alerts || stop.IsCancellationRequested) return;
+        failures.RemoveAll(f => Current(f.Url)?.Outage?.Announced != true);
+        if (failures.Select(f => new Uri(f.Url).IdnHost).Distinct().Count() > 1)
+            Alert?.Invoke(new("Possible connection problem",
+                $"{failures.Count} services could not be reached. Check your network or VPN in Network Diagnostics.",
+                DateTimeOffset.UtcNow, true));
+        else foreach (var failure in failures) Alert?.Invoke(failure.Notice);
+    }
 
     public Task CheckOne(string url) => Current(url) is { } service ? Check(service) : Task.CompletedTask;
 
-    async Task Check(MonitoredService service)
+    async Task Check(MonitoredService service, List<(string Url, ActivityItem Notice)>? batch = null)
     {
         if (stop.IsCancellationRequested || service.Paused || pending.ContainsKey(service.Url)) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -235,19 +266,19 @@ sealed class ServiceMonitor
             if (pending.GetValueOrDefault(service.Url) == cancel) pending.Remove(service.Url);
         }
         if (cancel.IsCancellationRequested || Current(service.Url) is not { } current) return;
-        Record(current, result);
+        Record(current, result, batch);
     }
 
-    void Record(MonitoredService service, ServiceReading result)
+    void Record(MonitoredService service, ServiceReading result, List<(string Url, ActivityItem Notice)>? batch)
     {
         // Track the incident separately so truncating the chart never repeats an alert.
         var previous = service.Outage;
         var failures = (previous?.Failures ?? 0) + 1;
-        bool down = !result.Up && Options.Alerts && previous?.Announced != true && failures >= service.Rules.AlertAfter;
+        bool down = !result.Up && !Muted && Options.Alerts && previous?.Announced != true && failures >= service.Rules.AlertAfter;
         ServiceOutage? outage = result.Up ? null : new(previous?.FirstFailure ?? result.At, failures,
-            down || previous?.Announced == true);
+            down || previous?.Announced == true, previous?.LastSuccess ?? service.History.LastOrDefault(r => r.Up)?.At);
         Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage });
-        if (!Options.Alerts) return;
+        if (!Options.Alerts || Muted) return;
         bool recovered = result.Up && previous?.Announced == true;
         bool expiring = result.Expiring && service.Latest?.Expiring != true;
         if (!down && !recovered && !expiring) return;
@@ -258,8 +289,8 @@ sealed class ServiceMonitor
         if (down)
         {
             detail = failures == 1 ? " · 1 failure" : $" · {failures} consecutive failures";
-            if (service.History.LastOrDefault(r => r.Up) is { } last)
-                detail += $" · Last OK {last.At.LocalDateTime:g}";
+            if (outage?.LastSuccess is { } last)
+                detail += $" · Last OK {last.LocalDateTime:g}";
         }
         else if (recovered)
         {
@@ -270,7 +301,10 @@ sealed class ServiceMonitor
                 detail += $" · {(elapsed.TotalMinutes < 1 ? "<1" : Math.Floor(elapsed.TotalMinutes).ToString())} min since first failure";
         }
         var expiry = result.Expiring ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : "";
-        Alert?.Invoke(new(title, $"{service.Name}{group} · {result.Result}{detail}{expiry}",
-            result.At, !result.Up || result.Expiring));
+        var notice = new ActivityItem(title, $"{service.Name}{group} · {result.Result}{detail}{expiry}",
+            result.At, !result.Up || result.Expiring);
+        if (down && batch != null && result.Result is "DNS failure" or "Connection failed" or "Timeout")
+            batch.Add((service.Url, notice));
+        else Alert?.Invoke(notice);
     }
 }

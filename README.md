@@ -13,21 +13,23 @@ QuantumOps is a desktop toolbox with local utilities and direct access to your E
 [User guide](wiki/Home.md) · [GitHub Wiki](https://github.com/michealmueller/qops/wiki) · [Troubleshooting](wiki/Troubleshooting.md) · [Release history](CHANGELOG.md)
 
 - [Connect to Expo](wiki/Getting-Started.md) to compare builds, share QR codes, track downloads and review costs.
+- [Inspect domain health](wiki/Domain-Health.md) with DNS, mail policy, TLS and optional IP reputation checks.
+- [Check a connection](wiki/Network-Diagnostics.md) using DNS, proxy and HTTPS results.
 - [Monitor services](wiki/Service-Monitor.md) to check response times, outages and certificate expiry.
 - [Convert Unix timestamps](wiki/Developer-Tools.md) locally without an account.
 
-![QuantumOps Home with Expo, Service Monitor and Timestamp converter](wiki/images/Home.png)
+![QuantumOps Home with Expo, Service Monitor, Network Diagnostics and Timestamp converter](wiki/images/Home.png)
 
-## Install QuantumOps 3.6.7
+## Install QuantumOps 3.6.8
 
 Choose a package from [Downloads](https://michealmueller.github.io/qops/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/qops/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.6.7-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.6.7-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.6.7-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.6.7-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | QuantumOps-3.6.8-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | QuantumOps-3.6.8-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | QuantumOps-3.6.8-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | QuantumOps-3.6.8-osx-x64.pkg | /Applications/QuantumOps.app |
 
 The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
