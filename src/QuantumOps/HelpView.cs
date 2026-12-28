@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Opt into automatic downloads by platform and environment, configure completion alerts and review older downloads before removal.";
+    const string ReleaseHighlights = "Choose target platforms, pin releases, search custom tags and see when automatic downloads are paused. QA checks now account for failed builds.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

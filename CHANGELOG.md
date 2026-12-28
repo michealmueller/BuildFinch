@@ -2,6 +2,10 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.8.5 Release Center refinements
+
+- Choose target platforms, pin releases, search custom tags and see when automatic downloads are paused. QA checks now account for failed builds.
+
 ## 3.8.4 Build automation
 
 - Opt into automatic downloads by platform and environment, configure completion alerts and review older downloads before removal.

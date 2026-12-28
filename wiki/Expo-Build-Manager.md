@@ -24,6 +24,10 @@ Expand a version in Release Center and open **Release assistant**. The store dra
 
 Set a default folder in Downloads, then choose **Automation** in Release Center. Enable the project rule and choose a platform and environment. New completions detected on refresh are queued without overwriting files. Startup, offline recovery, older pages and session-only mode do not trigger downloads. Changing folders pauses the rule until saved again. In Notifications, use the Automatic download completed rule for targeted alerts. Retention is optional. Select 7, 30 or 90 days and save to review older automatic files still in the download history for this project. Confirm each removal individually. Clearing history or locating a moved file removes eligibility.
 
+## Release Center refinements
+
+Use the target selector to choose both platforms or just one for this project. Filter by status or pinned releases and search by version, environment or tag. Choose Apply after changing targets or filters. Edit review saves pins and comma-separated tags locally. Release tags persist across retries. Platform tags follow the current build and reset on replacement. Passing requires available builds for all targets. Automatic downloads track builds that leave the loaded page while running.
+
 ## Find a release
 
 1. Open **Builds**. Filter by platform, environment, status and format. For a device install, choose **All formats → Installable**.

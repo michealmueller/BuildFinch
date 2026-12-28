@@ -24,8 +24,8 @@ static class ReleaseReport
             var until = build.ExpirationDate is { } end ? $" · Expiration {end.UtcDateTime:u}" : "";
             lines.Add($"{name} {build.AppBuildVersion ?? "—"} · {build.BuildProfile ?? "—"} · {build.StatusName} · {artifact}{until}");
         }
-        Platform("Android", group.Android);
-        Platform("iOS", group.Ios);
+        if (group.Required("Android")) Platform("Android", group.Android);
+        if (group.Required("iOS")) Platform("iOS", group.Ios);
         return string.Join(Environment.NewLine, lines);
     }
 }
