@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Use a separate in-memory profile, choose service history limits and inspect local storage in Privacy Center.";
+    const string ReleaseHighlights = "Review Android and iOS builds by version and environment, spot missing or expiring packages and compare earlier releases.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
@@ -14,7 +14,7 @@ partial class MainWindow
         {
             Section.Home => localGuide,
             Section.Connect or Section.Dashboard => "Getting-Started",
-            Section.Builds or Section.Favorites => "Expo-Build-Manager",
+            Section.Builds or Section.Releases or Section.Favorites => "Expo-Build-Manager",
             Section.Analytics or Section.Costs => "Insights",
             Section.Notifications or Section.Settings => "Settings",
             Section.Downloads => "Downloads",

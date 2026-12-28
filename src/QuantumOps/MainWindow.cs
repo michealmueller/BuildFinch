@@ -383,6 +383,7 @@ partial class MainWindow : Window
             more.IsEnabled = !offline;
             UpdateTray();
             if (current == Section.Dashboard) DrawDashboard();
+            if (current == Section.Releases) DrawReleases();
         }
     }
 
@@ -395,6 +396,7 @@ partial class MainWindow : Window
         if (!offline && ExpirationAlerts() is { Count: > 0 } alerts) Publish(alerts);
         if (current is Section.Builds or Section.Favorites) Render(true);
         if (current == Section.Dashboard) DrawDashboard();
+        if (current == Section.Releases) DrawReleases();
         UpdateTray();
     }
 

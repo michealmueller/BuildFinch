@@ -36,10 +36,10 @@ partial class MainWindow
             $"{Build.PlatformName}  {Build.AppVersion ?? "—"} ({Build.AppBuildVersion ?? "—"}) · {Build.BuildProfile ?? "—"} · {Build.Id[..Math.Min(6, Build.Id.Length)]}";
     }
 
-    void ShowComparison(Button from, Build? selected = null)
+    void ShowComparison(Button from, Build? selected = null, Build? previous = null)
     {
         // Use a snapshot so a refresh cannot change either selector under the user.
-        var options = builds.Concat(older).Prepend(selected).OfType<Build>().DistinctBy(b => b.Id)
+        var options = builds.Concat(older).Prepend(previous).Prepend(selected).OfType<Build>().DistinctBy(b => b.Id)
             .Select(b => new BuildChoice(b)).ToArray();
         if (options.Length < 2) return;
         ComboBox Selector(int index, string title)
