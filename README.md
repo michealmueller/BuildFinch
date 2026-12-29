@@ -32,18 +32,18 @@ BuildFinch connects directly to Expo over the internet. You can browse builds wi
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch 3.10.2
+## Install BuildFinch 3.10.3
 
-**Moving from standalone 3.10.1 to 3.10.2 requires a fresh install.** Quit the earlier app, install 3.10.2 manually and reconnect to Expo. Settings and credentials remain separate. Rollback to earlier versions is unavailable.
+**Updating from 3.10.2?** Open **Updates** in BuildFinch. If you use standalone 3.10.1, quit it, install 3.10.3 manually and reconnect to Expo. Your earlier profile stays separate.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.2-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.2-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.2-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.2-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.3-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.3-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.3-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.3-osx-x64.pkg | /Applications/BuildFinch.app |
 
 Use the MSI for Windows. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
