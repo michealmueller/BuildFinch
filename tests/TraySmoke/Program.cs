@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using QuantumOps;
+using BuildFinch;
 
 // Run in an interactive Windows session. Only the smoke process's own icon and HWND are used.
 static class Program
@@ -63,7 +63,7 @@ static class Program
         {
             window.Show();
             tray.Start();
-            Require(tray.Available && host.Check("QuantumOps tray smoke check"), "register and modify a real icon");
+            Require(tray.Available && host.Check("BuildFinch tray smoke check"), "register and modify a real icon");
             window.Hide();
             var icon = new WindowsTrayHost.IconData
             {

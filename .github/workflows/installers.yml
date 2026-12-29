@@ -33,8 +33,8 @@ jobs:
       - name: Test desktop and packaging
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet build QuantumOps.slnx -c Release
-          dotnet test QuantumOps.slnx -c Release --no-build
+          dotnet build BuildFinch.slnx -c Release
+          dotnet test BuildFinch.slnx -c Release --no-build
           dotnet run --project tests/Transfer -c Release --no-build
           ./packaging/test-readiness.ps1
           ./packaging/test-signing.ps1
@@ -47,7 +47,9 @@ jobs:
         id: build
         run: |
           ./packaging/bootstrap.ps1
-          $before = [xml]((git show HEAD^:src/QuantumOps/QuantumOps.csproj) -join "`n")
+          $path = git ls-tree -r --name-only HEAD^ -- src/BuildFinch/BuildFinch.csproj src/QuantumOps/QuantumOps.csproj
+          if (@($path).Count -ne 1) { throw "Expected one previous desktop project." }
+          $before = [xml]((git show "HEAD^:$path") -join "`n")
           ./packaging/build-artifact.ps1 -Before $before.Project.PropertyGroup.Version
 
       - name: Save verified packages and unsigned metadata

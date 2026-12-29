@@ -24,7 +24,7 @@ With **Desktop alerts** enabled, the failure count controls when an alert appear
 
 Choose **History** to see response times in order, with the newest check on the right. Short red marks can indicate missing HTTP responses. Down services show elapsed time since the first observed failure and the last known success, when available. Time away from the app can be included.
 
-**Check failed services** rechecks all down services, including those hidden by filters. Paused services are skipped. If multiple hosts have connection failures during one sweep, QuantumOps can group the alerts. Check [Network Diagnostics](Network-Diagnostics.md) before treating this as a confirmed outage. Each check still counts toward sampled uptime.
+**Check failed services** rechecks all down services, including those hidden by filters. Paused services are skipped. If multiple hosts have connection failures during one sweep, BuildFinch can group the alerts. Check [Network Diagnostics](Network-Diagnostics.md) before treating this as a confirmed outage. Each check still counts toward sampled uptime.
 
 Use **Maintenance** for a daily quiet period across all services. Enter local times in 24-hour format. Overnight schedules persist across restarts. Checks still run.
 

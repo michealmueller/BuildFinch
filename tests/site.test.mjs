@@ -26,7 +26,7 @@ const release = { tag_name: '4.0.1', assets };
 test('four desktop downloads follow the stable release on the project origin', () => {
   assert.deepEqual(files, expected);
   assert.deepEqual(releaseLinks(release, files), expected.map(file =>
-    'https://github.com/michealmueller/qops/releases/download/4.0.1/QuantumOps-4.0.1-' + file));
+    'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/QuantumOps-4.0.1-' + file));
 });
 
 test('keep the HTML fallback for invalid, incomplete or unpublished releases', () => {
@@ -36,14 +36,14 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
     { assets: [{ ...assets[0], size: 0 }, ...assets.slice(1)] },
     { assets: [{ ...assets[0], state: 'open' }, ...assets.slice(1)] }
   ]) assert.equal(releaseLinks({ ...release, ...patch }, files), undefined);
-  assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/qops\/releases\/latest"/g).length, 4);
+  assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g).length, 4);
 });
 
 test('downloads page offers the same four packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
   assert.match(page, /src="\.\.\/assets\/site\.js"/);
-  assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/qops\/releases\/latest"/g)].map(match => match[1]), expected);
+  assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), expected);
   for (const content of [html, page, readFileSync(signing, 'utf8')]) {
     assert.match(content, /(?:lack|no)(?: Authenticode)? publisher signature/);
     assert.doesNotMatch(content, /subject to approval/i);
@@ -61,8 +61,8 @@ test('every guide has a sidebar entry, a Wiki page and working screenshot refere
     const content = readFileSync(join(preview, 'wiki', file), 'utf8');
     for (const [, link] of content.matchAll(/\]\(([^)]+)\)/g)) {
       assert.equal(new URL(link).protocol, 'https:', link);
-      const prefix = 'https://github.com/michealmueller/qops/wiki/';
-      const images = 'https://raw.githubusercontent.com/wiki/michealmueller/qops/';
+      const prefix = 'https://github.com/michealmueller/BuildFinch/wiki/';
+      const images = 'https://raw.githubusercontent.com/wiki/michealmueller/BuildFinch/';
       if (link.startsWith(prefix)) assert.ok(pages.includes(link.slice(prefix.length) + '.md'), link);
       if (link.startsWith(images)) assert.ok(existsSync(join(preview, 'wiki', link.slice(images.length))), link);
     }
@@ -145,7 +145,7 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.9\.5/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.0/);
 });
 
 test('both tours have unique previews and one initial selection each', () => {
@@ -163,15 +163,20 @@ test('the Expo introduction links to the tour and an existing dashboard preview'
   assert.match(hero, /id="primary" href="downloads\/"/);
   assert.match(hero, /href="#demo"/);
   assert.match(hero, /href="signing\/"/);
+  assert.match(hero, /Android build #84/);
+  assert.match(hero, /APK ready to download/);
+  assert.match(hero, /assets\/finch\.svg/);
+  assert.doesNotMatch(hero, /glass\.png|q\.svg/);
+  assert.match(readFileSync(downloads, 'utf8'), /Upgrading from QuantumOps 3\.9\.5/);
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
-  const base = 'https://michealmueller.github.io/qops/';
+  const base = 'https://michealmueller.github.io/BuildFinch/';
   assert.ok(image?.startsWith(base));
   assert.ok(existsSync(new URL(image.slice(base.length), home)));
 });
 
 test('feedback links point to available GitHub issue forms', () => {
   const readme = readFileSync(new URL('README.md', root), 'utf8');
-  const link = 'https://github.com/michealmueller/qops/issues/new?template=';
+  const link = 'https://github.com/michealmueller/BuildFinch/issues/new?template=';
   for (const form of ['bug.yml', 'feature.yml', 'feedback.yml']) {
     assert.ok(readme.includes(link + form));
     assert.ok(existsSync(new URL('.github/ISSUE_TEMPLATE/' + form, root)));
@@ -196,5 +201,5 @@ test('the README and homepage point to the same on-demand demo', () => {
   assert.ok(section.includes('<img src="' + poster + '"'));
   assert.ok(existsSync(new URL(poster, home)));
   assert.ok(existsSync(new URL(source, home)));
-  assert.ok(readme.includes('](pages/' + poster + ')](https://michealmueller.github.io/qops/#demo)'));
+  assert.ok(readme.includes('](pages/' + poster + ')](https://michealmueller.github.io/BuildFinch/#demo)'));
 });

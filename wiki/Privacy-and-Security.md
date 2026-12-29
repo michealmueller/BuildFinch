@@ -6,7 +6,7 @@
 
 Create a personal token with only the Expo access you need. Paste it into the masked connection field. Never include it in a screenshot, support request or service URL.
 
-QuantumOps tries to save a verified token in Windows Credential Manager, macOS Keychain or Linux Secret Service. A temporary token lasts until you quit. Other preferences and activity can still be written to disk.
+BuildFinch tries to save a verified token in Windows Credential Manager, macOS Keychain or Linux Secret Service. A temporary token lasts until you quit. Other preferences and activity can still be written to disk.
 
 ## What stays on the device
 
@@ -28,7 +28,7 @@ Cleanup keeps credentials, service definitions, preferences, favorites, projects
 
 1. Finish transfers and choose **Settings → Forget token**. This closes the app and removes the local credential, recent and default projects and offline catalogs. Favorites, history and files can remain.
 2. To invalidate the token itself, [revoke it in Expo](https://expo.dev/settings/access-tokens).
-3. Clear unwanted download history, remove saved services and manage exported or downloaded files separately. Review the [privacy policy](https://michealmueller.github.io/qops/privacy/) for remaining storage locations.
+3. Clear unwanted download history, remove saved services and manage exported or downloaded files separately. Review the [privacy policy](https://michealmueller.github.io/BuildFinch/privacy/) for remaining storage locations.
 
 For installer verification see [Updates](Updates.md).
 

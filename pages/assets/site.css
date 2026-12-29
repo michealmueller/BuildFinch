@@ -36,9 +36,9 @@ header { position: sticky; top: 0; z-index: 5; background: #050c0dda; backdrop-f
 header a, footer a, .button, .packages a { text-decoration: none; color: inherit }
 header a:hover, footer a:hover { color: var(--mint) }
 .brand { gap: .42em; font-size: clamp(20px, 2vw, 28px); font-weight: 780; letter-spacing: -.04em; margin-right: auto; color: var(--ink) }
-.brand img, .toast img { width: 1.15em }
+.toast img { width: 1.15em }
 .github .icon:first-child, #menu { display: none }
-/* Contain the rotated orbit outlines at narrow widths. */
+/* Keep the build illustration inside the page on narrow screens. */
 #main { overflow-x: clip }
 .hero { display: grid; grid-template-columns: 49% 51%; align-items: center; padding: 28px 0 20px }
 .hero h1 { font-size: clamp(3rem, 6.55vw, 86px); letter-spacing: -.052em; font-weight: 800; line-height: 1.07 }
@@ -50,10 +50,11 @@ header a:hover, footer a:hover { color: var(--mint) }
 .hero .actions { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; font-weight: 650 }
 .hero small { display: block; margin-top: 12px; text-wrap: balance }
 .hero small a { white-space: nowrap }
-.glass { position: relative; background: radial-gradient(ellipse at 50% 68%, #0b4137, transparent 51%) }
-.glass img { display: block; width: 100%; mix-blend-mode: screen }
-.glass::before, .glass::after { content: ""; position: absolute; inset: 12% 1%; border: 1px solid #64e1cf35; border-radius: 50%; transform: rotate(-26deg) }
-.glass::after { inset: 21% -3%; border-color: #64e1cf22 }
+.brand img { width: 1.45em }
+.brand i { color: #60efcc; font-style: normal }
+.art { aspect-ratio: 1 }
+.scene { display: block; width: 100%; height: auto }
+.hero small { font-size: 13px }
 .packages { display: grid; grid-template-columns: repeat(3, 1fr); padding: 32px 0; border-block: 1px solid var(--line) }
 .packages article { justify-content: center }
 .packages article + article { border-left: 1px solid var(--line) }
@@ -107,8 +108,8 @@ header a:hover, footer a:hover { color: var(--mint) }
   box-shadow: 0 22px 85px #0fc19318; font-size: clamp(12px, 1.12vw, 15px);
 }
 .window::before {
-  content: "QuantumOps"; display: block; font-weight: 700; padding: 1em 0 1em 3.6em;
-  background: url(q.svg) no-repeat 1.35em center / 1.5em, linear-gradient(110deg,#233532,#101b1c);
+  content: "BuildFinch"; display: block; font-weight: 700; padding: 1em 0 1em 3.6em;
+  background: url(finch.svg) no-repeat 1.35em center / 1.5em, linear-gradient(110deg,#233532,#101b1c);
   margin: 0 -4.35% 5%; border-radius: 14px 14px 0 0; border-bottom: 1px solid var(--line);
 }
 .window::after { content: "−　 □　 ×"; position: absolute; right: 1.5em; top: 1em; color: var(--muted) }
@@ -166,13 +167,8 @@ footer .wrap { padding-block: 36px; flex-wrap: wrap }
 }
 @media (prefers-reduced-motion: no-preference) {
   :root { scroll-behavior: smooth }
-  .glass img { animation: float 6s ease-in-out infinite alternate }
   .tour.in-view .window:not([hidden]) { animation: reveal .35s ease-out }
-  @keyframes float { to { translate: 0 -12px } }
   @keyframes reveal { from { opacity: 0; translate: 0 8px } }
-}
-@media (hover:hover) and (prefers-reduced-motion: no-preference) {
-  .glass:hover { background: radial-gradient(circle at var(--x,50%) var(--y,50%), #308674, transparent 33%), radial-gradient(ellipse at 50% 68%, #0b4137, transparent 51%) }
 }
 @media (max-width: 800px) {
   .bar { min-height: 64px; flex-wrap: wrap; gap: 14px }
@@ -180,11 +176,12 @@ footer .wrap { padding-block: 36px; flex-wrap: wrap }
   #menu:not([hidden]) { display: block; padding: 8px 2px; font-size: 20px }
   nav { order: 4; width: 100%; flex-wrap: wrap; padding-bottom: 14px }
   .bar:has(#menu[aria-expanded=false]:not([hidden])) nav { display: none }
-  .hero { grid-template-columns: 1fr; text-align: center; padding-top: 48px }
-  .hero h1 { font-size: clamp(42px, 12vw, 74px) }
-  .hero p { margin-inline: auto }
-  .hero .actions { justify-content: center }
-  .glass { width: min(100%, 420px); margin: 12px auto 0 }
+  .hero { grid-template-columns: 1fr; text-align: center; padding-top: 26px }
+  .hero h1 { font-size: clamp(38px, 11.4vw, 74px) }
+  .hero p { margin: .85em auto 1em }
+  .hero .actions { justify-content: center; gap: 10px }
+  .art { width: min(108%, 450px); justify-self: center; margin-top: 4px }
+  .hero small { font-size: 12px; margin-top: 8px }
   .packages, ol { grid-template-columns: 1fr; padding: 0 }
   .packages article { justify-content: start; padding: 16px 6% }
   .packages article + article { border: 0; border-top: 1px solid var(--line) }

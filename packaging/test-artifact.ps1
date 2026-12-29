@@ -28,7 +28,7 @@ $savedSigner = $env:QUANTUMOPS_UPDATE_SIGNING_KEY
 try {
     $root = $work.FullName
     $tools = $work.CreateSubdirectory('packaging').FullName
-    $src = $work.CreateSubdirectory('src/QuantumOps/Updates').FullName
+    $src = $work.CreateSubdirectory('src/BuildFinch/Updates').FullName
     $dir = $work.CreateSubdirectory('artifact').FullName
     foreach ($script in 'sign-artifact','Pipeline','UpdateManifest','ReleaseChecks','new-draft') {
         Copy-Item -LiteralPath "$PSScriptRoot/$script.ps1" -Destination $tools
@@ -37,7 +37,7 @@ try {
     $secret = [Convert]::ToBase64String($testKey.ExportPkcs8PrivateKey())
     Set-Content "$src/actions-public-key.txt" $pin
     function New-Fixture([string]$Number) {
-        Set-Content "$src/../QuantumOps.csproj" "<Project><PropertyGroup><Version>$Number</Version><PreviousRelease>3.5.1</PreviousRelease></PropertyGroup></Project>"
+        Set-Content "$src/../BuildFinch.csproj" "<Project><PropertyGroup><Version>$Number</Version><PreviousRelease>3.5.1</PreviousRelease></PropertyGroup></Project>"
         $lines = foreach ($name in Get-PackageNames $Number) {
             [IO.File]::WriteAllText("$dir/$name", $name)
             "$((Get-FileHash "$dir/$name").Hash)  $name"
@@ -71,7 +71,7 @@ try {
     $storeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mock.bytes))
     $inputs = @{Directory=$dir; StoreArtifactId=12345678901; StoreSha256=$storeHash}
     function Invoke-WebRequest($Uri,$Headers,$OutFile,$TimeoutSec) {
-        if ($Uri -cne 'https://api.github.com/repos/michealmueller/qops/actions/artifacts/12345678901/zip' -or
+        if ($Uri -cne 'https://api.github.com/repos/michealmueller/BuildFinch/actions/artifacts/12345678901/zip' -or
             $Headers.Authorization -cne 'Bearer test' -or (Split-Path $OutFile -Leaf) -cne $storeName) {
             throw 'Unexpected Store download'
         }

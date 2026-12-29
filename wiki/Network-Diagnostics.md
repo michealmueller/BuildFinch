@@ -13,8 +13,8 @@ Choose **Home → Network Diagnostics** to check a connection without signing in
 - **Network** indicates whether the system reports an available interface. A Wi-Fi connection alone cannot confirm internet access.
 - **DNS** shows whether the host resolved locally. A proxy can sometimes resolve a name even if the local lookup failed.
 - **Proxy** describes the system route for this site. Browsers can use different settings.
-- **HTTPS** shows the result of a GET request and the time to receive its headers. A redirect or error status means the site responded. QuantumOps does not follow redirects.
+- **HTTPS** shows the result of a GET request and the time to receive its headers. A redirect or error status means the site responded. BuildFinch does not follow redirects.
 
 If one site fails, try another known site. For recurring checks of services you manage, use [Service Monitor](Service-Monitor.md).
 
-QuantumOps keeps these results in the current view. The site, DNS resolver or proxy may log requests. Copied reports can remain in clipboard history.
+BuildFinch keeps these results in the current view. The site, DNS resolver or proxy may log requests. Copied reports can remain in clipboard history.

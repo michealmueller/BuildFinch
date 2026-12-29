@@ -1,6 +1,6 @@
-# QuantumOps user guide
+# BuildFinch user guide
 
-QuantumOps brings Expo builds, network diagnostics, service checks and time conversion to one desktop. Choose a task below. Only the Expo tools need an Expo account.
+BuildFinch brings Expo builds, network diagnostics, service checks and time conversion to one desktop. Choose a task below. Only the Expo tools need an Expo account.
 
 ![Home with four tools, search and pin controls](images/Home.png)
 

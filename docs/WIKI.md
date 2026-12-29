@@ -10,6 +10,6 @@ For a persistent preview, run `./docs/build-guides.ps1 -OutputDirectory dist/gui
 
 ## Publication
 
-The source of truth is the reviewed main branch. The Pages workflow builds the website with the guides at [Documentation](https://michealmueller.github.io/qops/docs/). Sync Wiki publishes the same guides to the [GitHub Wiki](https://github.com/michealmueller/qops/wiki) using the job's temporary token. The Wiki is a complete mirror. Rename or remove pages through pull requests. Direct edits to the Wiki are not imported.
+The source of truth is the reviewed main branch. The Pages workflow builds the website with the guides at [Documentation](https://michealmueller.github.io/BuildFinch/docs/). Sync Wiki publishes the same guides to the [GitHub Wiki](https://github.com/michealmueller/BuildFinch/wiki) using the job's temporary token. The Wiki is a complete mirror. Rename or remove pages through pull requests. Direct edits to the Wiki are not imported.
 
 Use **Actions → Sync Wiki → Run workflow** on main to retry. The first sync replaces the initial Home page. Later runs stop if the Wiki was edited outside the workflow. Review those changes and reconcile them into the source before updating the trusted starting commit in the workflow through review. Never force-push. If the Wiki is missing, check that Wikis are enabled and that GitHub has an initial Home page. For permission errors, check repository and organization Actions permissions for contents write access.

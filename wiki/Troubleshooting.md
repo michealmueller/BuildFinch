@@ -18,8 +18,8 @@ Check your network and VPN, then run **Check** on the affected service. Review i
 
 ## The installer or updater stops
 
-Check [package signing and checksums](https://michealmueller.github.io/qops/signing/) and **Updates → Update security**. Stop on a failed signature or checksum. On a managed device, ask your administrator about publisher requirements.
+Check [package signing and checksums](https://michealmueller.github.io/BuildFinch/signing/) and **Updates → Update security**. Stop on a failed signature or checksum. On a managed device, ask your administrator about publisher requirements.
 
 ## Report a problem
 
-Open **Settings → Run diagnostics**, then choose **Copy report**. Review it before sharing. Include the app version, operating system, steps and expected outcome in a [GitHub issue](https://github.com/michealmueller/qops/issues). Issues are public. Remove credentials, private URLs, project details and personal information.
+Open **Settings → Run diagnostics**, then choose **Copy report**. Review it before sharing. Include the app version, operating system, steps and expected outcome in a [GitHub issue](https://github.com/michealmueller/BuildFinch/issues). Issues are public. Remove credentials, private URLs, project details and personal information.

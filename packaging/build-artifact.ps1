@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Before)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/Pipeline.ps1"
-$project = 'src/QuantumOps/QuantumOps.csproj'
+$project = 'src/BuildFinch/BuildFinch.csproj'
 $current = ([xml](Get-Content $project -Raw)).Project.PropertyGroup
 $mode = Get-ReleaseMode $current.Version $Before $current.PreviousRelease
 $stage = (New-Item -ItemType Directory -Path "packaging/bin/artifact-$([guid]::NewGuid())").FullName

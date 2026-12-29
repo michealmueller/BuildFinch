@@ -7,7 +7,7 @@ Open **Home → Domain Health** or use Quick search. No Expo sign-in or API key 
 ## Check a domain
 
 1. Enter a bare domain such as `example.org` or an IP address. Leave out the scheme, port, path and credentials. For DKIM, enter the selector from the message signature’s `s=` field and use its signing domain.
-2. Choose **Run checks**. QuantumOps queries the device’s configured DNS servers and requests the host’s HTTPS root without following redirects. For an IP it requests reverse DNS (PTR). **Cancel** or leave the view to stop.
+2. Choose **Run checks**. BuildFinch queries the device’s configured DNS servers and requests the host’s HTTPS root without following redirects. For an IP it requests reverse DNS (PTR). **Cancel** or leave the view to stop.
 3. Review the HTTP status, certificate expiry, mail findings and DNS values. TTL is the remaining cache lifetime in seconds. A missing record is different from a lookup failure.
 4. To compare answers, enable **Compare DNS with Cloudflare and Google** before running. This sends the DNS names to both public resolvers. Avoid this option for internal names. Under DNS propagation, compare the record counts and shortest TTL from each resolver. Agreement covers only these resolvers at this moment. Caching and regional routing can produce different answers.
 
@@ -32,7 +32,7 @@ Lower MX preferences take priority. A null MX explicitly declines mail. The DNS 
 
 Enter a public sending IPv4 address or choose a resolved address after confirming it sends your mail. A website address or inbound mail server may be unrelated. Choose **Check reputation** to disclose the address through the selected DNS resolver to [PSBL](https://psbl.org/) for spam activity and [DroneBL](https://www.dronebl.org/classes) for network abuse. Providers and resolvers may log requests.
 
-The default **Device** resolver may filter blocklist responses. QuantumOps verifies each list with test records first. If you see **Unavailable**, you can choose **Cloudflare** or **Google** and retry if your network permits it. QuantumOps never switches to a public resolver automatically.
+The default **Device** resolver may filter blocklist responses. BuildFinch verifies each list with test records first. If you see **Unavailable**, you can choose **Cloudflare** or **Google** and retry if your network permits it. BuildFinch never switches to a public resolver automatically.
 
 **Not listed** applies only to that address and provider. **Restricted** means access was refused. **Unavailable** includes failed test lookups, timeouts and unrecognized replies. Check resolver access before retrying. A listing is a reason to investigate.
 
@@ -44,7 +44,7 @@ Select **Add to Service Monitor** after a scan to save the HTTPS root locally an
 
 ## Mail delivery and domain lookups
 
-For a domain, QuantumOps also checks the default BIMI logo location, the MTA-STS policy identifier and TLS-RPT reporting destinations in DNS. These are configuration checks. QuantumOps does not download logos, validate evidence certificates or send test mail. Missing optional policies are informational.
+For a domain, BuildFinch also checks the default BIMI logo location, the MTA-STS policy identifier and TLS-RPT reporting destinations in DNS. These are configuration checks. BuildFinch does not download logos, validate evidence certificates or send test mail. Missing optional policies are informational.
 
 Expand **Optional domain lookups** and select individual services before running. Collapse the section to clear the selections. These lookups skip IP addresses. Avoid using private names.
 

@@ -4,7 +4,7 @@ Open **Home** and type a tool name or purpose in the search field. Press Enter t
 
 ## Connect an Expo project
 
-1. Select **Open** on the Expo card. If you already have a working saved token, QuantumOps uses it.
+1. Select **Open** on the Expo card. If you already have a working saved token, BuildFinch uses it.
 2. Choose **Get a token** to open [Expo access tokens](https://expo.dev/settings/access-tokens). Create a personal token with the minimum project access you need.
 3. Paste it into the masked field and select **Connect to Expo**. Choose a project if prompted.
 4. Check the project name in the sidebar. Use the project selector to switch projects. Favorites and saved filters follow the project.

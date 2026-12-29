@@ -1,5 +1,5 @@
 name: Report a bug
-description: Tell us how to reproduce a problem in QuantumOps.
+description: Tell us how to reproduce a problem in BuildFinch.
 body:
   - type: markdown
     attributes:
@@ -8,7 +8,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: QuantumOps version
+      label: BuildFinch version
       description: Find the version in About.
     validations:
       required: true

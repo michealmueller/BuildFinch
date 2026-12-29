@@ -1,13 +1,13 @@
-# Testing QuantumOps
+# Testing BuildFinch
 
 Run locally from the project root with the .NET 10 SDK. With only .NET 11 installed, set `$env:DOTNET_ROLL_FORWARD='Major'` for the PowerShell session to allow the .NET 10 tests to run on runtime 11. If the machine has no package source configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to each command.
 
 ```sh
-dotnet test QuantumOps.slnx --collect:"XPlat Code Coverage"
+dotnet test BuildFinch.slnx --collect:"XPlat Code Coverage"
 dotnet run --project tests/Transfer
 ```
 
-For a faster local rerun after a successful solution build, use `dotnet test QuantumOps.slnx --no-build --collect:"XPlat Code Coverage"` and `dotnet run --no-build --project tests/Transfer`. Rebuild after changing code. To check only the toolbox during development, run `dotnet test tests/QuantumOps.Tests --filter "FullyQualifiedName~Toolbox|FullyQualifiedName~HomeSearch"`. Run the full suite before release.
+For a faster local rerun after a successful solution build, use `dotnet test BuildFinch.slnx --no-build --collect:"XPlat Code Coverage"` and `dotnet run --no-build --project tests/Transfer`. Rebuild after changing code. To check only the toolbox during development, run `dotnet test tests/BuildFinch.Tests --filter "FullyQualifiedName~Toolbox|FullyQualifiedName~HomeSearch"`. Run the full suite before release.
 
 Both commands work without Expo credentials. The transfer harness uses a temporary loopback listener bound to an OS-assigned port.
 
@@ -24,23 +24,23 @@ The [Domain Health smoke workflow](../.github/workflows/domain-smoke.yml) runs i
 
 ## xUnit v3 migration (SEC-002)
 
-The test project uses xUnit v3 with VSTest so the filters and Coverlet command above still work. Avalonia 11's packaged xUnit adapter depends on xUnit v2. The [test-only adapter](../tests/QuantumOps.Tests/HeadlessXunit.cs) runs `[AvaloniaFact]` and `[AvaloniaTheory]` cases on the Avalonia headless dispatcher. Keep UI tests on those attributes. When upgrading Avalonia, check whether its official adapter supports the selected xUnit version before replacing the local adapter.
+The test project uses xUnit v3 with VSTest so the filters and Coverlet command above still work. Avalonia 11's packaged xUnit adapter depends on xUnit v2. The [test-only adapter](../tests/BuildFinch.Tests/HeadlessXunit.cs) runs `[AvaloniaFact]` and `[AvaloniaTheory]` cases on the Avalonia headless dispatcher. Keep UI tests on those attributes. When upgrading Avalonia, check whether its official adapter supports the selected xUnit version before replacing the local adapter.
 
 On 26 December 2026, both the 3.6.2 baseline (`bf77680`) and the migrated Debug build passed the same 465 tests on Windows with SDK 11.0.101 and runtime 11.0.1. Both covered 6,156 of 6,653 lines and 4,011 of 4,948 branches. The migrated Release build also passed all 465 tests. The NuGet deprecation check went from five legacy packages to zero.
 
 After a solution build, repeat the dependency checks from the repository root.
 
 ```sh
-dotnet package list --project QuantumOps.slnx --no-restore --include-transitive --deprecated
-dotnet package list --project QuantumOps.slnx --no-restore --include-transitive --vulnerable
-dotnet package list --project tests/QuantumOps.Tests --no-restore --include-transitive
+dotnet package list --project BuildFinch.slnx --no-restore --include-transitive --deprecated
+dotnet package list --project BuildFinch.slnx --no-restore --include-transitive --vulnerable
+dotnet package list --project tests/BuildFinch.Tests --no-restore --include-transitive
 ```
 
 Check the output for all four projects, including any feed errors. In the test inventory, confirm that `xunit`, `xunit.assert`, `xunit.core`, `xunit.extensibility.core` and `xunit.extensibility.execution` are absent. Check the exact package names because the v3 packages share the same prefix.
 
 ## Release coverage map
 
-Use this map to choose focused tests during development. Run the whole solution for releases. The named suites are files in `tests/QuantumOps.Tests`.
+Use this map to choose focused tests during development. Run the whole solution for releases. The named suites are files in `tests/BuildFinch.Tests`.
 
 | Area | Automated checks |
 | --- | --- |
@@ -59,7 +59,7 @@ For native trials, use a disposable profile on each target OS. Verify credential
 
 ## 3.6.4 Service Monitor
 
-Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Headless tests exercise the group and status filters, search, single checks, paused rows and settings validation at the minimum window width. A loopback server accepts a request without responding to verify the configured timeout.
+Run `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~ServiceMonitor`. Headless tests exercise the group and status filters, search, single checks, paused rows and settings validation at the minimum window width. A loopback server accepts a request without responding to verify the configured timeout.
 
 Regression tests load a pre-3.6.4 profile, preserve historical latency classifications and change thresholds during a request. Simulated failures cover transient errors, threshold crossing across restarts, recovery after the 60-reading history rolls over and independent certificate warnings.
 
@@ -69,7 +69,7 @@ NavigationTests checks that System stays docked across Home, local tools and Exp
 
 ## 3.6 Service Monitor
 
-Run `dotnet test tests/QuantumOps.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
+Run `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
 
 The queue test pauses a waiting service as a check slot opens and verifies that only the next active service starts. Rename tests cover validation, cancellation, persistence, paused services and checks that finish during an edit.
 
@@ -79,7 +79,7 @@ Run `./packaging/test-artifact.ps1` for the version, transition, signing and dra
 
 ## 3.5 security and recovery
 
-Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `QUANTUMOPS_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
+Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `QUANTUMOPS_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
 
 In disposable OS test environments, compare the installed app with Settings diagnostics. Try rollback with an unavailable package and then with both versions published. Confirm the older version opens once, preferences survive, and automatic checks skip the version just left. On Windows, cancel the older installer after uninstall and verify the fallback reinstalls the current version. Check strict mode with unsigned and publisher-signed packages separately.
 
@@ -87,7 +87,7 @@ In disposable OS test environments, compare the installed app with Settings diag
 
 The Signature tests render the Updates card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
 
-Run `dotnet test QuantumOps.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
+Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
 
 - To include an anonymous live metadata check, set `QUANTUMOPS_TEST_PUBLIC_UPDATES=1` on the test process.
 - To verify a local release with the embedded key, set `QUANTUMOPS_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.

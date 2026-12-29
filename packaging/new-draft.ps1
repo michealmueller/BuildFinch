@@ -7,14 +7,14 @@ $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/Pipeline.ps1"
 if (!$env:GH_TOKEN) { throw 'A GitHub release token is required.' }
 $headers = @{Authorization="Bearer $env:GH_TOKEN"; 'User-Agent'='QuantumOps-Release'}
-$api = 'https://api.github.com/repos/michealmueller/qops'
+$api = 'https://api.github.com/repos/michealmueller/BuildFinch'
 function Read-GitHub([string]$Path) {
     Invoke-RestMethod -Uri "$api/$Path" -Headers $headers -MaximumRedirection 0
 }
 function Add-GitHub([string]$Path, [hashtable]$Body) {
     Invoke-RestMethod -Uri "$api/$Path" -Method Post -Headers $headers -MaximumRedirection 0 -ContentType 'application/json; charset=utf-8' -Body ($Body | ConvertTo-Json)
 }
-$project = ([xml](Get-Content "$PSScriptRoot/../src/QuantumOps/QuantumOps.csproj" -Raw)).Project.PropertyGroup
+$project = ([xml](Get-Content "$PSScriptRoot/../src/BuildFinch/BuildFinch.csproj" -Raw)).Project.PropertyGroup
 $version = $project.Version
 $previous = $project.PreviousRelease
 $sha = git rev-parse HEAD
@@ -40,7 +40,7 @@ if ($tag) {
         throw 'The existing tag does not match the build.'
     }
 } else {
-    $object = Add-GitHub 'git/tags' @{tag=$version;message="QuantumOps $version";type='commit';object=$sha}
+    $object = Add-GitHub 'git/tags' @{tag=$version;message="BuildFinch $version";type='commit';object=$sha}
     $null = Add-GitHub 'git/refs' @{ref="refs/tags/$version";sha=$object.sha}
 }
 if ($existing.Count) { $draft = $existing[0] }
@@ -51,7 +51,7 @@ $notes
 
 ## Installation
 
-Choose Updates → Check for updates in QuantumOps. In versions through 3.6.0, use About → Check for updates. If you missed the 3.5.1 signing transition, install the latest version manually from this release.
+Upgrading from standalone QuantumOps 3.9.5 or earlier? Quit the app and install the standalone package below manually once. The old updater cannot follow the repository move. BuildFinch keeps the QuantumOps filenames and local profile for compatibility. Future releases use Updates → Check for updates in BuildFinch.
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./QuantumOps/QuantumOps.
 
@@ -59,11 +59,11 @@ The unsigned MSIX is for Microsoft Store submission through Partner Center only.
 
 The update manifest is signed. The Windows MSI and macOS PKGs lack OS publisher signatures. The Mac apps are ad hoc signed and the installers are unnotarized. Strict publisher mode blocks these installers.
 "@
-    $draft = Add-GitHub 'releases' @{tag_name=$version;target_commitish=$sha;name="QuantumOps $version";body=$body;draft=$true;prerelease=$false}
+    $draft = Add-GitHub 'releases' @{tag_name=$version;target_commitish=$sha;name="BuildFinch $version";body=$body;draft=$true;prerelease=$false}
 }
 if (!$draft.draft -or $draft.tag_name -cne $version -or $draft.prerelease) { throw 'Unexpected release state.' }
 $id = [long]$draft.id
-$upload = "https://uploads.github.com/repos/michealmueller/qops/releases/$id/assets"
+$upload = "https://uploads.github.com/repos/michealmueller/BuildFinch/releases/$id/assets"
 foreach ($file in (@(Get-ChildItem -LiteralPath $Directory -File) + $store)) {
     $asset = $draft.assets | Where-Object name -CEQ $file.Name
     if (!$asset) {
@@ -76,4 +76,4 @@ foreach ($file in (@(Get-ChildItem -LiteralPath $Directory -File) + $store)) {
     if ($asset.digest -ne "sha256:$((Get-FileHash -LiteralPath $file.FullName).Hash)") { throw "Draft mismatch for $($file.Name)." }
 }
 Assert-ReleaseDraft (Read-GitHub "releases/$id") $version $Directory $store.FullName $StoreSha256
-Write-Output "Verified eight files for draft $version. Review and publish at https://github.com/michealmueller/qops/releases"
+Write-Output "Verified eight files for draft $version. Review and publish at https://github.com/michealmueller/BuildFinch/releases"

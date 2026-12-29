@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using QuantumOps;
+using BuildFinch;
 
 // Explicit opt-in only. Use a known checksum independent of the download.
 if (args is ["--live", var projectId, var buildId, var expected])

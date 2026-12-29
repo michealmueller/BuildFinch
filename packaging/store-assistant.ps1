@@ -53,7 +53,7 @@ $notes = Get-SubmissionNotes (Get-Content CHANGELOG.md) $baseline $v
 $partner = 'https://partner.microsoft.com/dashboard/apps-and-games/overview'
 if ($env:PRODUCT -cmatch '^[A-Z0-9]{12}$') { $partner = "https://partner.microsoft.com/dashboard/products/$env:PRODUCT/overview" }
 @(
-    "## QuantumOps $v for Microsoft Store"
+    "## BuildFinch $v for Microsoft Store"
     "[Download verified MSIX]($url) · [Partner Center]($partner)"
     "SHA-256 $hash"
     ''
@@ -62,7 +62,7 @@ if ($env:PRODUCT -cmatch '^[A-Z0-9]{12}$') { $partner = "https://partner.microso
     '~~~text'
     $notes
     '~~~'
-    '- [ ] Confirm baseline and select QuantumOps → Start update.'
+    '- [ ] Confirm the existing product identity and reserve the BuildFinch display name in Partner Center before submitting the renamed app.'
     '- [ ] Upload the verified MSIX and paste the reviewed notes.'
     '- [ ] Review and submit for certification. Update LAST_STORE_VERSION after submission.'
 ) >> $env:GITHUB_STEP_SUMMARY

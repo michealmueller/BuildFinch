@@ -2,12 +2,12 @@
 
 QuantumOps is licensed under the [MIT License](LICENSE). Keep the copyright
 and permission notices with copies and substantial portions of the software.
-Contributions must be compatible with MIT. The [repository](https://github.com/michealmueller/qops) and its releases are public.
+Contributions must be compatible with MIT. The [repository](https://github.com/michealmueller/BuildFinch) and its releases are public.
 
 1. Start from the current main branch. Create a short-lived branch for your change.
 2. Use fictional accounts, projects and build records in tests. Keep real credentials,
    private identifiers, customer files, local profiles and installers out of Git.
-3. Run `dotnet test QuantumOps.slnx`, `dotnet run --project tests/Transfer` and
+3. Run `dotnet test BuildFinch.slnx`, `dotnet run --project tests/Transfer` and
    `pwsh ./packaging/test-readiness.ps1`. On Windows, run `dotnet run --project tests/TraySmoke`
    after tray changes. See the [test guide](docs/TESTING.md) for SDK requirements.
 4. Run `gitleaks git --redact=100 --log-opts=--all .` locally. The Secret scan workflow
@@ -22,7 +22,7 @@ exposed credentials at the provider and coordinate cleanup before pushing fixes.
 
 The [Pages workflow](.github/workflows/pages.yml) publishes `pages/` from
 `main`. Keep project documentation in `docs/`. Treat every file in
-`pages/` as public. Keep links relative to support the `/qops/` base
+`pages/` as public. Keep links relative to support the `/BuildFinch/` base
 path and preserve `privacy/` as a stable URL for the Store listing. The
 homepage gets package links from the latest complete stable GitHub release.
 Review the signing notice and privacy policy when app behavior changes.

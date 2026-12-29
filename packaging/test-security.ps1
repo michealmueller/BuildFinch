@@ -1,7 +1,7 @@
 # Offline tests. Never submit a release, start an MSI or access the production signing key.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/ReleaseChecks.ps1"
-. "$PSScriptRoot/../src/QuantumOps/Updates/WindowsRollback.ps1"
+. "$PSScriptRoot/../src/BuildFinch/Updates/WindowsRollback.ps1"
 function Assert-SecurityResult([bool]$Result, [string]$Label) {
     if (!$Result) { throw "Failed $Label" }
     Write-Output "Passed $Label"

@@ -64,10 +64,10 @@ try {
         $commands[5] -like "productbuild --distribution *Distribution.xml --package-path * --resources *Resources --sign $installer --timestamp *" -and
         $commands[6] -eq "pkgutil --check-signature $output") 'Mac installer signature and upgrade identity'
     $presentation = ([xml](Get-Content "$($staging.FullName)/Distribution.xml" -Raw)).DocumentElement
-    Assert-Result ($presentation.welcome.file -eq 'Welcome.rtf' -and $presentation.title -eq 'QuantumOps 3.0.0' -and
+    Assert-Result ($presentation.welcome.file -eq 'Welcome.rtf' -and $presentation.title -eq 'BuildFinch 3.0.0' -and
         $presentation.options.hostArchitectures -eq 'arm64' -and $presentation.'pkg-ref'.InnerText -eq '#QuantumOps-arm64.pkg' -and
         $presentation.'volume-check'.'allowed-os-versions'.'os-version'.min -eq '15.0' -and
-        (Get-Content "$($staging.FullName)/Resources/Welcome.rtf" -Raw).Contains('Install QuantumOps 3.0.0')) 'signed Mac installer welcome and component reference'
+        (Get-Content "$($staging.FullName)/Resources/Welcome.rtf" -Raw).Contains('Install BuildFinch 3.0.0')) 'signed Mac installer welcome and component reference'
     Assert-Result ($commands[7] -like 'xcrun notarytool submit *--keychain-profile example --wait --output-format json' -and
         $commands[8] -eq "xcrun stapler staple $output" -and $commands[9] -eq "xcrun stapler validate $output" -and
         $commands[10] -like 'spctl --assess --type install *') 'notarize, staple, validate and assess'

@@ -1,5 +1,5 @@
 # The same checked-in wordmark is used on every host. No system font is required to package it.
-$signatureImage = "$PSScriptRoot/../src/QuantumOps/Updates/Signature.png"
+$signatureImage = "$PSScriptRoot/../src/BuildFinch/Updates/Signature.png"
 
 function Export-SetupBanner([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -16,9 +16,9 @@ function Set-MacPresentation([string]$Distribution, [string]$Version, [string]$A
     $welcome = @"
 {\rtf1\ansi{\fonttbl{\f0 Helvetica;}}
 {\pict\pngblip\picw1500\pich300\picwgoal6800\pichgoal1360 $image}\par
-\pard\sb260\sa160\f0\fs34\b Install QuantumOps $Version\b0\par
-\fs26 This installer places QuantumOps in Applications. Your projects and preferences stay on this Mac.\par
-Close QuantumOps before continuing. The app will reopen after installation.\par}
+\pard\sb260\sa160\f0\fs34\b Install BuildFinch $Version\b0\par
+\fs26 This installer places BuildFinch (QuantumOps.app) in Applications. Your projects and preferences stay on this Mac.\par
+Close BuildFinch or QuantumOps before continuing. The app will reopen after installation.\par}
 "@
     [IO.File]::WriteAllText("$resources/Welcome.rtf",$welcome)
     $xml = [xml](Get-Content -LiteralPath $Distribution -Raw)
@@ -35,7 +35,7 @@ Close QuantumOps before continuing. The app will reopen after installation.\par}
     }
     $title = $root.SelectSingleNode('title')
     if (!$title) { $title = $root.PrependChild($xml.CreateElement('title')) }
-    $title.InnerText = "QuantumOps $Version"
+    $title.InnerText = "BuildFinch $Version"
     $page = $xml.CreateElement('welcome')
     $page.SetAttribute('file','Welcome.rtf')
     [void]$root.InsertAfter($page,$title)

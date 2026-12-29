@@ -10,14 +10,14 @@ $PSNativeCommandUseErrorActionPreference = $true
 if (!$IsMacOS) { throw 'A Mac is required to sign and notarize the installer.' }
 . "$PSScriptRoot/Signing.ps1"
 $root = Split-Path $PSScriptRoot
-$version = ([xml](Get-Content "$root/src/QuantumOps/QuantumOps.csproj" -Raw)).Project.PropertyGroup.Version
+$version = ([xml](Get-Content "$root/src/BuildFinch/BuildFinch.csproj" -Raw)).Project.PropertyGroup.Version
 $out = (New-Item -ItemType Directory -Force "$root/dist/signed").FullName
 foreach ($rid in $Targets) {
     $work = (New-Item -ItemType Directory -Force "$PSScriptRoot/bin/$([guid]::NewGuid())").FullName
     $app = "$work/QuantumOps.app"
-    dotnet publish "$root/src/QuantumOps" -c Release -r $rid --self-contained -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o "$app/Contents/MacOS"
+    dotnet publish "$root/src/BuildFinch" -c Release -r $rid --self-contained -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o "$app/Contents/MacOS"
     New-Item -ItemType Directory "$app/Contents/Resources" | Out-Null
-    Copy-Item "$PSScriptRoot/QuantumOps.icns" "$app/Contents/Resources/"
+    Copy-Item "$PSScriptRoot/BuildFinch.icns" "$app/Contents/Resources/"
     Move-Item -LiteralPath "$app/Contents/MacOS/QuantumOps-LICENSE.txt" -Destination "$app/Contents/Resources/"
     Move-Item -LiteralPath "$app/Contents/MacOS/DnsClient-LICENSE.txt" -Destination "$app/Contents/Resources/"
     (Get-Content "$PSScriptRoot/Info.plist" -Raw).Replace('@VERSION@',$version) |

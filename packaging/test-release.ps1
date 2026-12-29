@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/ReleaseChecks.ps1"
 $folder = (Resolve-Path -LiteralPath $Directory).Path
-$version = ([xml](Get-Content "$PSScriptRoot/../src/QuantumOps/QuantumOps.csproj" -Raw)).Project.PropertyGroup.Version
+$version = ([xml](Get-Content "$PSScriptRoot/../src/BuildFinch/BuildFinch.csproj" -Raw)).Project.PropertyGroup.Version
 $publicKey = Get-ReleasePublicKey $version
 $publishers = Get-ReleasePublishers $folder $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
 Assert-ReleaseFiles $folder $version $publicKey $publishers
@@ -17,8 +17,8 @@ if ($StorePackage -or $StoreSha256 -or $DraftId -gt 0) {
 }
 if ($Publish -and $DraftId -le 0) { throw 'Supply a positive GitHub draft ID for publishing.' }
 if ($DraftId -le 0) { return }
-$repo = 'https://github.com/michealmueller/qops.git'
-$api = 'https://api.github.com/repos/michealmueller/qops'
+$repo = 'https://github.com/michealmueller/BuildFinch.git'
+$api = 'https://api.github.com/repos/michealmueller/BuildFinch'
 $commit = git -C "$PSScriptRoot/.." rev-parse HEAD
 if ((git -C "$PSScriptRoot/.." status --porcelain) -or
     !(git ls-remote $repo "refs/tags/$version^{}" | Where-Object { $_.StartsWith($commit) }) -or

@@ -13,7 +13,7 @@ if ([string]::IsNullOrWhiteSpace($IdentityName) -or [string]::IsNullOrWhiteSpace
     throw 'Set all three Microsoft Store identity variables. Sample identities are for -TestOnly builds.'
 }
 $root = Split-Path $PSScriptRoot
-$project = "$root/src/QuantumOps/QuantumOps.csproj"
+$project = "$root/src/BuildFinch/BuildFinch.csproj"
 $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
 $kits = [Environment]::GetFolderPath('ProgramFilesX86')
 $sdk = Get-ChildItem "$kits\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
@@ -34,7 +34,7 @@ try {
 
     Add-Type -AssemblyName System.Drawing
     $assets = New-Item -ItemType Directory -Path "$layout/Assets"
-    $icon = [Drawing.Icon]::new("$root/src/QuantumOps/QuantumOps.ico", 256, 256)
+    $icon = [Drawing.Icon]::new("$root/src/BuildFinch/BuildFinch.ico", 256, 256)
     $source = $icon.ToBitmap()
     try {
         foreach ($size in 44, 50, 150) {

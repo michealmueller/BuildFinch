@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QuantumOps · Desktop manager for Expo and EAS builds</title>
+  <title>BuildFinch · Desktop manager for Expo and EAS builds</title>
   <meta name="description" content="Track Expo EAS builds, inspect failed builds, automate downloads and review costs on Windows, macOS and Linux. Free and open source.">
-  <link rel="canonical" href="https://michealmueller.github.io/qops/">
+  <link rel="canonical" href="https://michealmueller.github.io/BuildFinch/">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://michealmueller.github.io/qops/">
-  <meta property="og:title" content="QuantumOps · Manage your Expo builds from your desktop">
+  <meta property="og:url" content="https://michealmueller.github.io/BuildFinch/">
+  <meta property="og:title" content="BuildFinch · Manage your Expo builds from your desktop">
   <meta property="og:description" content="Watch up to five Expo projects, investigate failed EAS builds and download new packages automatically. Free for Windows, macOS and Linux.">
-  <meta property="og:image" content="https://michealmueller.github.io/qops/docs/images/Dashboard.png">
-  <meta property="og:image:alt" content="QuantumOps dashboard showing recent Expo builds and available packages">
+  <meta property="og:image" content="https://michealmueller.github.io/BuildFinch/docs/images/Dashboard.png">
+  <meta property="og:image:alt" content="BuildFinch dashboard showing recent Expo builds and available packages">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050c0d">
-  <link rel="icon" href="assets/q.svg">
-  <link rel="stylesheet" href="assets/site.css?v=demo">
-  <script type="module" src="assets/site.js?v=demo"></script>
+  <link rel="icon" href="assets/finch.svg">
+  <link rel="stylesheet" href="assets/site.css?v=finch">
+  <script type="module" src="assets/site.js?v=finch"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header><div class="bar wrap">
-    <a class="brand" href="./"><img src="assets/q.svg" alt="">QuantumOps</a>
+    <a class="brand" href="./"><img src="assets/finch.svg" alt=""><span>Build<i>Finch</i></span></a>
     <nav id="nav" aria-label="Main">
       <a href="#features">Features</a><a href="downloads/">Downloads</a><a href="#guide">Quick start</a><a href="docs/">Documentation</a><a href="privacy/">Privacy</a>
     </nav>
-    <a class="github" href="https://github.com/michealmueller/qops"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"/></svg> GitHub <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
+    <a class="github" href="https://github.com/michealmueller/BuildFinch"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"/></svg> GitHub <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
     <button hidden type="button" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
   </div></header>
   <main id="main">
@@ -34,38 +34,63 @@
         <h1 id="title">Manage your <br><span>Expo builds</span> <span class="ending">from your desktop.</span></h1>
         <p>Watch up to five Expo projects, investigate failed EAS builds and download new builds automatically.</p>
         <div class="actions">
-          <a class="button" id="primary" href="downloads/"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get QuantumOps</span></a>
+          <a class="button" id="primary" href="downloads/"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get BuildFinch</span></a>
           <a href="#demo">Watch the 60-second demo</a>
         </div>
-        <small>Free and open source · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a> · <a href="signing/">Installer signatures</a></small>
+        <small>Free and open source · <a href="https://github.com/michealmueller/BuildFinch/releases/latest" data-version>Latest release</a> · <a href="signing/">Installer signatures</a></small>
       </div>
-      <div class="glass" aria-hidden="true"><img src="assets/glass.png" fetchpriority="high" alt=""></div>
+      <div class="art" aria-label="Android preview build 84 progresses from queued to ready to download." role="img">
+        <svg viewBox="0 0 600 600" class="scene" width="600" height="600" aria-hidden="true">
+        <defs><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#5be3cb" opacity=".23"/></pattern>
+        <radialGradient id="aura"><stop stop-color="#0fb699" stop-opacity=".29"/><stop offset="1" stop-color="#0fb699" stop-opacity="0"/></radialGradient>
+        <linearGradient id="plate" x2="0.92" y2="1"><stop stop-color="#1c3736"/><stop offset=".47" stop-color="#122423"/><stop offset="1" stop-color="#0b191a"/></linearGradient>
+        <linearGradient id="edge" x2=".4" y2="1"><stop stop-color="#63d4bb"/><stop offset="1" stop-color="#28423f"/></linearGradient>
+        <filter id="shadow" x="-30%" width="165%" y="-40%" height="200%"><feDropShadow dx="0" dy="15" stdDeviation="16" flood-color="#000" flood-opacity=".47"/></filter>
+        <g id="done"><circle r="15" fill="#67ead1"/><path d="M-6 0l4 4 8-9" stroke="#072623" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></defs>
+        <ellipse cx="310" cy="255" rx="290" ry="246" fill="url(#aura)"/>
+        <rect width="600" height="600" fill="url(#grid)" style="mask-image:radial-gradient(ellipse,black 34%,transparent 72%)"/>
+        <path d="M20 258 C91 244 191 167 134 146 C85 130 93 253 224 233" stroke="#6bdfc5" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>
+        <circle cx="79" cy="234" r="5" fill="#65eccb"/>
+        <g fill="#acfce6"><path d="M457 122q0 15 14 16q-14 1-14 16q-1-15-15-16q14-1 15-16M212 84q1 10 11 11q-10 1-11 11q-1-10-11-11q10-1 11-11"/><circle cx="485" cy="193" r="3"/></g>
+        <image href="assets/finch.svg" x="224" y="65" width="204" height="170"/>
+        <g filter="url(#shadow)"><rect x="45" y="264" width="476" height="218" rx="23" fill="url(#plate)" stroke="url(#edge)" stroke-width="1.5"/></g>
+        <g transform="translate(77 296)" fill="none" stroke="#63e4cc" stroke-width="2.6" stroke-linejoin="round"><path d="M0 9L17 0 34 9 17 18Z M0 17L17 26 34 17 M0 25L17 34 34 25"/></g>
+        <g font-family="Inter,sans-serif" font-weight="650" fill="#f3fbfa">
+        <text x="128" y="311" font-size="22" letter-spacing="-.5">Android build #84</text>
+        <text x="128" y="336" font-size="15" fill="#b1c9c6" font-weight="450">sample-mobile  ·  Preview</text>
+        <text x="484" y="310" font-size="15" text-anchor="end" fill="#abc3bf" font-weight="500">5m 05s</text>
+        <path d="M126 383H440" stroke="#54dac1" stroke-width="3"/><use href="#done" x="126" y="383"/><use href="#done" x="283" y="383"/><circle cx="440" cy="383" r="23" fill="#52e5c9" fill-opacity=".15"/><use href="#done" x="440" y="383"/>
+        <g font-size="16" text-anchor="middle"><text x="126" y="425">Queued</text><text x="283" y="425">Building</text><text x="440" y="425" fill="#64e1cf">Finished</text></g>
+        <g filter="url(#shadow)"><rect x="183" y="453" width="384" height="96" rx="19" fill="#183835" stroke="#438778"/></g>
+        <rect x="204" y="473" width="56" height="56" rx="15" fill="#081a19"/><image href="assets/finch.svg" x="212" y="483" width="41" height="35"/>
+        <text x="276" y="497" font-size="19" letter-spacing="-.3">APK ready to download</text><text x="276" y="521" font-size="15" font-weight="450" fill="#bdd3d1">Android  ·  2.4.0 (84)</text>
+        <path d="M529 487v19m-8-8 8 8 8-8m-19 8v8h22v-8" stroke="#64e1cf" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg></div>
     </section>
     <section class="wrap" id="downloads" aria-label="Downloads">
       <div class="packages">
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/qops/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
-        <article id="mac"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/qops/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article id="mac"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
       </div>
-      <p class="release"><a href="downloads/">All downloads</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
+      <p class="release"><a href="downloads/">All downloads</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/BuildFinch/releases">Release history</a></p>
     </section>
-    <section class="wrap" id="demo" aria-label="QuantumOps video demo">
+    <section class="wrap" id="demo" aria-label="BuildFinch video demo">
       <button type="button" hidden>
-        <img src="assets/demo-poster.webp" width="1600" height="900" alt="Play the 60-second QuantumOps demo">
+        <img src="assets/demo-poster.webp" width="1600" height="900" alt="Play the 60-second BuildFinch demo">
       </button>
       <video controls playsinline preload="none" width="1600" height="900"
-             aria-label="Manage Expo builds in QuantumOps in 60 seconds" aria-describedby="demo-description"
-             poster="assets/demo-poster.webp" src="assets/quantumops-demo.mp4">
-        <a href="assets/quantumops-demo.mp4">Watch the demo as an MP4</a>
+             aria-label="Manage Expo builds in BuildFinch in 60 seconds" aria-describedby="demo-description"
+             poster="assets/demo-poster.webp" src="assets/buildfinch-demo.mp4">
+        <a href="assets/buildfinch-demo.mp4">Watch the demo as an MP4</a>
       </video>
-      <p id="demo-description">Silent demo with sample data · <a href="assets/quantumops-demo.mp4" download>Download MP4</a> · <a href="#features">Take the interactive tour</a></p>
+      <p id="demo-description">Silent demo with sample data · <a href="assets/buildfinch-demo.mp4" download>Download MP4</a> · <a href="#features">Take the interactive tour</a></p>
       <details>
         <summary>Read the demo transcript</summary>
-        <p>In QuantumOps, open Dashboard to see available packages and recent failures. Choose Watch projects to follow up to five Expo projects for this session. In the demo, two projects appear together.</p>
+        <p>In BuildFinch, open Dashboard to see available packages and recent failures. Choose Watch projects to follow up to five Expo projects for this session. In the demo, two projects appear together.</p>
         <p>Android build 83 failed. In Builds, open Details + QR, then Build logs. Select Errors only. The compiler couldn’t find CartTotal in Checkout.kt. Compare build 83 with build 84, which finished successfully and has an APK ready to download.</p>
-        <p>In Downloads, choose a folder and open Automation. Enable automatic downloads, select Android and Preview, and save the rule. QuantumOps queues new matching builds when the project refreshes.</p>
+        <p>In Downloads, choose a folder and open Automation. Enable automatic downloads, select Android and Preview, and save the rule. BuildFinch queues new matching builds when the project refreshes.</p>
         <p>With Expo usage access, open Costs &amp; budgets to review estimated spending and retries. In Service Monitor, check whether the sample checkout service is online and review its response times.</p>
-        <p>QuantumOps is free and open source for Windows, macOS and Linux.</p>
+        <p>BuildFinch is free and open source for Windows, macOS and Linux.</p>
       </details>
     </section>
     <section class="wrap showcase" id="features" aria-label="Feature tour">
@@ -87,7 +112,7 @@
               <tr><td>Android</td><td>2.3.9 (82)</td><td>Preview</td><td>Finished</td></tr>
               <tr><td>iOS</td><td>2.3.8 (81)</td><td>Preview</td><td>Finished</td></tr>
             </tbody>
-          </table><div class="toast"><img src="assets/q.svg" alt="">Android build ready</div>
+          </table><div class="toast"><img src="assets/finch.svg" alt="">Android build ready</div>
         </div>
       </article>
       <article>
@@ -167,7 +192,7 @@
       </article>
       <article>
         <button aria-controls="view-6" aria-expanded="false"><span>07</span>Choose alerts</button>
-        <p>Keep QuantumOps in the tray and get notified when a build finishes or fails.</p>
+        <p>Keep BuildFinch in the tray and get notified when a build finishes or fails.</p>
         <div class="window" id="view-6" aria-label="Example Notifications" role="group">
           <h3>Notifications</h3>
           <table>
@@ -276,28 +301,28 @@
     </section>
     <section class="wrap">
       <details id="signing" open><summary>Installer signatures</summary>
-        <p>QuantumOps verifies a signed manifest for in-app updates. Windows and macOS installers lack publisher signatures, so your operating system may block installation. Read the <a href="signing/">code signing policy</a> to learn how to check your download.</p>
+        <p>BuildFinch verifies a signed manifest for in-app updates. Windows and macOS installers lack publisher signatures, so your operating system may block installation. Read the <a href="signing/">code signing policy</a> to learn how to check your download.</p>
       </details>
-      <details id="access"><summary>How does QuantumOps use my Expo token?</summary>
-        <p>QuantumOps connects directly to Expo with your account permissions. Treat your token like a password. You can revoke it in <a href="https://expo.dev/settings/access-tokens">Expo account settings</a>.</p>
-        <p>QuantumOps uses your operating system’s credential store when available. To keep the token in memory, turn on <a href="docs/Privacy-and-Security.html#session-mode-and-retention">session-only mode</a> in Settings → Privacy Center, quit completely and restart before connecting. Automatic downloads are disabled in this mode.</p>
+      <details id="access"><summary>How does BuildFinch use my Expo token?</summary>
+        <p>BuildFinch connects directly to Expo with your account permissions. Treat your token like a password. You can revoke it in <a href="https://expo.dev/settings/access-tokens">Expo account settings</a>.</p>
+        <p>BuildFinch uses your operating system’s credential store when available. To keep the token in memory, turn on <a href="docs/Privacy-and-Security.html#session-mode-and-retention">session-only mode</a> in Settings → Privacy Center, quit completely and restart before connecting. Automatic downloads are disabled in this mode.</p>
       </details>
     </section>
     <section class="wrap block" id="guide">
       <p class="kicker">Quick start</p>
       <h2>Connect your first project</h2>
       <ol>
-        <li><h3>Install QuantumOps</h3><p>Quit any running copy, then open the installer for your platform. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p></li>
-        <li><h3>Connect to Expo</h3><p>Open <b>Expo</b> from Home. Choose <b>Get a token</b> to create a personal access token in Expo. Paste it into QuantumOps and select <b>Connect to Expo</b>.</p></li>
+        <li><h3>Install BuildFinch</h3><p>Upgrading from QuantumOps? Quit the tray app and install manually once. Open the installer for your platform. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p></li>
+        <li><h3>Connect to Expo</h3><p>Open <b>Expo</b> from Home. Choose <b>Get a token</b> to create a personal access token in Expo. Paste it into BuildFinch and select <b>Connect to Expo</b>.</p></li>
         <li><h3>Choose a project</h3><p>Open <b>Builds</b> in a project you can access. Download a finished build or choose <b>Details + QR → Build logs</b> to investigate a failure.</p></li>
       </ol>
-      <a href="docs/">Read the full guide</a> · <a href="docs/Troubleshooting.html">Troubleshooting</a> · <a href="https://github.com/michealmueller/qops/issues/new?template=feedback.yml">Share your first experience</a>
+      <a href="docs/">Read the full guide</a> · <a href="docs/Troubleshooting.html">Troubleshooting</a> · <a href="https://github.com/michealmueller/BuildFinch/issues/new?template=feedback.yml">Share your first experience</a>
     </section>
   </main>
   <footer><div class="wrap">
-    <a href="./" class="brand"><img alt="" src="assets/q.svg">QuantumOps</a>
+    <a href="./" class="brand"><img alt="" src="assets/finch.svg"><span>Build<i>Finch</i></span></a>
     <a href="privacy/">Privacy policy</a><a href="signing/">Code signing policy</a>
-    <a href="https://github.com/michealmueller/qops/issues/new/choose">Get help or give feedback</a><a href="https://github.com/michealmueller/qops/blob/main/LICENSE">MIT License</a>
+    <a href="https://github.com/michealmueller/BuildFinch/issues/new/choose">Get help or give feedback</a><a href="https://github.com/michealmueller/BuildFinch/blob/main/LICENSE">MIT License</a>
   </div></footer>
 </body>
 </html>

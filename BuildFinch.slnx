@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/BuildFinch/BuildFinch.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/DomainSmoke/DomainSmoke.csproj" />
+    <Project Path="tests/BuildFinch.Tests/BuildFinch.Tests.csproj" />
+    <Project Path="tests/Transfer/Transfer.csproj" />
+    <Project Path="tests/TraySmoke/TraySmoke.csproj" />
+  </Folder>
+</Solution>
