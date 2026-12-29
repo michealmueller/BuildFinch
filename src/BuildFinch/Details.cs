@@ -42,40 +42,7 @@ partial class MainWindow
     {
         var dismiss = ActionButton("Close");
         dismiss.Click += (_, _) => HideDetails();
-        var info = new StackPanel { Spacing = 12 };
-        void Field(string name, string? value)
-        {
-            var text = new SelectableTextBlock
-            {
-                Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
-                TextWrapping = TextWrapping.Wrap, Foreground = Color(Ink), FontSize = 14
-            };
-            info.Children.Add(LineUp("124,*", Label(name, 13, Muted), text));
-        }
-        string? Local(DateTimeOffset? time) => time?.ToLocalTime().ToString("MMM d, yyyy  HH:mm:ss zzz");
-        Field("Build ID", b.Id);
-        Field("Environment", b.EnvironmentName);
-        Field("Profile", b.BuildProfile);
-        Field("Channel", b.Channel);
-        Field("Distribution", b.Distribution);
-        Field("Status", b.StatusName);
-        if (b.Status == "ERRORED")
-        {
-            Field("Error code", b.ErrorCode ?? "Unspecified");
-            info.Children.Add(Box(Description(DiagnosticHint(b)), "#FFECE6", new(12), 8));
-        }
-        if (b.QueueDurationMs >= 0) Field("Queue time", BuildStatistics.Duration(b.QueueDurationMs));
-        if (b.BuildDurationMs > 0) Field("Build time", BuildStatistics.Duration(b.BuildDurationMs));
-        Field("Archive", b.IsExpired ? "Expired" : b.FileType?.ToUpperInvariant() ?? "Unavailable");
-        Field("Created", Local(b.CreatedAt));
-        Field("Completed", Local(b.CompletedAt));
-        if (b.CompletedAt is { } end && end >= b.CreatedAt)
-            Field("Total elapsed", (end - b.CreatedAt).ToString("c"));
-        Field("Expires", b.Remaining is { } left ? $"{Local(b.ExpirationDate)}  ·  {left}" : Local(b.ExpirationDate));
-        Field("Started by", b.InitiatedBy);
-        Field("Commit", b.GitCommitHash);
-        Field("Message", b.GitCommitMessage);
-
+        var info = BuildFields(b);
         var side = new StackPanel { Spacing = 12 };
         var png = QrPng(b);
         if (png != null)
@@ -124,6 +91,45 @@ partial class MainWindow
         content.Children.Add(top);
         content.Children.Add(new ScrollViewer { Content = body });
         ShowOverlay(content, dismiss, from, 840);
+    }
+
+    StackPanel BuildFields(Build b)
+    {
+        var info = new StackPanel { Spacing = 12 };
+        void Field(string name, string? value)
+        {
+            var text = new SelectableTextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(value) ? "—" : value,
+                TextWrapping = TextWrapping.Wrap, Foreground = Color(Ink), FontSize = 14
+            };
+            info.Children.Add(LineUp("124,*", Label(name, 13, Muted), text));
+        }
+        string? Local(DateTimeOffset? time) => time?.ToLocalTime().ToString("MMM d, yyyy  HH:mm:ss zzz");
+        Field("Build ID", b.Id);
+        Field("Environment", b.EnvironmentName);
+        Field("Profile", b.BuildProfile);
+        Field("Channel", b.Channel);
+        Field("Distribution", b.Distribution);
+        Field("Status", b.StatusName);
+        if (b.Status == "ERRORED")
+        {
+            Field("Error code", b.ErrorCode ?? "Unspecified");
+            info.Children.Add(Box(Description(DiagnosticHint(b)), "#FFECE6", new(12), 8));
+        }
+        if (b.QueueDurationMs >= 0) Field("Queue time", BuildStatistics.Duration(b.QueueDurationMs));
+        if (b.BuildDurationMs > 0) Field("Build time", BuildStatistics.Duration(b.BuildDurationMs));
+        Field("Archive", b.IsExpired ? "Expired" : b.FileType?.ToUpperInvariant() ?? "Unavailable");
+        Field("Created", Local(b.CreatedAt));
+        Field("Completed", Local(b.CompletedAt));
+        if (b.CompletedAt is { } end && end >= b.CreatedAt)
+            Field("Total elapsed", (end - b.CreatedAt).ToString("c"));
+        Field("Expires", b.Remaining is { } left ? $"{Local(b.ExpirationDate)}  ·  {left}" : Local(b.ExpirationDate));
+        Field("Started by", b.InitiatedBy);
+        Field("Commit", b.GitCommitHash);
+        Field("Message", b.GitCommitMessage);
+
+        return info;
     }
 
     async Task<bool> CopyText(string? text)

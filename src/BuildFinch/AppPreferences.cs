@@ -45,7 +45,7 @@ record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool 
     bool StartHidden = false, bool CacheBuilds = false, bool SidebarCollapsed = false, bool AutoUpdates = true,
     bool MinimizeToTaskbar = false, bool TrayTipDismissed = false, bool BackgroundConfirmed = false,
     bool WeeklyUpdates = false, bool DownloadUpdates = true, string[]? PinnedTools = null,
-    string? DismissedRelease = null);
+    string? DismissedRelease = null, bool Workbench = false);
 
 sealed class AppPreferences
 {

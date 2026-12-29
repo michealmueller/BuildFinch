@@ -69,10 +69,15 @@ partial class MainWindow
         TextBlock Tip(string text) => new() { Text = text, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 19 };
         var theme = Filter(164, AppPreferences.Themes);
         theme.SelectedItem = configuration.Value.Theme;
+        var layout = Filter(164, "Classic", "Workbench");
+        layout.SelectedIndex = configuration.Value.Workbench ? 1 : 0;
+        Avalonia.Automation.AutomationProperties.SetName(layout, "Builds layout");
         var start = Filter(164, AppPreferences.Pages.Where(page => page != "Home").ToArray());
         start.SelectedItem = ExpoStartPage;
         var appSettings = Stack(false, 14, Label("Preferences", 19, Ink, true),
-            LineUp("*,Auto", Label("Appearance"), theme), LineUp("*,Auto", Label("Open with Expo"), start));
+            LineUp("*,Auto", Label("Appearance"), theme),
+            LineUp("*,Auto", Label("Builds layout"), layout),
+            LineUp("*,Auto", Label("Open with Expo"), start));
         void Store(AppOptions next, string message)
         {
             if (restoring) return;
@@ -84,6 +89,11 @@ partial class MainWindow
         theme.SelectionChanged += (_, _) =>
         {
             if (theme.SelectedItem is string value) Store(configuration.Value with { Theme = value }, "Appearance updated.");
+        };
+        layout.SelectionChanged += (_, _) =>
+        {
+            if (layout.SelectedIndex >= 0)
+                Store(configuration.Value with { Workbench = layout.SelectedIndex == 1 }, "Layout updated. Open Builds to view it.");
         };
         start.SelectionChanged += (_, _) =>
         {
@@ -113,6 +123,7 @@ partial class MainWindow
         var backup = BackupPanel(() =>
         {
             theme.SelectedItem = configuration.Value.Theme;
+            layout.SelectedIndex = configuration.Value.Workbench ? 1 : 0;
             start.SelectedItem = ExpoStartPage;
             background.IsChecked = configuration.Value.CloseToTray;
             SyncBackground();

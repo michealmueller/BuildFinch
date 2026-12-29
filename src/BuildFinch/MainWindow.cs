@@ -190,7 +190,22 @@ partial class MainWindow : Window
         bottom.Height = 64;
         var main = new DockPanel { Margin = new(30, 0) };
         DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom);
-        main.Children.Add(top); main.Children.Add(bottom); main.Children.Add(card);
+        var workbench = SetupWorkbench(out var masthead);
+        var center = new Border();
+        DockPanel.SetDock(masthead, Dock.Top);
+        main.Children.Add(masthead);
+        main.Children.Add(top); main.Children.Add(bottom);
+        main.Children.Add(center);
+        void ApplyLayout()
+        {
+            masthead.IsVisible = UsingWorkbench;
+            center.Child = UsingWorkbench ? workbench : card;
+            main.Margin = UsingWorkbench ? new(14, 0) : new(30, 0);
+            top.Margin = UsingWorkbench ? new(0, 10) : new(0, 21, 0, 16);
+            top.Spacing = UsingWorkbench ? 8 : 17;
+            bottom.Height = UsingWorkbench ? 42 : 64;
+        }
+        main.AttachedToVisualTree += (_, _) => ApplyLayout();
         var layout = SetupNavigation(main);
         DockPanel.SetDock(sessionWarning, Dock.Top);
         var shell = new DockPanel { Children = { TrayTip(), sessionWarning, layout } };
@@ -262,6 +277,7 @@ partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            ClearInspector();
             CancelAnalytics();
             CancelCosts();
             ClosePicker();
@@ -374,6 +390,7 @@ partial class MainWindow : Window
             else notice.Text = "Offline · Browsing saved builds. Refresh to reconnect.";
             if (!automatic || recovering) sessionLog.Connection(cached: offline);
             Publish(batch);
+            if (UsingWorkbench && !append && !automatic && inlineLog != null) reloadInspector = true;
             Render(append || automatic);
             if (showingDownloads) DrawDownloads();
             if (current == Section.Settings) UpdateDiagnostics();
@@ -488,6 +505,7 @@ partial class MainWindow : Window
         var list = saved ? builds.Concat(older).DistinctBy(b => b.Id).Where(b => starred.Contains(b.Id))
             .OrderByDescending(b => b.CreatedAt).ToList() : builds;
         compare.IsEnabled = builds.Count + older.Count >= 2;
+        var matches = new List<Build>();
         foreach (var b in list)
         {
             if (platform.SelectedIndex > 0 && b.PlatformName != (string?)platform.SelectedItem) continue;
@@ -497,9 +515,15 @@ partial class MainWindow : Window
             if (status.SelectedIndex > 0 && b.StatusName != (string?)status.SelectedItem) continue;
             if (environment.SelectedIndex > 0 && b.EnvironmentName != (string?)environment.SelectedItem) continue;
             if (!$"{b.AppVersion} {b.AppBuildVersion} {b.BuildProfile} {b.Id}".Contains(search.Text?.Trim() ?? "", StringComparison.OrdinalIgnoreCase)) continue;
-            rows.Children.Add(Row(b));
+            matches.Add(b);
         }
-        count.Text = $"{rows.Children.Count} of {list.Count} " + (saved ? "favorites" : "loaded");
+        count.Text = $"{matches.Count} of {list.Count} " + (saved ? "favorites" : "loaded");
+        if (UsingWorkbench)
+        {
+            DrawWorkbench(matches);
+            return;
+        }
+        foreach (var b in matches) rows.Children.Add(Row(b));
         if (rows.Children.Count == 0)
             rows.Children.Add(Box(Label(saved && starred.Count == 0 ? "Star a build to see it here." :
                 builds.Count == 0 && !saved ? "No builds loaded" : "No matches. Try another filter.", 15, Muted), "White", new(22)));
@@ -523,6 +547,15 @@ partial class MainWindow : Window
         badge.HorizontalAlignment = HorizontalAlignment.Left; badge.VerticalAlignment = VerticalAlignment.Center;
         var date = b.CreatedAt.LocalDateTime;
         var time = Stack(false, 4, Label(date.ToString("MMM d, yyyy"), 13), Label(date.ToString("t"), 12, Muted));
+        var actions = BuildActions(b, profile);
+        var star = FavoriteButton(b);
+        var row = Box(LineUp(Columns, LineUp("Auto,*", star, version), profile, badge, time, actions), "White", new(19, 14));
+        row.BorderThickness = new(0, 1, 0, 0); row.BorderBrush = Color(Line);
+        return row;
+    }
+
+    StackPanel BuildActions(Build b, StackPanel profile)
+    {
         var copy = ActionButton("Copy link", "M9 3 L11 1 L16 1 L19 4 L19 9 L14 14 L10 14 L8 12 L10 10 L12 12 L14 11 L17 8 L17 5 L15 3 L12 3 L10 5 Z M11 17 L9 19 H4 L1 16 V11 L6 6 H10 L12 8 L10 10 L8 8 L6 9 L3 12 V15 L5 17 H8 L10 15 Z");
         copy.IsEnabled = b.ExpoPage != null;
         ToolTip.SetTip(copy, "Copy Expo build page. Expo may require sign-in.");
@@ -541,6 +574,11 @@ partial class MainWindow : Window
         details.Click += (_, _) => ShowDetails(b, details);
         var actions = Stack(true, 8, details, copy, download);
         actions.HorizontalAlignment = HorizontalAlignment.Right;
+        return actions;
+    }
+
+    Button FavoriteButton(Build b)
+    {
         bool favorite = starred.Contains(b.Id);
         var star = new Button { Content = Glyph("M10 0 L13 6.6 L20 7.5 L14.8 12.4 L16.2 20 L10 16.3 L3.8 20 L5.2 12.4 L0 7.5 L7 6.6 Z",
             favorite ? "#D48900" : "#ABBACD", 18), Background = Brushes.Transparent,
@@ -549,9 +587,7 @@ partial class MainWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(star, starLabel);
         ToolTip.SetTip(star, starLabel);
         star.Click += (_, _) => ToggleFavorite(b);
-        var row = Box(LineUp(Columns, LineUp("Auto,*", star, version), profile, badge, time, actions), "White", new(19, 14));
-        row.BorderThickness = new(0, 1, 0, 0); row.BorderBrush = Color(Line);
-        return row;
+        return star;
     }
 
     async Task<string?> PickLocalFile(FilePickerSaveOptions options)

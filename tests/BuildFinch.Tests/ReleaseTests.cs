@@ -48,13 +48,16 @@ public class ReleaseTests
             Assert.Null(r.Headers.Authorization);
             calls++;
             return new(System.Net.HttpStatusCode.OK) { Content = new StringContent(
-                "{\"level\":50,\"msg\":\"Gradle stopped\"}\nBearer fake-value\nhttps://example.org/path\nDone") };
+                "{\"level\":50,\"phase\":\"RUN_GRADLEW\",\"msg\":\"Gradle stopped\"}\nBearer fake-value\nhttps://example.org/path\nDone") };
         }));
         var log = await ExpoClient.ReadLogs(client, ["http://expo.dev/x", "https://expo.dev.example.org/",
             "https://storage.googleapis.com/test"], TestContext.Current.CancellationToken);
         Assert.True(log.Partial);
         Assert.Equal(1, calls);
         Assert.Equal("Gradle stopped", Assert.Single(log.Find("gradle", true)).Text);
+        Assert.Equal("Gradle stopped", Assert.Single(log.Find(null, true, "Gradle")).Text);
+        Assert.Empty(log.Find(null, false, "Install"));
+        Assert.Null(LogLine.Parse("""{"phase":"private-value","msg":"Done"}""").Phase);
         Assert.Empty(log.Find("fake-value", false));
         Assert.Empty(log.Find("example.org", false));
         Assert.Empty(log.Find("Done", true));

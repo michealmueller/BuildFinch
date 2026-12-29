@@ -8,7 +8,7 @@ namespace BuildFinch;
 // must never enter a backup, even as new settings are added to the application.
 record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTray,
     bool SidebarCollapsed, bool AutoUpdates, AlertSettings Alerts, int ParallelDownloads, bool MinimizeToTaskbar = false,
-    bool WeeklyUpdates = false, bool DownloadUpdates = true)
+    bool WeeklyUpdates = false, bool DownloadUpdates = true, bool Workbench = false)
 {
     const int MaxBytes = 65536;
     static readonly JsonSerializerOptions Options = new()
@@ -22,9 +22,10 @@ record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTr
             {
                 info =>
                 {
-                    // Older backups omit the taskbar preference and the 3.4 update options.
+                    // Older backups omit preferences introduced after the first format.
                     foreach (var property in info.Properties)
-                        property.IsRequired = info.Type != typeof(SettingsBackup) || property.Name is not (nameof(MinimizeToTaskbar) or nameof(WeeklyUpdates) or nameof(DownloadUpdates));
+                        property.IsRequired = info.Type != typeof(SettingsBackup) || property.Name is not
+                            (nameof(MinimizeToTaskbar) or nameof(WeeklyUpdates) or nameof(DownloadUpdates) or nameof(Workbench));
                 }
             }
         }
@@ -32,7 +33,7 @@ record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTr
 
     public static SettingsBackup Capture(AppOptions app, AlertSettings alerts, int limit) =>
         new(1, app.Theme, app.StartPage, app.CloseToTray, app.SidebarCollapsed, app.AutoUpdates, alerts, limit,
-            app.MinimizeToTaskbar, app.WeeklyUpdates, app.DownloadUpdates);
+            app.MinimizeToTaskbar, app.WeeklyUpdates, app.DownloadUpdates, app.Workbench);
 
     void Validate()
     {
@@ -77,7 +78,7 @@ record SettingsBackup(int Format, string Theme, string StartPage, bool CloseToTr
         var oldLimit = downloads.Limit;
         app.Save(previous with { Theme = Theme, StartPage = StartPage, CloseToTray = CloseToTray,
             MinimizeToTaskbar = MinimizeToTaskbar, SidebarCollapsed = SidebarCollapsed, AutoUpdates = AutoUpdates,
-            WeeklyUpdates = WeeklyUpdates, DownloadUpdates = DownloadUpdates });
+            WeeklyUpdates = WeeklyUpdates, DownloadUpdates = DownloadUpdates, Workbench = Workbench });
         if (app.Warning == null)
         {
             alerts.Save(Alerts);

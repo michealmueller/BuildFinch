@@ -14,6 +14,7 @@
 
 - **Follow up to five projects.** Watch for new Android and iOS builds and get desktop notifications.
 - **Investigate failures.** Filter build logs for errors and compare a failed build with a successful one.
+- **Choose a Builds layout.** In **Settings → Preferences → Builds layout**, choose **Workbench** for a side-by-side build list and inspector. Use the arrow keys in the list and open **Overview**, **Logs**, or **Artifacts** for the selected build. Choose **Classic** to return to the default table.
 - **Save builds for testing.** [Download new builds automatically](wiki/Downloads.md) by platform and environment, or share an installable build with a QR code.
 - **Track EAS costs.** [Review estimates and budgets](wiki/Insights.md) when your Expo account has usage access.
 

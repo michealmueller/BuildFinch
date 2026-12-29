@@ -2,13 +2,18 @@ using System.Text;
 
 namespace BuildFinch;
 
-sealed partial class ExpoClient
+interface IBuildLogSource
+{
+    Task<BuildLog> Logs(string path, string id, CancellationToken ct);
+}
+
+sealed partial class ExpoClient : IBuildLogSource
 {
     sealed record LogData(Expo.Lookup<LogBuild>? Builds);
     sealed record LogBuild(string Id, Expo.ProjectRef Project, string[]? LogFiles);
     const string LogQuery = "query($id:ID!){builds{byId(buildId:$id){id project{id} logFiles}}}";
 
-    internal async Task<BuildLog> Logs(string path, string id, CancellationToken ct)
+    public async Task<BuildLog> Logs(string path, string id, CancellationToken ct)
     {
         var project = ProjectFor(path);
         if (!Guid.TryParseExact(id, "D", out _) || project != ActiveId) throw new UnauthorizedAccessException();
