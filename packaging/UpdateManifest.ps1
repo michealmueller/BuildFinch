@@ -40,7 +40,7 @@ function New-ManifestBytes([string]$Directory, [string]$Version, [hashtable]$Pin
         if ($Pins -and $Pins[$platform]) { $entry.publisher = $Pins[$platform] }
         $entry
     }
-    $listing = [ordered]@{ product = 'QuantumOps'; version = $Version; targets = @($files.platform); files = @($files) }
+    $listing = [ordered]@{ product = 'BuildFinch'; version = $Version; targets = @($files.platform); files = @($files) }
     return ,([Text.Encoding]::UTF8.GetBytes(($listing | ConvertTo-Json -Depth 5)))
 }
 

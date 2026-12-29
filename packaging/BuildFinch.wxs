@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!-- Manufacturer, upgrade code and installation path must match existing installs. -->
-  <Package Name="BuildFinch" Manufacturer="QuantumOps" Version="$(var.Version)"
-           UpgradeCode="54E54DFB-69A8-44BB-9D3F-E00FA44B831C" Scope="perMachine">
+  <Package Name="BuildFinch" Manufacturer="BuildFinch" Version="$(var.Version)"
+           UpgradeCode="E728CDBB-3C17-4E3B-900C-C9238B492554" Scope="perMachine">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of BuildFinch is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="BuildFinch.ico" SourceFile="src\BuildFinch\BuildFinch.ico" />
@@ -16,7 +16,7 @@
         <Control Id="Heading" Type="Text" X="17" Y="74" Width="316" Height="20"
                  Text="{\SetupHeading}Installing BuildFinch [ProductVersion]" />
         <Control Id="Launch" Type="Text" X="17" Y="99" Width="316" Height="26"
-                 Text="BuildFinch will open automatically when setup finishes." HideCondition="QOPS_NO_LAUNCH" />
+                 Text="BuildFinch will open automatically when setup finishes." HideCondition="BUILDFINCH_NO_LAUNCH" />
         <Control Id="Progress" Type="ProgressBar" X="17" Y="129" Width="316" Height="10" ProgressBlocks="no">
           <Subscribe Event="SetProgress" Attribute="Progress" />
         </Control>
@@ -38,30 +38,30 @@
       </Dialog>
     </UI>
     <!-- Only the interactive client should start the app, never the installer service. -->
-    <CustomAction Id="OpenQuantumOps" FileRef="QuantumOpsExe" ExeCommand=""
+    <CustomAction Id="OpenBuildFinch" FileRef="BuildFinchExe" ExeCommand=""
                   Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
     <InstallUISequence>
       <Show Dialog="SignatureProgress" Before="ExecuteAction"
             Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH" />
-      <Custom Action="OpenQuantumOps" OnExit="success"
-              Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH AND NOT QOPS_NO_LAUNCH" />
+      <Custom Action="OpenBuildFinch" OnExit="success"
+              Condition="UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH AND NOT BUILDFINCH_NO_LAUNCH" />
     </InstallUISequence>
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="QuantumOps" />
+      <Directory Id="INSTALLFOLDER" Name="BuildFinch" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
     <Feature Id="Main" Title="BuildFinch" Level="1">
       <ComponentGroupRef Id="PublishedFiles" />
     </Feature>
     <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
-      <Component Id="Application" Guid="492CB21C-B537-4144-BB41-7877D4AB0FA2">
-        <File Id="QuantumOpsExe" KeyPath="yes" Source="$(var.Publish)\QuantumOps.exe">
+      <Component Id="Application" Guid="6DEE3AF3-65F7-466F-BFB0-DF08819CE110">
+        <File Id="BuildFinchExe" KeyPath="yes" Source="$(var.Publish)\BuildFinch.exe">
           <Shortcut Id="LaunchApp" Directory="ProgramMenuFolder" Name="BuildFinch"
                     Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="BuildFinch.ico" />
         </File>
       </Component>
       <Files Include="$(var.Publish)\**">
-        <Exclude Files="$(var.Publish)\QuantumOps.exe" />
+        <Exclude Files="$(var.Publish)\BuildFinch.exe" />
       </Files>
     </ComponentGroup>
   </Package>

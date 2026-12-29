@@ -4,9 +4,9 @@
     <Version>3.10.1</Version>
     <PreviousRelease>3.10.0</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <!-- Preserve executable paths and the assembly identity for existing installations. -->
-    <AssemblyName>QuantumOps</AssemblyName>
+    <AssemblyName>BuildFinch</AssemblyName>
     <RootNamespace>BuildFinch</RootNamespace>
+    <Company>BuildFinch</Company>
     <Product>BuildFinch</Product>
     <Title>BuildFinch</Title>
     <ApplicationIcon>BuildFinch.ico</ApplicationIcon>
@@ -16,8 +16,8 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="QuantumOps.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
-    <None Include="../../LICENSE" Link="QuantumOps-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
+    <RuntimeHostConfigurationOption Include="BuildFinch.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
+    <None Include="../../LICENSE" Link="BuildFinch-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <None Include="../../docs/DnsClient-LICENSE.txt" Link="DnsClient-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />

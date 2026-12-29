@@ -9,7 +9,7 @@ public class IconTests
     [AvaloniaFact]
     public void WindowAndTrayAssetContainsFullColorIconsAtNativeWindowsSizes()
     {
-        using var asset = AssetLoader.Open(new Uri("avares://QuantumOps/BuildFinch.ico"));
+        using var asset = AssetLoader.Open(new Uri("avares://BuildFinch/BuildFinch.ico"));
         using var data = new MemoryStream();
         asset.CopyTo(data);
         data.Position = 0;

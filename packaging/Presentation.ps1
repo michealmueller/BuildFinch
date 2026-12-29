@@ -17,8 +17,8 @@ function Set-MacPresentation([string]$Distribution, [string]$Version, [string]$A
 {\rtf1\ansi{\fonttbl{\f0 Helvetica;}}
 {\pict\pngblip\picw1500\pich300\picwgoal6800\pichgoal1360 $image}\par
 \pard\sb260\sa160\f0\fs34\b Install BuildFinch $Version\b0\par
-\fs26 This installer places BuildFinch (QuantumOps.app) in Applications. Your projects and preferences stay on this Mac.\par
-Close BuildFinch or QuantumOps before continuing. The app will reopen after installation.\par}
+\fs26 This installer places BuildFinch in Applications. Your projects and preferences stay on this Mac.\par
+Quit any running version of BuildFinch before continuing. The app will reopen after installation.\par}
 "@
     [IO.File]::WriteAllText("$resources/Welcome.rtf",$welcome)
     $xml = [xml](Get-Content -LiteralPath $Distribution -Raw)

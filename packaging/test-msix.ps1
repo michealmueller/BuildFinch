@@ -1,24 +1,24 @@
 # Offline checks for the Store-only package. Uses no Partner Center credentials.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/StorePackage.ps1"
-$dir = [IO.Directory]::CreateTempSubdirectory('qops-msix-')
+$dir = [IO.Directory]::CreateTempSubdirectory('buildfinch-msix-')
 try {
     $folder = $dir.FullName
     $dir.CreateSubdirectory('Assets') | Out-Null
-    foreach ($file in 'QuantumOps.exe','QuantumOps.dll','coreclr.dll','QuantumOps-LICENSE.txt',
+    foreach ($file in 'BuildFinch.exe','BuildFinch.dll','coreclr.dll','BuildFinch-LICENSE.txt',
         'Assets/StoreLogo.png','Assets/Square44x44Logo.png','Assets/Square150x150Logo.png') {
         Set-Content -LiteralPath "$folder/$file" 'fixture'
     }
     $template = [xml](Get-Content "$PSScriptRoot/AppxManifest.xml" -Raw)
-    $template.Package.Identity.Name = 'Example.QuantumOps'
+    $template.Package.Identity.Name = 'Example.BuildFinch'
     $template.Package.Identity.Publisher = 'CN=Example'
     $template.Package.Identity.Version = '4.1.2.0'
     $template.Package.Properties.PublisherDisplayName = 'Example & Co'
     $template.Save("$folder/AppxManifest.xml")
-    $runtime = "$folder/QuantumOps.runtimeconfig.json"
-    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"QuantumOps.Store":true}}}'
+    $runtime = "$folder/BuildFinch.runtimeconfig.json"
+    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"BuildFinch.Store":true}}}'
     $expected = @{
-        Layout=$folder; Version='4.1.2'; IdentityName='Example.QuantumOps'
+        Layout=$folder; Version='4.1.2'; IdentityName='Example.BuildFinch'
         Publisher='CN=Example'; PublisherDisplayName='Example & Co'
     }
     Assert-StoreLayout @expected
@@ -35,7 +35,7 @@ try {
         $wrong[$key] += '.other'
         Confirm-StoreRejection $wrong 'MSIX identity mismatch'
     }
-    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"QuantumOps.Store":false}}}'
+    Set-Content $runtime '{"runtimeOptions":{"configProperties":{"BuildFinch.Store":false}}}'
     Confirm-StoreRejection $expected 'Store update mode missing'
     Set-Content $runtime '{"runtimeOptions":{"configProperties":{}}}'
     Confirm-StoreRejection $expected 'Store update mode missing'

@@ -11,7 +11,7 @@ $artifact = (New-Item -ItemType Directory -Path 'dist/artifact').FullName
 $verify = @{OutputDirectory=$stage}
 if ($mode -ne 'build') {
     Get-PreviousPackages $stage $current.PreviousRelease
-    $verify.UpgradeFrom = $current.PreviousRelease
+    if (Test-CompatibleRelease $current.PreviousRelease) { $verify.UpgradeFrom = $current.PreviousRelease }
     $verify.CheckPublishers = $true
     $verify.AllowUnsignedInstallers = $true
 }

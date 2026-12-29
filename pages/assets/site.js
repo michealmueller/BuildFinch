@@ -5,9 +5,7 @@ const releases = 'https://github.com/' + repository + '/releases';
 export function releaseLinks(release, targets) {
   const tag = release.tag_name;
   if (release.draft || release.prerelease || typeof tag !== 'string' || !/^\d+\.\d+\.\d+$/.test(tag)) return;
-  const [major, minor, patch] = tag.split('.').map(Number);
-  const legacy = major < 3 || (major === 3 && (minor < 10 || (minor === 10 && patch === 0)));
-  const prefix = legacy ? 'QuantumOps-' : 'BuildFinch-';
+  const prefix = 'BuildFinch-';
   const files = targets.map(target => prefix + tag + '-' + target);
   const names = release.assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name);
   if (![...files, 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'].every(file => names.includes(file))) return;

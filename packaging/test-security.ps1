@@ -19,11 +19,11 @@ $work = [IO.Directory]::CreateTempSubdirectory()
 $dir = $work.CreateSubdirectory('standalone').FullName
 $testSigner = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
 $testKey = [Convert]::ToBase64String($testSigner.ExportSubjectPublicKeyInfo())
-$names = 'QOPS_CURRENT','QOPS_OLD','QOPS_CURRENT_HASH','QOPS_OLD_HASH','QUANTUMOPS_WINDOWS_THUMBPRINT'
+$names = 'BUILDFINCH_CURRENT','BUILDFINCH_OLD','BUILDFINCH_CURRENT_HASH','BUILDFINCH_OLD_HASH','BUILDFINCH_WINDOWS_THUMBPRINT'
 $original = @{}
 foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
-    $env:QUANTUMOPS_WINDOWS_THUMBPRINT = 'invalid'
+    $env:BUILDFINCH_WINDOWS_THUMBPRINT = 'invalid'
     Assert-Refused { & "$PSScriptRoot/check-signing.ps1" -Target Windows | Out-Null } 'Signing prerequisites missing'
     Assert-Refused { & "$PSScriptRoot/check-signing.ps1" -Target Mac | Out-Null } 'Signing prerequisites missing'
     $pins = @{}
@@ -35,7 +35,7 @@ try {
         @{ platform=$rid; name=$name; size=$rid.Length; sha256=(Get-FileHash "$dir/$name").Hash }
     }
     $files | ForEach-Object { "$($_.sha256)  $($_.name)" } | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
-    $listing = @{product='QuantumOps'; version=$version; files=$files; targets=$files.platform} | ConvertTo-Json -Depth 5
+    $listing = @{product='BuildFinch'; version=$version; files=$files; targets=$files.platform} | ConvertTo-Json -Depth 5
     [IO.File]::WriteAllText("$dir/updates.json",$listing)
     $signature = $testSigner.SignData([Text.Encoding]::UTF8.GetBytes($listing),[Security.Cryptography.HashAlgorithmName]::SHA256)
     [IO.File]::WriteAllBytes("$dir/updates.json.sig",$signature)
@@ -94,38 +94,38 @@ try {
     $fakeSignature.Status = 'HashMismatch'
     Assert-Refused { Get-WindowsPublisher 'sample.msi' -AllowUnsignedInstallers } 'Windows publisher'
     $fakeSignature = @{Status='Valid';SignerCertificate=@{Thumbprint='other'};TimeStamperCertificate='present'}
-    $env:QUANTUMOPS_WINDOWS_THUMBPRINT = 'A' * 40
+    $env:BUILDFINCH_WINDOWS_THUMBPRINT = 'A' * 40
     Assert-Refused { Get-WindowsPublisher 'sample.msi' -AllowUnsignedInstallers } 'Windows publisher'
-    $fakeSignature.SignerCertificate.Thumbprint = $env:QUANTUMOPS_WINDOWS_THUMBPRINT
+    $fakeSignature.SignerCertificate.Thumbprint = $env:BUILDFINCH_WINDOWS_THUMBPRINT
     $fakeSignature.TimeStamperCertificate = $null
     Assert-Refused { Get-WindowsPublisher 'sample.msi' } 'Windows publisher'
     $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Test Publisher', $testSigner, [Security.Cryptography.HashAlgorithmName]::SHA256)
     $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddMinutes(-1),[DateTimeOffset]::UtcNow.AddMinutes(1))
     try {
-        $env:QUANTUMOPS_WINDOWS_THUMBPRINT = $certificate.Thumbprint
+        $env:BUILDFINCH_WINDOWS_THUMBPRINT = $certificate.Thumbprint
         $fakeSignature = @{Status='Valid';SignerCertificate=$certificate;TimeStamperCertificate='present'}
         $expected = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($certificate.RawData))
         Assert-SecurityResult ((Get-WindowsPublisher 'sample.msi') -ceq $expected) 'pin SHA-256 of the validated Windows certificate'
     } finally { $certificate.Dispose() }
 
-    $env:QOPS_CURRENT = "$dir/current.msi"
-    $env:QOPS_OLD = "$dir/previous.msi"
-    [IO.File]::WriteAllText($env:QOPS_CURRENT,'current')
-    [IO.File]::WriteAllText($env:QOPS_OLD,'previous')
-    $env:QOPS_CURRENT_HASH = (Get-FileHash $env:QOPS_CURRENT).Hash
-    $env:QOPS_OLD_HASH = (Get-FileHash $env:QOPS_OLD).Hash
-    function Test-QuantumOpsInstalled { return $installed }
+    $env:BUILDFINCH_CURRENT = "$dir/current.msi"
+    $env:BUILDFINCH_OLD = "$dir/previous.msi"
+    [IO.File]::WriteAllText($env:BUILDFINCH_CURRENT,'current')
+    [IO.File]::WriteAllText($env:BUILDFINCH_OLD,'previous')
+    $env:BUILDFINCH_CURRENT_HASH = (Get-FileHash $env:BUILDFINCH_CURRENT).Hash
+    $env:BUILDFINCH_OLD_HASH = (Get-FileHash $env:BUILDFINCH_OLD).Hash
+    function Test-BuildFinchInstalled { return $installed }
     $calls = [Collections.Generic.List[string]]::new()
-    function Invoke-QuantumOpsMsi([string]$Action, [string]$Path) {
+    function Invoke-BuildFinchMsi([string]$Action, [string]$Path) {
         $calls.Add("$Action $(Split-Path $Path -Leaf)")
         if ($Action -eq '/x') { return $uninstall }
-        if ($Path -eq $env:QOPS_CURRENT) { return $fallback }
+        if ($Path -eq $env:BUILDFINCH_CURRENT) { return $fallback }
         if ($install -eq -1) { throw 'Simulated setup launch failure' }
         return $install
     }
     function Test-RollbackResult($Expected,$Order) {
         $calls.Clear()
-        $result = Invoke-QuantumOpsRollback
+        $result = Invoke-BuildFinchRollback
         Assert-SecurityResult ($result -eq $Expected -and ($calls -join ',') -eq $Order) "rollback $Expected $Order"
     }
     $installed = $false
@@ -134,7 +134,7 @@ try {
     $installed = @('unexpected output',$false)
     Test-RollbackResult 'Blocked' ''
     $installed = $true
-    foreach ($pair in @(@($env:QOPS_CURRENT,'current'),@($env:QOPS_OLD,'previous'))) {
+    foreach ($pair in @(@($env:BUILDFINCH_CURRENT,'current'),@($env:BUILDFINCH_OLD,'previous'))) {
         [IO.File]::WriteAllText($pair[0],'changed')
         Test-RollbackResult 'Blocked' ''
         [IO.File]::WriteAllText($pair[0],$pair[1])

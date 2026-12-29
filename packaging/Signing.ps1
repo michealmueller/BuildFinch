@@ -6,8 +6,8 @@ function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
 }
 
 function Get-WindowsSigningConfig {
-    $id = $env:QUANTUMOPS_WINDOWS_THUMBPRINT
-    if ($id -notmatch '^[0-9a-fA-F]{40}$') { throw 'Set QUANTUMOPS_WINDOWS_THUMBPRINT to a signing certificate thumbprint.' }
+    $id = $env:BUILDFINCH_WINDOWS_THUMBPRINT
+    if ($id -notmatch '^[0-9a-fA-F]{40}$') { throw 'Set BUILDFINCH_WINDOWS_THUMBPRINT to a signing certificate thumbprint.' }
     $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$id" -ErrorAction Stop
     if (!$cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date) -or $cert.NotBefore -gt (Get-Date) -or
         $cert.EnhancedKeyUsageList.ObjectId -notcontains '1.3.6.1.5.5.7.3.3') {
@@ -42,11 +42,11 @@ function New-SignedMacPackage([string]$App, [string]$Version, [string]$Output, [
     }
     Invoke-ReleaseTool codesign ($sign + @('--entitlements',"$PSScriptRoot/Entitlements.plist",$App))
     Invoke-ReleaseTool codesign @('--verify','--deep','--strict','--verbose=2',$App)
-    $component = Join-Path (Split-Path $Output) "QuantumOps-$Architecture.pkg"
+    $component = Join-Path (Split-Path $Output) "BuildFinch-$Architecture.pkg"
     $scripts = (New-Item -ItemType Directory -Force (Join-Path (Split-Path $Output) 'scripts')).FullName
     Copy-Item -LiteralPath "$PSScriptRoot/macos/postinstall" -Destination $scripts
     if ($IsMacOS) { [IO.File]::SetUnixFileMode("$scripts/postinstall", [IO.UnixFileMode]493) }
-    Invoke-ReleaseTool pkgbuild @('--component',$App,'--identifier','org.quantumops.desktop',
+    Invoke-ReleaseTool pkgbuild @('--component',$App,'--identifier','org.buildfinch.desktop',
         '--version',$Version,'--install-location','/Applications','--scripts',$scripts,$component)
     $work = Split-Path $Output
     $distribution = Join-Path $work 'Distribution.xml'

@@ -74,7 +74,7 @@ public partial class WindowTests
             Assert.Equal("https://updates.example/releases/updates.json", request.RequestUri!.AbsoluteUri);
             Assert.Null(request.Headers.Authorization);
             Assert.False(request.Headers.Contains("Cookie"));
-            return Data(new { product = "QuantumOps", version, url = PrivateUrl,
+            return Data(new { product = "BuildFinch", version, url = PrivateUrl,
                 targets = new[] { "win-x64", "linux-x64", "osx-x64", "osx-arm64" } });
         }));
         var result = await client.Check("https://updates.example/releases/", platform, TestContext.Current.CancellationToken);
@@ -134,7 +134,7 @@ public partial class WindowTests
             Assert.Equal(UpdateState.Offline, (await Check()).State);
             var next = UpdateFixture.NextVersion();
             File.WriteAllText(Path.Combine(dir.FullName,"updates.json"),
-                JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { "win-x64" } }));
+                JsonSerializer.Serialize(new { product = "BuildFinch", version = next, targets = new[] { "win-x64" } }));
             Assert.Equal(UpdateState.Invalid, (await Check()).State);
             File.WriteAllText(Path.Combine(dir.FullName, $"BuildFinch-{next}-win-x64.msi"), "");
             var release = await Check();
@@ -158,7 +158,7 @@ public partial class WindowTests
         var ext = rid.StartsWith("osx") ? "pkg" : rid.StartsWith("linux") ? "tar.gz" : "msi";
         var current = Version.Parse(AppPreferences.Version);
         var next = new Version(current.Major, current.Minor, current.Build + 1).ToString();
-        File.WriteAllText(manifest, JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { rid } }));
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new { product = "BuildFinch", version = next, targets = new[] { rid } }));
         File.WriteAllText(Path.Combine(dir.FullName, $"BuildFinch-{next}-{rid}.{ext}"), "");
         var w = Launch(vault, dir);
         try
@@ -229,7 +229,7 @@ public partial class WindowTests
     {
         var dir = Directory.CreateTempSubdirectory();
         string Local(string name) => Path.Combine(dir.FullName, name);
-        File.WriteAllText(Local("updates.json"), """{"product":"QuantumOps","version":"3.0.0","targets":["win-x64"]}""");
+        File.WriteAllText(Local("updates.json"), """{"product":"BuildFinch","version":"3.0.0","targets":["win-x64"]}""");
         var w = Open(_ => new("expo", "mobile", [Item()]), historyFile: Local("history.json"));
         try
         {

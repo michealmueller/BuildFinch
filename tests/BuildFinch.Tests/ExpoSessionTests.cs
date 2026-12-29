@@ -183,7 +183,7 @@ public partial class WindowTests
     [Fact]
     public void NativeVaultRoundTripWithIsolatedDummyCredential()
     {
-        if (!OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("QUANTUMOPS_TEST_VAULT") != "1") return;
+        if (!OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("BUILDFINCH_TEST_VAULT") != "1") return;
         var key = "BuildFinch.Tests." + Guid.NewGuid().ToString("N");
         var vault = new CredentialStore(key);
         try

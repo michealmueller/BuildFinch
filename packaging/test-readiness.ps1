@@ -13,7 +13,7 @@ try {
     }
     $tracked = @(git ls-files)
     Confirm-ReleaseCheck ($tracked.Count -gt 0 -and !($tracked | Where-Object {Test-PrivatePath $_})) 'exclude private files and historical packages'
-    foreach ($sample in '.env','.env.local','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi','QuantumOps.msix') {
+    foreach ($sample in '.env','.env.local','internal/notes.md','private/backup.bundle','upgrade-profile.json','dist/old.msi','BuildFinch.msix') {
         if (!(Test-PrivatePath $sample)) { throw 'Sensitive path rule regression' }
         git check-ignore --no-index --quiet -- $sample
     }
@@ -45,10 +45,10 @@ try {
     $fixtures = Get-Content -Raw tests/BuildFinch.Tests/ExpoSessionTests.cs
     Confirm-ReleaseCheck ($fixtures.Contains('11111111-2222-4333-8444-555555555555') -and $fixtures.Contains('sample-mobile')) 'fictional Expo fixtures'
     foreach ($file in 'src/BuildFinch/LoginStartup.cs','src/BuildFinch/CredentialStore.cs','src/BuildFinch/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
-        if (!(Get-Content $file -Raw).Contains('org.quantumops.desktop')) { throw "Unexpected identifier in $file" }
+        if (!(Get-Content $file -Raw).Contains('org.buildfinch.desktop')) { throw "Unexpected identifier in $file" }
     }
     $license = (Get-Content LICENSE -Raw) -replace '\s+', ' '
-    Confirm-ReleaseCheck ($license.StartsWith('MIT License Copyright (c) 2026 QuantumOps copyright holders') -and
+    Confirm-ReleaseCheck ($license.StartsWith('MIT License Copyright (c) 2026 BuildFinch copyright holders') -and
         $license.Contains('Permission is hereby granted, free of charge') -and
         $license.Contains('The above copyright notice and this permission notice shall be included in all copies or substantial portions') -and
         $license.Contains('THE SOFTWARE IS PROVIDED "AS IS"') -and

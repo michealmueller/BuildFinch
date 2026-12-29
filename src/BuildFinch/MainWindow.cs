@@ -167,7 +167,7 @@ partial class MainWindow : Window
         favorites = store ?? new Favorites();
         pickFile = picker ?? PickLocalFile;
         Title = $"BuildFinch {AppPreferences.Version}";
-        using (var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://QuantumOps/BuildFinch.ico")))
+        using (var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://BuildFinch/BuildFinch.ico")))
             Icon = new WindowIcon(icon);
         if (enableTray || trayHost != null) SetupTray(trayHost);
         MinWidth = 800; MinHeight = 400;

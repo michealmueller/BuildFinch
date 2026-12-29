@@ -6,7 +6,7 @@ namespace BuildFinch;
 sealed class Favorites(string? folder = null)
 {
     readonly string root = folder ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuantumOps", "favorites");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BuildFinch", "favorites");
 
     string FileFor(string projectPath) => Path.Combine(root,
         Uri.EscapeDataString(projectPath) + ".json");

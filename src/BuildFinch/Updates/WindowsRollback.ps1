@@ -1,13 +1,13 @@
 # Embedded in the desktop client. This worker runs as the original user after the app exits.
 $ErrorActionPreference = 'Stop'
-function Invoke-QuantumOpsMsi([string]$Action, [string]$Path) {
+function Invoke-BuildFinchMsi([string]$Action, [string]$Path) {
     $arguments = @($Action, ('"' + $Path + '"'), '/norestart')
     if ($Action -eq '/x') { $arguments += '/passive' }
     $msi = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
     return (Start-Process -FilePath $msi -ArgumentList $arguments -PassThru -Wait).ExitCode
 }
 
-function Test-QuantumOpsInstalled([string]$Path) {
+function Test-BuildFinchInstalled([string]$Path) {
     $installer = New-Object -ComObject WindowsInstaller.Installer
     $database = $installer.OpenDatabase($Path,0)
     $view = $database.OpenView('SELECT `Property`, `Value` FROM `Property`')
@@ -17,28 +17,28 @@ function Test-QuantumOpsInstalled([string]$Path) {
         while ($row = $view.Fetch()) { $properties[$row.StringData(1)] = $row.StringData(2) }
     } finally { [void]$view.Close() }
     $code = $properties.ProductCode
-    return $properties.UpgradeCode -eq '{54E54DFB-69A8-44BB-9D3F-E00FA44B831C}' -and
-        $properties.ProductVersion -eq $env:QOPS_VERSION -and $installer.ProductState($code) -eq 5 -and
-        $installer.ProductInfo($code, 'VersionString') -eq $env:QOPS_VERSION
+    return $properties.UpgradeCode -eq '{E728CDBB-3C17-4E3B-900C-C9238B492554}' -and
+        $properties.ProductVersion -eq $env:BUILDFINCH_VERSION -and $installer.ProductState($code) -eq 5 -and
+        $installer.ProductInfo($code, 'VersionString') -eq $env:BUILDFINCH_VERSION
 }
 
-function Invoke-QuantumOpsRollback {
+function Invoke-BuildFinchRollback {
     # Hold both files read-only through the entire transaction. Verify the bytes again
     # after the original process releases its handles and before removing anything.
-    $current = [IO.File]::OpenRead($env:QOPS_CURRENT)
+    $current = [IO.File]::OpenRead($env:BUILDFINCH_CURRENT)
     try {
-        $previous = [IO.File]::OpenRead($env:QOPS_OLD)
+        $previous = [IO.File]::OpenRead($env:BUILDFINCH_OLD)
         try {
-            if ((Get-FileHash -InputStream $current -Algorithm SHA256).Hash -ne $env:QOPS_CURRENT_HASH -or
-                (Get-FileHash -InputStream $previous -Algorithm SHA256).Hash -ne $env:QOPS_OLD_HASH) { return 'Blocked' }
-            $matchesInstallation = Test-QuantumOpsInstalled $env:QOPS_CURRENT
+            if ((Get-FileHash -InputStream $current -Algorithm SHA256).Hash -ne $env:BUILDFINCH_CURRENT_HASH -or
+                (Get-FileHash -InputStream $previous -Algorithm SHA256).Hash -ne $env:BUILDFINCH_OLD_HASH) { return 'Blocked' }
+            $matchesInstallation = Test-BuildFinchInstalled $env:BUILDFINCH_CURRENT
             if ($matchesInstallation -isnot [bool] -or !$matchesInstallation) { return 'Blocked' }
-            $removed = Invoke-QuantumOpsMsi '/x' $env:QOPS_CURRENT
+            $removed = Invoke-BuildFinchMsi '/x' $env:BUILDFINCH_CURRENT
             if ($removed -notin 0,3010) { return 'RemovalFailed' }
             try {
-                if ((Invoke-QuantumOpsMsi '/i' $env:QOPS_OLD) -in 0,3010) { return 'Restored' }
+                if ((Invoke-BuildFinchMsi '/i' $env:BUILDFINCH_OLD) -in 0,3010) { return 'Restored' }
             } catch { } # A failed launch also needs recovery.
-            if ((Invoke-QuantumOpsMsi '/i' $env:QOPS_CURRENT) -in 0,3010) { return 'Reinstalled' }
+            if ((Invoke-BuildFinchMsi '/i' $env:BUILDFINCH_CURRENT) -in 0,3010) { return 'Reinstalled' }
             return 'ReinstallFailed'
         } finally { $previous.Dispose() }
     } finally { $current.Dispose() }
@@ -47,15 +47,15 @@ function Invoke-QuantumOpsRollback {
 if ($MyInvocation.InvocationName -ne '.') {
     $result = 'Blocked'
     try {
-        $parent = Get-Process -Id ([int]$env:QOPS_PARENT) -ErrorAction SilentlyContinue
-        if ($parent -and !$parent.WaitForExit(30000)) { throw 'QuantumOps is still running.' }
-        if (Get-Process -Name QuantumOps -ErrorAction SilentlyContinue) { throw 'QuantumOps was relaunched.' }
-        $result = Invoke-QuantumOpsRollback
+        $parent = Get-Process -Id ([int]$env:BUILDFINCH_PARENT) -ErrorAction SilentlyContinue
+        if ($parent -and !$parent.WaitForExit(30000)) { throw 'BuildFinch is still running.' }
+        if (Get-Process -Name BuildFinch -ErrorAction SilentlyContinue) { throw 'BuildFinch was relaunched.' }
+        $result = Invoke-BuildFinchRollback
     } catch { $result = 'CheckInstallation' }
-    $folder = Split-Path -Parent $env:QOPS_CURRENT
+    $folder = Split-Path -Parent $env:BUILDFINCH_CURRENT
     [IO.File]::WriteAllText((Join-Path $folder 'rollback-result.txt'), $result)
     if ($result -notin 'Restored','Reinstalled') {
         Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show("Rollback did not complete. Check whether BuildFinch or QuantumOps is installed. If needed, run the verified current installer in $folder.",'BuildFinch recovery')
+        [void][System.Windows.Forms.MessageBox]::Show("Rollback did not complete. Check which version is installed. If needed, run the verified current installer in $folder.",'BuildFinch recovery')
     }
 }

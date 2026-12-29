@@ -1,14 +1,14 @@
 # Installation
 
-**Upgrading from standalone QuantumOps or BuildFinch 3.10.0?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older updaters cannot follow the repository move or recognize the new installer filenames. Your profile stays in place. For later releases, use **Updates**. Microsoft Store installations update through the Store.
+Install BuildFinch as a new app. Profiles and credentials from versions through 3.10.1 are separate. Microsoft Store installations update through the Store.
 
 [Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/) for your system. The standalone packages include the .NET runtime. Before upgrading, finish downloads and quit the running app from the tray.
 
 ## Choose a package
 
 - **Windows x64** — Run the MSI and open BuildFinch from Start. The unsigned MSIX in GitHub Releases is for Microsoft Store submission. Store users install and update through the Store.
-- **macOS 15 or later** — Check About This Mac. Choose the Apple silicon PKG for an Apple chip or the Intel PKG for an Intel processor. Open the installer, then start BuildFinch from Applications. The bundle path remains `/Applications/QuantumOps.app`.
-- **Linux x64** — Extract the tar.gz into a directory you control. From its parent folder run `./QuantumOps/QuantumOps`. Keep the extracted directory together.
+- **macOS 15 or later** — Check About This Mac. Choose the Apple silicon PKG for an Apple chip or the Intel PKG for an Intel processor. Open the installer, then start BuildFinch from Applications. The bundle path remains `/Applications/BuildFinch.app`.
+- **Linux x64** — Extract the tar.gz into a directory you control. From its parent folder run `./BuildFinch/BuildFinch`. Keep the extracted directory together.
 
 ## Verify the download
 
@@ -16,6 +16,6 @@ Get `SHA256SUMS.txt` from the same [GitHub release](https://github.com/michealmu
 
 ## Uninstall
 
-If you want to remove your saved Expo credential, use **Settings → Forget token** first. Quit the app. Use Installed apps on Windows, remove the `QuantumOps.app` bundle from Applications on macOS or remove the extracted app folder on Linux. Review [local data](Privacy-and-Security.md) separately.
+If you want to remove your saved Expo credential, use **Settings → Forget token** first. Quit the app. Use Installed apps on Windows, remove the `BuildFinch.app` bundle from Applications on macOS or remove the extracted app folder on Linux. Review [local data](Privacy-and-Security.md) separately.
 
 Next, [open your first tool](Getting-Started.md).

@@ -14,7 +14,8 @@ function Expect-Rejection([scriptblock]$Action, [string]$Message) {
     }
     throw "Expected $Message"
 }
-Confirm-Artifact ((Get-PackageNames "3.10.0")[0] -ceq "QuantumOps-3.10.0-win-x64.msi") 'legacy rollback name'
+Confirm-Artifact (!(Test-CompatibleRelease '3.10.1')) 'incompatible installation identity'
+Confirm-Artifact (Test-CompatibleRelease '3.10.2') 'first compatible installation identity'
 Confirm-Artifact ((Get-PackageNames "3.10.1")[0] -ceq "BuildFinch-3.10.1-win-x64.msi") 'BuildFinch package name'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.1' '3.5.0') -eq 'build') 'ordinary merge'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.0' '3.5.0') -eq 'transition') 'signer transition'
@@ -26,7 +27,7 @@ Confirm-Artifact ((Get-ReleasePublicKey '3.5.1') -cne (Get-ReleasePublicKey '3.5
 $testKey = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
 $work = [IO.Directory]::CreateTempSubdirectory()
 $savedToken = $env:GH_TOKEN
-$savedSigner = $env:QUANTUMOPS_UPDATE_SIGNING_KEY
+$savedSigner = $env:BUILDFINCH_UPDATE_SIGNING_KEY
 try {
     $root = $work.FullName
     $tools = $work.CreateSubdirectory('packaging').FullName
@@ -48,7 +49,7 @@ try {
         Write-UpdateManifest $dir $Number
     }
     New-Fixture '3.5.1'
-    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $secret
+    $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
     & "$tools/sign-artifact.ps1" $dir
     Confirm-Artifact (!(Test-Path "$dir/updates.json.sig")) 'transition never gets hosted signature'
     $dir = $work.CreateSubdirectory('future').FullName
@@ -61,7 +62,7 @@ try {
     Add-Content "$dir/BuildFinch-3.10.1-win-x64.msi" 'changed'
     Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'checksum mismatch'
     New-Fixture '3.10.1'
-    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $secret
+    $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
     & "$tools/sign-artifact.ps1" $dir
     Assert-ReleaseFiles $dir '3.10.1' $pin @{}
     Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'six regular build files'
@@ -139,7 +140,7 @@ try {
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'existing release'
 } finally {
     $env:GH_TOKEN = $savedToken
-    $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $savedSigner
+    $env:BUILDFINCH_UPDATE_SIGNING_KEY = $savedSigner
     $testKey.Dispose()
     $work.Delete($true)
 }

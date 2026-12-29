@@ -10,7 +10,7 @@ interface ICredentialStore
 }
 
 // Call on a worker thread. Unlocking a keyring can involve a system dialog.
-sealed class CredentialStore(string target = "org.quantumops.desktop.Expo") : ICredentialStore
+sealed class CredentialStore(string target = "org.buildfinch.desktop.Expo") : ICredentialStore
 {
     enum Action { Read, Save, Forget }
     public string? Read() => Access(Action.Read);
@@ -172,7 +172,7 @@ sealed class CredentialStore(string target = "org.quantumops.desktop.Expo") : IC
             g_hash_table_insert(attributes, key, value);
             if (action == Action.Save)
             {
-                if (secret_password_storev_sync(0, attributes, 0, "QuantumOps Expo", token!, 0, out error) == 0 || error != 0)
+                if (secret_password_storev_sync(0, attributes, 0, "BuildFinch Expo", token!, 0, out error) == 0 || error != 0)
                     throw new IOException();
                 return null;
             }

@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { desktopPlatform, releaseLinks } from '../pages/assets/site.js';
 
 const root = new URL('../', import.meta.url);
-const preview = mkdtempSync(join(tmpdir(), 'qops-guides-'));
+const preview = mkdtempSync(join(tmpdir(), 'buildfinch-guides-'));
 test.after(() => rmSync(preview, { recursive: true, force: true }));
 execFileSync('pwsh', ['-NoProfile', '-File', 'docs/build-guides.ps1', '-OutputDirectory', preview], { cwd: root });
 const home = pathToFileURL(join(preview, 'site', 'index.html'));
@@ -29,13 +29,9 @@ test('four desktop downloads follow the stable release on the project origin', (
     'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/BuildFinch-4.0.1-' + file));
 });
 
-test('download links require the exact filenames for each side of the rename', () => {
-  for (const [tag, product] of [['3.9.5', 'QuantumOps'], ['3.10.0', 'QuantumOps'], ['3.10.1', 'BuildFinch']]) {
-    const mock = prefix => ({ tag_name: tag, assets: assets.map(a => ({ ...a,
-      name: a.name.replace('BuildFinch-4.0.1', prefix + '-' + tag) })) });
-    assert.equal(releaseLinks(mock(product), files).length, 4);
-    assert.equal(releaseLinks(mock(product === 'BuildFinch' ? 'QuantumOps' : 'BuildFinch'), files), undefined);
-  }
+test('download links reject another product with the same version', () => {
+  const other = assets.map(a => ({ ...a, name: a.name.replace('BuildFinch-', 'OtherApp-') }));
+  assert.equal(releaseLinks({ ...release, assets: other }, files), undefined);
 });
 
 test('keep the HTML fallback for invalid, incomplete or unpublished releases', () => {
@@ -109,7 +105,9 @@ test('public routes, fragments and assets resolve under the GitHub project path'
   assert.match(readFileSync(privacy, 'utf8'), /href="\.\.\/signing\/">Code signing policy/);
   assert.match(readFileSync(signing, 'utf8'), /<h1>Code signing policy<\/h1>/);
   for (const page of [home, privacy, signing, downloads, ...articles]) {
-    for (const [, link] of readFileSync(page, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) {
+    const markup = readFileSync(page, 'utf8');
+    assert.doesNotMatch(markup, /quantumops/i, page.href);
+    for (const [, link] of markup.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const path = new URL(link, page);
       if (path.protocol === 'https:') continue;
       const id = path.hash.slice(1);
@@ -176,7 +174,9 @@ test('the Expo introduction links to the tour and an existing dashboard preview'
   assert.match(hero, /APK ready to download/);
   assert.match(hero, /assets\/finch\.svg/);
   assert.doesNotMatch(hero, /glass\.png|q\.svg/);
-  assert.match(readFileSync(downloads, 'utf8'), /Upgrading from standalone QuantumOps or BuildFinch 3\.10\.0/);
+  for (const page of [home, downloads])
+    assert.ok(readFileSync(page, 'utf8').includes('./BuildFinch/BuildFinch'));
+  assert.ok(readFileSync(privacy, 'utf8').includes('%LOCALAPPDATA%\\BuildFinch'));
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
   const base = 'https://michealmueller.github.io/BuildFinch/';
   assert.ok(image?.startsWith(base));

@@ -105,6 +105,16 @@ public class AutomaticUpdateSecurityTests
     }
 
     [Fact]
+    public async Task RecoveryRejectsIncompatibleInstallationsBeforeNetworkAccess()
+    {
+        using var client = new UpdateClient(new Handler(_ => throw new InvalidOperationException()))
+            { LastIncompatibleRelease = Version.Parse(UpdateClient.PreviousRelease) };
+        Assert.False(client.CanRollBack);
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            client.RecoveryPackage(false, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task RecoveryRejectsModifiedListingAndWrongTargetVersion()
     {
         using var f = new UpdateFixture { RecoveryRequests = true, ChangeSignature = _ => new byte[64] };
@@ -121,7 +131,7 @@ public class AutomaticUpdateSecurityTests
     [Fact]
     public async Task ReleaseInstallerHasExpectedNativePublisherStatus()
     {
-        if (Environment.GetEnvironmentVariable("QUANTUMOPS_TEST_RELEASE") is not { Length: > 0 } dir) return;
+        if (Environment.GetEnvironmentVariable("BUILDFINCH_TEST_RELEASE") is not { Length: > 0 } dir) return;
         using var client = new UpdateClient();
         var signed = client.Authenticate(File.ReadAllBytes(Path.Combine(dir, "updates.json")),
             File.ReadAllBytes(Path.Combine(dir, "updates.json.sig")), AppPreferences.Version);
@@ -302,8 +312,8 @@ public partial class WindowTests
                 Assert.Equal(2, f.Downloads);
                 Assert.EndsWith("powershell.exe", worker.FileName);
                 Assert.DoesNotContain(f.Dir.FullName, worker.ArgumentList.Last());
-                Assert.Contains(UpdateClient.PreviousRelease, worker.Environment["QOPS_OLD"]);
-                Assert.Contains(AppPreferences.Version, worker.Environment["QOPS_CURRENT"]);
+                Assert.Contains(UpdateClient.PreviousRelease, worker.Environment["BUILDFINCH_OLD"]);
+                Assert.Contains(AppPreferences.Version, worker.Environment["BUILDFINCH_CURRENT"]);
             }
         }
         finally { if (!closed) w.Quit(); }

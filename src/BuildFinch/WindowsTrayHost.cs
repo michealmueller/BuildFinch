@@ -56,7 +56,7 @@ sealed class WindowsTrayHost(Window window) : ITrayHost
     // A second portable location must not try to claim the original registration.
     internal static Guid IdentityFor(string executable)
     {
-        var bytes = Encoding.UTF8.GetBytes("org.quantumops.desktop.tray/" +
+        var bytes = Encoding.UTF8.GetBytes("org.buildfinch.desktop.tray/" +
             Path.GetFullPath(executable).ToUpperInvariant());
         return new Guid(SHA256.HashData(bytes).AsSpan(0, 16));
     }

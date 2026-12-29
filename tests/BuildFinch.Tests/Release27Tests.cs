@@ -8,15 +8,15 @@ public class Release27Tests
     [Fact]
     public void LoginEntriesQuotePathsAndRequestLoginModeOnAllPlatforms()
     {
-        Assert.Equal("\"C:\\Program Files\\QuantumOps.exe\" --login",
-            LoginStartup.Entry(@"C:\Program Files\QuantumOps.exe", "windows"));
-        var exe = "/Apps/A & B/QuantumOps";
+        Assert.Equal("\"C:\\Program Files\\BuildFinch.exe\" --login",
+            LoginStartup.Entry(@"C:\Program Files\BuildFinch.exe", "windows"));
+        var exe = "/Apps/A & B/BuildFinch";
         var mac = XDocument.Parse(LoginStartup.Entry(exe, "mac"));
         Assert.Equal([exe, "--login"], mac.Descendants("array").Single().Elements().Select(e => e.Value));
         Assert.Equal("RunAtLoad", mac.Descendants("key").Last().Value);
         Assert.Single(mac.Descendants("true"));
-        var linux = LoginStartup.Entry("/Apps/100% $test/QuantumOps", "linux");
-        Assert.Contains("Exec=\"/Apps/100%% \\\\$test/QuantumOps\" --login\n", linux);
+        var linux = LoginStartup.Entry("/Apps/100% $test/BuildFinch", "linux");
+        Assert.Contains("Exec=\"/Apps/100%% \\\\$test/BuildFinch\" --login\n", linux);
         Assert.Contains("Type=Application", linux);
         Assert.Throws<InvalidOperationException>(() => LoginStartup.Entry("bad\ncommand", "linux"));
         Assert.Throws<InvalidOperationException>(() => LoginStartup.Entry("dotnet", "windows"));

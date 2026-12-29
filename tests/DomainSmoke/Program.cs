@@ -20,7 +20,7 @@ sealed class SmokeApp : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var desktop = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
-        var folder = Directory.CreateTempSubdirectory("qops-domain-");
+        var folder = Directory.CreateTempSubdirectory("buildfinch-domain-");
         var report = Path.Combine(folder.FullName, "report.json");
         var expiry = DateTimeOffset.UtcNow.AddDays(30);
         var fixture = new DomainHealth(Query, (_, _) => Task.FromResult(

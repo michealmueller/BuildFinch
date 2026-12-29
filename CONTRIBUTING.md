@@ -1,6 +1,6 @@
-# Contributing to QuantumOps
+# Contributing to BuildFinch
 
-QuantumOps is licensed under the [MIT License](LICENSE). Keep the copyright
+BuildFinch is licensed under the [MIT License](LICENSE). Keep the copyright
 and permission notices with copies and substantial portions of the software.
 Contributions must be compatible with MIT. The [repository](https://github.com/michealmueller/BuildFinch) and its releases are public.
 

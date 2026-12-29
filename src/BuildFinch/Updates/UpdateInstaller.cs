@@ -84,16 +84,16 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         using var reader = new StreamReader(typeof(UpdateInstaller).Assembly.GetManifestResourceStream("WindowsRollback")!);
         var start = PublisherCheck.PowerShell(reader.ReadToEnd());
         // No paths or other user values are interpolated into PowerShell source.
-        start.Environment["QOPS_PARENT"] = Environment.ProcessId.ToString();
-        start.Environment["QOPS_OLD"] = UpdateClient.PackagePath(folder, previous);
-        start.Environment["QOPS_OLD_HASH"] = previous.Sha256;
-        start.Environment["QOPS_CURRENT"] = UpdateClient.PackagePath(folder, current);
-        start.Environment["QOPS_CURRENT_HASH"] = current.Sha256;
-        start.Environment["QOPS_VERSION"] = AppPreferences.Version;
+        start.Environment["BUILDFINCH_PARENT"] = Environment.ProcessId.ToString();
+        start.Environment["BUILDFINCH_OLD"] = UpdateClient.PackagePath(folder, previous);
+        start.Environment["BUILDFINCH_OLD_HASH"] = previous.Sha256;
+        start.Environment["BUILDFINCH_CURRENT"] = UpdateClient.PackagePath(folder, current);
+        start.Environment["BUILDFINCH_CURRENT_HASH"] = current.Sha256;
+        start.Environment["BUILDFINCH_VERSION"] = AppPreferences.Version;
         return start;
     }
 
-    static readonly string[] LinuxFiles = ["QuantumOps", "libSkiaSharp.so", "libHarfBuzzSharp.so", "QuantumOps-LICENSE.txt"];
+    static readonly string[] LinuxFiles = ["BuildFinch", "libSkiaSharp.so", "libHarfBuzzSharp.so", "BuildFinch-LICENSE.txt", "DnsClient-LICENSE.txt"];
 
     internal static void ExtractLinux(Stream archive, string folder, CancellationToken ct)
     {
@@ -105,14 +105,14 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         {
             ct.ThrowIfCancellationRequested();
             var name = Path.GetFileName(entry.Name);
-            if (entry.Name != "QuantumOps/" + name || !needed.Remove(name) ||
+            if (entry.Name != "BuildFinch/" + name || !needed.Remove(name) ||
                 entry.EntryType != TarEntryType.RegularFile || entry.DataStream == null ||
                 entry.Length <= 0 || (remaining -= entry.Length) < 0)
                 throw new InvalidDataException();
             var target = Path.Combine(folder, name);
             using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
             entry.DataStream.CopyTo(output);
-            if (OperatingSystem.IsLinux() && name == "QuantumOps")
+            if (OperatingSystem.IsLinux() && name == "BuildFinch")
                 File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
         if (needed.Count != 0) throw new InvalidDataException();
@@ -122,8 +122,8 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
     {
         var current = new DirectoryInfo(Path.GetDirectoryName(executable)!);
         // Never replace a system directory, symlink or folder containing user files.
-        if (current.Name != "QuantumOps" || current.Parent == null || current.LinkTarget != null ||
-            Path.GetFileName(executable) != "QuantumOps" ||
+        if (current.Name != "BuildFinch" || current.Parent == null || current.LinkTarget != null ||
+            Path.GetFileName(executable) != "BuildFinch" ||
             !current.GetFileSystemInfos().Select(f => f.Name).Order().SequenceEqual(LinuxFiles.Order()) ||
             current.GetFileSystemInfos().Any(f => f is not FileInfo || f.LinkTarget != null))
             return UpdateState.InstallFailed;

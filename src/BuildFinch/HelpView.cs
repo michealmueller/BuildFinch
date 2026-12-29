@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Installer filenames now start with BuildFinch on Windows, macOS and Linux. Your settings and downloads stay in place.";
+    const string ReleaseHighlights = "BuildFinch now uses its own installation folder, local profile and credential store entry.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

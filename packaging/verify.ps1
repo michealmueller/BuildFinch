@@ -15,7 +15,7 @@ $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid()
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $version = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.Version
-    $licenseName = 'QuantumOps-LICENSE.txt'
+    $licenseName = 'BuildFinch-LICENSE.txt'
     $licenseHash = (Get-FileHash -LiteralPath LICENSE -Algorithm SHA256).Hash
     $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
     $base = "$out/$(Get-PackageStem $version)"
@@ -34,7 +34,7 @@ try {
     if (!$progress -or !$confirm -or $show.Before -ne 'ExecuteAction' -or
         !$progress.SelectSingleNode("*[@Type='Bitmap' and @Text='SignatureBanner']") -or
         !$progress.SelectSingleNode("*[@Id='Heading' and contains(@Text,'[ProductVersion]')]") -or
-        !$progress.SelectSingleNode("*[@Id='Launch' and @HideCondition='QOPS_NO_LAUNCH']") -or
+        !$progress.SelectSingleNode("*[@Id='Launch' and @HideCondition='BUILDFINCH_NO_LAUNCH']") -or
         !$progress.SelectSingleNode("*[@Type='ProgressBar']/*[@Event='SetProgress' and @Attribute='Progress']") -or
         !$progress.SelectSingleNode("*[@Cancel='yes']/*[@Event='SpawnDialog' and @Value='ConfirmStop']") -or
         !$confirm.SelectSingleNode("*[@Default='yes' and @Cancel='yes']/*[@Event='EndDialog' and @Value='Return']") -or
@@ -46,14 +46,14 @@ try {
     $windowsInstaller = New-Object -ComObject WindowsInstaller.Installer
     $database = $windowsInstaller.OpenDatabase((Resolve-Path "$base-win-x64.msi").Path, 0)
     # Type 18 runs the installed EXE. Async + Continue (192) detaches it from setup.
-    $launch = $installer.SelectSingleNode("//*[local-name()='InstallUISequence']/*[@Action='OpenQuantumOps']")
-    $view = $database.OpenView('SELECT `Type`, `Source`, `Target` FROM `CustomAction` WHERE `Action` = ''OpenQuantumOps''')
+    $launch = $installer.SelectSingleNode("//*[local-name()='InstallUISequence']/*[@Action='OpenBuildFinch']")
+    $view = $database.OpenView('SELECT `Type`, `Source`, `Target` FROM `CustomAction` WHERE `Action` = ''OpenBuildFinch''')
     try {
         $view.Execute()
         $action = $view.Fetch()
-        if (!$action -or $action.IntegerData(1) -ne (18 + 192) -or $action.StringData(2) -ne 'QuantumOpsExe' -or
+        if (!$action -or $action.IntegerData(1) -ne (18 + 192) -or $action.StringData(2) -ne 'BuildFinchExe' -or
             $action.StringData(3) -or $launch.OnExit -ne 'success' -or
-            $installer.SelectNodes("//*[@Action='OpenQuantumOps']").Count -ne 1) {
+            $installer.SelectNodes("//*[@Action='OpenBuildFinch']").Count -ne 1) {
             throw 'Expected a single successful UI exit to launch the installed app.'
         }
     } finally { $view.Close() }
@@ -61,10 +61,10 @@ try {
     $session = $windowsInstaller.OpenPackage((Resolve-Path "$base-win-x64.msi").Path, 1)
     try {
         $session.Property('UILevel') = '5'
-        foreach ($property in 'Installed','REMOVE','REINSTALL','PATCH','QOPS_NO_LAUNCH') {
+        foreach ($property in 'Installed','REMOVE','REINSTALL','PATCH','BUILDFINCH_NO_LAUNCH') {
             $session.Property($property) = '1'
             if ($session.EvaluateCondition($launch.Condition) -ne 0) { throw "Launch should skip $property" }
-            if ($session.EvaluateCondition($show.Condition) -ne [int]($property -eq 'QOPS_NO_LAUNCH')) {
+            if ($session.EvaluateCondition($show.Condition) -ne [int]($property -eq 'BUILDFINCH_NO_LAUNCH')) {
                 throw "Incorrect progress visibility for $property"
             }
             $session.Property($property) = ''
@@ -88,9 +88,9 @@ try {
     } finally { $view.Close() }
     if (!$sequence.InstallInitialize -or $sequence.RemoveExistingProducts -le $sequence.InstallInitialize -or
         $sequence.RemoveExistingProducts -ge $sequence.ProcessComponents) { throw 'Unsafe MSI upgrade sequence.' }
-    if ($package.UpgradeCode -ne '{54E54DFB-69A8-44BB-9D3F-E00FA44B831C}' -or
+    if ($package.UpgradeCode -ne '{E728CDBB-3C17-4E3B-900C-C9238B492554}' -or
         !$package.MajorUpgrade.DowngradeErrorMessage -or
-        !$installer.SelectSingleNode("//*[local-name()='StandardDirectory' and @Id='ProgramFiles64Folder']/*[@Id='INSTALLFOLDER' and @Name='QuantumOps']") -or
+        !$installer.SelectSingleNode("//*[local-name()='StandardDirectory' and @Id='ProgramFiles64Folder']/*[@Id='INSTALLFOLDER' and @Name='BuildFinch']") -or
         $installer.SelectSingleNode("//*[local-name()='RemoveFolder' or local-name()='RemoveFile' or @Id='LocalAppDataFolder' or @Id='AppDataFolder']")) {
         throw 'Windows upgrade identity or user data policy changed.'
     }
@@ -106,19 +106,19 @@ try {
     }
     foreach ($file in $files) {
         if (!(Test-Path -LiteralPath "$work/windows/File/$($file.Id)" -PathType Leaf)) { throw "Missing $($file.Name)" }
-        if ($file.Name -match '^\.env|\.pdb$|\.key$|\.pfx$|^QuantumOps\.Api') { throw "Unexpected $($file.Name)" }
+        if ($file.Name -match '^\.env|\.pdb$|\.key$|\.pfx$|^BuildFinch\.Api') { throw "Unexpected $($file.Name)" }
     }
     if (!$installer.SelectSingleNode("//*[local-name()='Shortcut' and @Directory='ProgramMenuFolder' and @Icon='BuildFinch.ico']") -or
         !$installer.SelectSingleNode("//*[local-name()='Property' and @Id='ARPPRODUCTICON' and @Value='BuildFinch.ico']") -or
         (Get-FileHash "$work/windows/Icon/BuildFinch.ico").Hash -ne (Get-FileHash src/BuildFinch/BuildFinch.ico).Hash) {
         throw 'The Windows installer must use the current desktop icon for the shortcut and installed apps entry.'
     }
-    foreach ($name in 'QuantumOps.exe','QuantumOps.dll','coreclr.dll','Avalonia.Controls.dll','QuantumOps.runtimeconfig.json') {
+    foreach ($name in 'BuildFinch.exe','BuildFinch.dll','coreclr.dll','Avalonia.Controls.dll','BuildFinch.runtimeconfig.json') {
         if ($files.Name -notcontains $name) { throw "Missing $name" }
     }
     $licenseFile = @($files | Where-Object Name -eq $licenseName)
     if ($licenseFile.Count -ne 1 -or (Get-FileHash -LiteralPath "$work/windows/File/$($licenseFile[0].Id)").Hash -ne $licenseHash) {
-        throw 'The Windows installer must include the current QuantumOps license.'
+        throw 'The Windows installer must include the current BuildFinch license.'
     }
     Write-Output "Windows $version MSI verified ($($files.Count) files)."
     foreach ($target in 'arm64','x64') {
@@ -140,32 +140,32 @@ try {
         if ($UpgradeFrom) {
             $oldInfo = (& $mac info "$out/$(Get-PackageStem $UpgradeFrom)-osx-$target.pkg") -join [Environment]::NewLine
             # Before 3.3 the package had a vendor-specific identifier and the same app path.
-            $identity = if ([version]$UpgradeFrom -lt [version]'3.3.0') { 'Identifier:\s+[a-z0-9.-]+\.quantumops\s' } else { 'Identifier:\s+org\.quantumops\.desktop\s' }
+            $identity = if ([version]$UpgradeFrom -lt [version]'3.3.0') { 'Identifier:\s+[a-z0-9.-]+\.buildfinch\s' } else { 'Identifier:\s+org\.buildfinch\.desktop\s' }
             if ($oldInfo -notmatch $identity -or $oldInfo -notmatch 'Install location:\s+/Applications' -or
                 $oldInfo -notmatch "Version:\s+$([regex]::Escape($UpgradeFrom))\s" -or $oldInfo -notmatch "Architectures:\s+$arch") {
                 throw 'Incompatible Mac upgrade source.'
             }
         }
-        if ($info -notmatch 'Identifier:\s+org\.quantumops\.desktop\s' -or
+        if ($info -notmatch 'Identifier:\s+org\.buildfinch\.desktop\s' -or
             $info -notmatch "Version:\s+$([regex]::Escape($version))\s" -or $info -notmatch "Architectures:\s+$arch" -or $info -notmatch 'Install location:\s+/Applications' -or
-            $list -notmatch '(?m)^-rwxr-xr-x .+Contents/MacOS/QuantumOps$') { throw "Invalid $arch installer" }
+            $list -notmatch '(?m)^-rwxr-xr-x .+Contents/MacOS/BuildFinch$') { throw "Invalid $arch installer" }
         $scripts = (& $mac list --scripts -l $pkg) -join "`n"
-        & $mac extract --scripts --component "QuantumOps-$arch.pkg" $pkg "$work/$target-scripts"
+        & $mac extract --scripts --component "BuildFinch-$arch.pkg" $pkg "$work/$target-scripts"
         if ($scripts -notmatch '(?m)^-rwxr-xr-x .+/postinstall$' -or
             (Get-FileHash "$work/$target-scripts/postinstall").Hash -ne (Get-FileHash "$PSScriptRoot/macos/postinstall").Hash) {
             throw "Missing or invalid $arch postinstall launch hook."
         }
-        & $mac extract --verify --component "QuantumOps-$arch.pkg" $pkg "$work/$target"
-        $contents="$work/$target/QuantumOps.app/Contents"
+        & $mac extract --verify --component "BuildFinch-$arch.pkg" $pkg "$work/$target"
+        $contents="$work/$target/BuildFinch.app/Contents"
         if ((Get-FileHash -LiteralPath "$contents/Resources/$licenseName").Hash -ne $licenseHash) {
-            throw "Incorrect QuantumOps license in the $arch package."
+            throw "Incorrect BuildFinch license in the $arch package."
         }
         foreach ($name in 'Info.plist','Resources/BuildFinch.icns','_CodeSignature/CodeResources','MacOS/libAvaloniaNative.dylib','MacOS/libSkiaSharp.dylib','MacOS/libHarfBuzzSharp.dylib') {
             if (!(Test-Path -LiteralPath "$contents/$name")) { throw "Missing $name" }
         }
         if ((Get-Content "$contents/Info.plist" -Raw) -notlike "*<string>$version</string>*") { throw "Wrong app version" }
-        if ((Get-Content "$contents/Info.plist" -Raw) -notlike '*<string>org.quantumops.desktop</string>*') { throw 'Mac bundle ID changed.' }
-        $binary = [IO.BinaryReader]::new([IO.File]::OpenRead("$contents/MacOS/QuantumOps"))
+        if ((Get-Content "$contents/Info.plist" -Raw) -notlike '*<string>org.buildfinch.desktop</string>*') { throw 'Mac bundle ID changed.' }
+        $binary = [IO.BinaryReader]::new([IO.File]::OpenRead("$contents/MacOS/BuildFinch"))
         try {
             if ($binary.ReadUInt32() -ne 0xfeedfacfu -or $binary.ReadUInt32() -ne $cpu) { throw "Wrong Mach-O architecture" }
             if ($binary.BaseStream.Length -lt 50MB) { throw 'Missing bundled runtime' }
@@ -179,14 +179,14 @@ try {
     $names = @()
     try {
         while ($entry = $reader.GetNextEntry()) {
-            if ($entry.Name -notlike 'QuantumOps/*' -or $entry.Name -match '\.env|\.key$|\.pfx$|QuantumOps\.Api|\.\./') {
+            if ($entry.Name -notlike 'BuildFinch/*' -or $entry.Name -match '\.env|\.key$|\.pfx$|BuildFinch\.Api|\.\./') {
                 throw "Unexpected Linux payload $($entry.Name)"
             }
-            if ($entry.Name -eq "QuantumOps/$licenseName" -and
+            if ($entry.Name -eq "BuildFinch/$licenseName" -and
                 (!$entry.DataStream -or (Get-FileHash -InputStream $entry.DataStream).Hash -ne $licenseHash)) {
-                throw 'Incorrect QuantumOps license in the Linux archive.'
+                throw 'Incorrect BuildFinch license in the Linux archive.'
             }
-            if ($entry.Name -eq 'QuantumOps/QuantumOps') {
+            if ($entry.Name -eq 'BuildFinch/BuildFinch') {
                 $bytes = [byte[]]::new(20)
                 $entry.DataStream.ReadExactly($bytes)
                 if (!($entry.Mode -band [IO.UnixFileMode]::UserExecute) -or [Convert]::ToHexString($bytes,0,5) -ne '7F454C4602' -or
@@ -201,27 +201,27 @@ try {
                 }
                 $entry.DataStream.ReadExactly($tail)
                 $manifest = [Text.Encoding]::ASCII.GetString($tail)
-                foreach ($assembly in 'QuantumOps.dll','Avalonia.Controls.dll','System.Private.CoreLib.dll','QuantumOps.runtimeconfig.json') {
+                foreach ($assembly in 'BuildFinch.dll','Avalonia.Controls.dll','System.Private.CoreLib.dll','BuildFinch.runtimeconfig.json') {
                     if (!$manifest.Contains($assembly)) { throw "Missing bundled $assembly" }
                 }
             }
             $names += $entry.Name
         }
     } finally { $reader.Dispose() }
-    foreach ($name in 'QuantumOps','libSkiaSharp.so','libHarfBuzzSharp.so',$licenseName) {
-        if ($names -notcontains "QuantumOps/$name") { throw "Missing Linux $name" }
+    foreach ($name in 'BuildFinch','libSkiaSharp.so','libHarfBuzzSharp.so',$licenseName,'DnsClient-LICENSE.txt') {
+        if ($names -notcontains "BuildFinch/$name") { throw "Missing Linux $name" }
     }
     Write-Output "Linux x64 $version archive verified."
-    Write-Output 'Verified the QuantumOps license in all four packages.'
+    Write-Output 'Verified the BuildFinch license in all four packages.'
     Get-FileHash "$base-win-x64.msi","$base-osx-arm64.pkg","$base-osx-x64.pkg",$linux |
         ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
     $pins = $null
     if ($SignUpdates -or $CheckPublishers) {
         $previous = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.PreviousRelease
-        if ($UpgradeFrom -ne $previous) { throw 'Verify upgrades from the configured rollback release before signing.' }
+        if ((Test-CompatibleRelease $previous) -and $UpgradeFrom -ne $previous) { throw 'Verify upgrades from the configured rollback release before signing.' }
         $pins = Get-ReleasePublishers $out $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
-        foreach ($item in $files | Where-Object { $_.Name -in 'QuantumOps.exe','QuantumOps.dll' }) {
+        foreach ($item in $files | Where-Object { $_.Name -in 'BuildFinch.exe','BuildFinch.dll' }) {
             $publisher = Get-WindowsPublisher "$work/windows/File/$($item.Id)" -AllowUnsignedInstallers:$AllowUnsignedInstallers
             if ($publisher -ne $pins['win-x64']) { throw 'Application and MSI publishers must match.' }
         }

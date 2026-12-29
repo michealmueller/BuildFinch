@@ -244,8 +244,9 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.9", 19, Ink, true),
-            Note("3.10.1  ·  Installer names", ReleaseHighlights),
-            Note("3.10.0  ·  BuildFinch", "QuantumOps is now BuildFinch. Look for the mint finch in your tray. Your projects, preferences and downloads stay in place."),
+            Note("BuildFinch installation", ReleaseHighlights),
+            Note("3.10.1  ·  Installer names", "Installer filenames now start with BuildFinch on Windows, macOS and Linux."),
+            Note("3.10.0  ·  BuildFinch", "Look for the mint finch in your tray. Your projects, preferences and downloads stay in place."),
             Note("3.9.5  ·  Downloads and reliability", "Automatic downloads moved to Downloads. Improved project watching and failure hints."),
             Note("3.9.4  ·  Multi-project dashboard", "Watch up to five Expo projects together without switching workspaces."),
             Note("3.9.3  ·  Build controls", "Cancel active builds, retry failed Android or iOS builds."),
@@ -278,7 +279,7 @@ partial class MainWindow
             Label("What’s new in 3.4", 18, Ink, true),
             Note("3.4.1  ·  Automatic downloads", "Turning on automatic downloads now starts an available GitHub update immediately. Installation still waits for your approval."),
             Note("3.4.0  ·  Automatic updates", "Check GitHub for new versions, review release notes and download signed updates in the background. You choose when to install."),
-            Note("3.3.2  ·  Installer launch", "BuildFinch opens automatically after an interactive install or upgrade on Windows and macOS. This release also introduces the MIT License. See QuantumOps-LICENSE.txt for the terms."),
+            Note("3.3.2  ·  Installer launch", "BuildFinch opens automatically after an interactive install or upgrade on Windows and macOS. This release also introduces the MIT License. See the included license for the terms."),
             Note("3.3.1  ·  Download filenames", "Downloads of .tar.gz archives now keep both parts of the extension so archive tools can recognize the files."),
             Note("Your Expo projects", "Discover projects when you connect. Open Settings to choose a default project or resume the last one you used. Download names now use the project slug."),
             Label("Release history", 18, Ink, true),
@@ -309,7 +310,7 @@ partial class MainWindow
             Stack(true, 8, help, shortcuts), helpStatus,
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
-            Note("License", "MIT License · Copyright (c) 2026 QuantumOps copyright holders. See the included license for the full terms."),
+            Note("License", "BuildFinch is distributed under the MIT License. See the included license for the copyright notice and full terms."),
             Note("Acknowledgments", "BuildFinch uses Avalonia UI, QRCoder and .NET. These components retain their respective licenses.")), "White", new(24), 12);
         features.VerticalAlignment = system.VerticalAlignment = VerticalAlignment.Top;
         return new ScrollViewer { Content = new StackPanel { Spacing = 20, Margin = new(30, 20),
