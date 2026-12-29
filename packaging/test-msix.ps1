@@ -1,6 +1,12 @@
 # Offline checks for the Store-only package. Uses no Partner Center credentials.
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/StorePackage.ps1"
+. "$PSScriptRoot/store-assistant.ps1"
+$lines = @('## 4.1.2 Latest','- Current','## 4.1.1 Previous','- Previous','## 4.1.0 Base','- Base')
+if ((Get-SubmissionNotes $lines $null '4.1.2') -cne '- Current' -or
+    (Get-SubmissionNotes $lines '4.1.0' '4.1.2') -cne (('- Current','- Previous') -join [Environment]::NewLine)) {
+    throw 'Unexpected Store submission notes.'
+}
+Write-Output 'Passed Store notes with and without a baseline.'
 $dir = [IO.Directory]::CreateTempSubdirectory('buildfinch-msix-')
 try {
     $folder = $dir.FullName

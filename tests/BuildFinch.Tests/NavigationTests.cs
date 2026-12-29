@@ -189,7 +189,7 @@ public partial class WindowTests
                 NavKey(w,(Key)((int)Key.D1+i));
                 Assert.Equal(Pages[i],Assert.Single(Pages,name=>NavHelp(w,name)?.StartsWith("Current page")==true));
             }
-            Assert.True(Has(w,"What’s new in 3.4"));
+            Assert.True(Has(w,"What’s new in 3.10"));
             Press(w,"Back to settings");
             Assert.Equal("Current page",NavHelp(w,"Settings"));
         }

@@ -33,7 +33,7 @@ You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health
 
 ## Install BuildFinch 3.10.2
 
-**Standalone installations through 3.10.1 require a fresh install.** Quit the earlier app, install 3.10.2 manually and reconnect to Expo. Settings and credentials remain separate. Rollback to earlier versions is unavailable.
+**Moving from standalone 3.10.1 to 3.10.2 requires a fresh install.** Quit the earlier app, install 3.10.2 manually and reconnect to Expo. Settings and credentials remain separate. Rollback to earlier versions is unavailable.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
@@ -68,7 +68,7 @@ Open [BuildFinch.slnx](BuildFinch.slnx) or run `dotnet build` at the repository 
 
 ## License
 
-Starting with 3.3.2, you can use, modify and redistribute BuildFinch under the
+You can use, modify and redistribute BuildFinch under the
 [MIT License](LICENSE). Include the copyright and permission notices with copies
 or substantial portions of the software. Third-party components retain their
 own licenses. See the [contribution guidelines](CONTRIBUTING.md).

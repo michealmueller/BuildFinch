@@ -3,18 +3,18 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/StorePackage.ps1"
 
 function Get-SubmissionNotes([string[]]$Lines, [version]$Base, [version]$Current) {
-    if ($Base -ge $Current) { throw 'Choose an earlier Store version.' }
+    if ($Base -and $Base -ge $Current) { throw 'Choose an earlier Store version.' }
     $include = $false
     $seen = @()
     $notes = foreach ($line in $Lines) {
         if ($line -match '^## (\d+\.\d+\.\d+)\b') {
             $number = [version]$Matches[1]
             $seen += $number
-            $include = $number -gt $Base -and $number -le $Current
+            $include = if ($Base) { $number -gt $Base -and $number -le $Current } else { $number -eq $Current }
         } elseif ($line -match '^## ') { $include = $false }
         elseif ($include -and $line.StartsWith('- ')) { $line }
     }
-    if ($Current -notin $seen -or $Base -notin $seen -or !$notes) { throw 'Missing release notes or baseline.' }
+    if ($Current -notin $seen -or ($Base -and $Base -notin $seen) -or !$notes) { throw 'Missing release notes or baseline.' }
     return ($notes -join [Environment]::NewLine)
 }
 if ($MyInvocation.InvocationName -eq '.') { return }
@@ -47,9 +47,8 @@ if ("sha256:$hash" -ne $artifact.digest) { throw 'MSIX digest mismatch.' }
 $layout = Join-Path $env:RUNNER_TEMP "store-$v"
 [IO.Compression.ZipFile]::ExtractToDirectory($path,$layout)
 Assert-StoreLayout $layout $v $env:STORE_NAME $env:STORE_PUBLISHER $env:STORE_DISPLAY
-$baseline = $env:BASELINE
-if (!$baseline) { $baseline = '3.6.12' }
-if ($baseline -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid baseline.' }
+$baseline = if ($env:BASELINE) { $env:BASELINE }
+if ($baseline -and $baseline -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid baseline.' }
 $notes = Get-SubmissionNotes (Get-Content CHANGELOG.md) $baseline $v
 $partner = 'https://partner.microsoft.com/dashboard/apps-and-games/overview'
 if ($env:PRODUCT -cmatch '^[A-Z0-9]{12}$') { $partner = "https://partner.microsoft.com/dashboard/products/$env:PRODUCT/overview" }
@@ -58,8 +57,8 @@ if ($env:PRODUCT -cmatch '^[A-Z0-9]{12}$') { $partner = "https://partner.microso
     "[Download verified MSIX]($url) · [Partner Center]($partner)"
     "SHA-256 $hash"
     ''
-    "### What's new since $baseline"
-    $(if (!$env:BASELINE) { 'Assumed baseline. Confirm the last submitted version before copying.' })
+    if ($baseline) { "### What's new since $baseline" }
+    else { "### What's new in $v"; 'Current release only. Set LAST_STORE_VERSION to include earlier changes.' }
     '~~~text'
     $notes
     '~~~'

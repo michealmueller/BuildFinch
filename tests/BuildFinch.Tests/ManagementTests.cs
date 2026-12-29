@@ -168,12 +168,11 @@ public partial class WindowTests
             Press(w, "Updates");
             Assert.True(Has(w, $"{next} is available"));
             Press(w, "About");
-            Assert.True(Has(w, "3.3.2  ·  Installer launch"));
+            Assert.True(Has(w, "3.10.2  ·  Fresh installation"));
             Assert.True(Has(w, "MIT License"));
-            Assert.True(Has(w, "3.3.1  ·  Download filenames"));
+            Assert.True(Has(w, "3.10.1  ·  Installer names"));
             Assert.Empty(Buttons(w, "Get update"));
-            for (int i = 0; i <= 11; i++) Assert.True(Has(w, $"2.{i}.0  ·"));
-            Assert.True(Has(w, "What’s new in 3.4"));
+            Assert.True(Has(w, "What’s new in 3.10"));
             Press(w, "Updates");
             Assert.True(Assert.Single(Buttons(w, "Get update")).IsVisible);
             Find<ComboBox>(w).Single(c => c.Items.Contains("Weekly")).SelectedItem = "Manual";
