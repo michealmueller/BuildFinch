@@ -64,6 +64,18 @@ header a:hover, footer a:hover { color: var(--mint) }
 .packages a + a { margin-left: 12px }
 .packages a:hover { text-decoration: underline }
 .release { text-align: center; margin-top: 16px; font-size: .88rem }
+#demo { max-width: min(960px, 126vh); margin-top: clamp(36px, 5vw, 72px) }
+#demo video:not([hidden]), #demo button:not([hidden]) {
+  display: block; width: 100%; height: auto; padding: 0; aspect-ratio: 16 / 9; overflow: hidden; background: #050c0d;
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 64px #0fc19314;
+}
+#demo button:hover { border-color: var(--mint) }
+#demo img { display: block; width: 100%; height: auto }
+#demo-description { margin: 16px 0; font-size: .9rem; text-align: center; text-wrap: balance }
+#demo-description a { white-space: nowrap }
+#demo details { padding: 10px 0; border: 0; font-size: .94rem }
+#demo summary { width: fit-content; margin-inline: auto; color: var(--muted) }
+#demo summary:hover { color: var(--mint) }
 .showcase { margin-block: clamp(40px, 6vw, 90px) }
 .tour-switch { display: none }
 .showcase.ready .tour-switch { display: flex; gap: clamp(20px, 4vw, 54px); border-bottom: 1px solid var(--line); margin-bottom: clamp(20px, 3vw, 42px) }

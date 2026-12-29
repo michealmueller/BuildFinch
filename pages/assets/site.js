@@ -116,6 +116,23 @@ function initLighting() {
 
 if (typeof document !== 'undefined') {
   if (document.querySelector('#menu')) initMenu();
+  const demo = document.querySelector('#demo video');
+  if (demo) {
+    const poster = document.querySelector('#demo button');
+    const play = () => {
+      poster.hidden = true;
+      demo.hidden = false;
+      demo.focus({ preventScroll: true });
+      // If playback is blocked, leave native controls and the download link available.
+      demo.play().catch(() => {});
+    };
+    demo.hidden = true;
+    poster.hidden = false;
+    poster.addEventListener('click', play);
+    document.querySelector('.hero a[href="#demo"]').addEventListener('click', event => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) play();
+    });
+  }
   document.querySelectorAll('.showcase').forEach(initShowcase);
   if (document.querySelector('.glass')) initLighting();
   const primary = document.querySelector('#primary');
