@@ -7,7 +7,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using DnsClient;
-using QuantumOps;
+using BuildFinch;
 
 sealed class SmokeApp : Application
 {

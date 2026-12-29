@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Troubleshooting guide
-    url: https://michealmueller.github.io/qops/docs/Troubleshooting.html
+    url: https://michealmueller.github.io/BuildFinch/docs/Troubleshooting.html
     about: Get help with installation, Expo access and downloads.

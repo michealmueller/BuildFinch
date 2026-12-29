@@ -11,7 +11,8 @@ function Assert-StoreLayout(
         $actual.Package.Properties.PublisherDisplayName -cne $PublisherDisplayName) {
         throw 'MSIX identity mismatch.'
     }
-    if ($app.Executable -cne 'QuantumOps.exe' -or $app.EntryPoint -cne 'Windows.FullTrustApplication' -or
+    if ($actual.Package.Properties.DisplayName -cne 'BuildFinch' -or $app.VisualElements.DisplayName -cne 'BuildFinch' -or
+        $app.Id -cne 'QuantumOps' -or $app.Executable -cne 'QuantumOps.exe' -or $app.EntryPoint -cne 'Windows.FullTrustApplication' -or
         $actual.Package.Capabilities.Capability.Name -cne 'runFullTrust') {
         throw 'Unexpected MSIX app or capabilities.'
     }

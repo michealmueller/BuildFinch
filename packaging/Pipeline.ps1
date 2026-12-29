@@ -23,7 +23,7 @@ function Get-ReleaseMode([string]$Version, [string]$Before, [string]$Previous) {
 
 function Get-PreviousPackages([string]$Directory, [string]$Previous) {
     $names = Get-PackageNames $Previous
-    $latest = Invoke-RestMethod 'https://api.github.com/repos/michealmueller/qops/releases/latest'
+    $latest = Invoke-RestMethod 'https://api.github.com/repos/michealmueller/BuildFinch/releases/latest'
     if ($latest.tag_name -cne $Previous -or $latest.draft -or $latest.prerelease) {
         throw 'PreviousRelease must match the latest stable release.'
     }
@@ -31,7 +31,7 @@ function Get-PreviousPackages([string]$Directory, [string]$Previous) {
         $asset = @($latest.assets | Where-Object name -CEQ $name)
         if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded') { throw "Missing prior package $name." }
         $path = Join-Path $Directory $name
-        Invoke-WebRequest "https://github.com/michealmueller/qops/releases/download/$Previous/$name" -OutFile $path
+        Invoke-WebRequest "https://github.com/michealmueller/BuildFinch/releases/download/$Previous/$name" -OutFile $path
         if ($asset[0].digest -ne "sha256:$((Get-FileHash -LiteralPath $path).Hash)") { throw "Previous package mismatch for $name." }
     }
 }

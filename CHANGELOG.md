@@ -1,6 +1,12 @@
-# QuantumOps release history and reference
+# BuildFinch release history and reference
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
+
+## 3.10.0 BuildFinch
+
+- QuantumOps is now BuildFinch. Look for the mint finch in the desktop app, tray and installer.
+- Follow an Android build from the queue to an available APK on the new homepage.
+- Standalone users on 3.9.5 and earlier need to [install manually once](wiki/Installation.md) after the GitHub repository move. Existing profile paths, package filenames and application identifiers are unchanged.
 
 ## 3.9.5 Downloads and reliability
 
@@ -136,7 +142,7 @@ Press **Ctrl+F** (**Command+F** on macOS) to search tools by name or purpose. Th
 
 Dark mode now pairs near-black backgrounds with mint buttons, highlights and navigation. The app and tray icons and the update banner use the same colors. Choose **Settings → Appearance → Dark**, or keep **System** to follow your desktop. Your existing appearance setting carries over.
 
-The redesigned [QuantumOps website](https://michealmueller.github.io/qops/) includes an interactive feature tour and suggests a download for your platform. On macOS, choose Apple silicon or Intel.
+The redesigned [QuantumOps website](https://michealmueller.github.io/BuildFinch/) includes an interactive feature tour and suggests a download for your platform. On macOS, choose Apple silicon or Intel.
 
 ## 3.6.4 Service Monitor
 
@@ -167,14 +173,14 @@ GitHub Actions now attaches the Microsoft Store package to each release draft
 and verifies all eight files before the release is ready for review.
 
 For a standalone Windows installation, download the **MSI** from
-[GitHub Releases](https://github.com/michealmueller/qops/releases).
+[GitHub Releases](https://github.com/michealmueller/BuildFinch/releases).
 Starting with 3.5.3, releases also include an unsigned x64 **MSIX** for
 maintainers to submit manually through Partner Center.
 
 Microsoft Store installations receive updates through the Store. The GitHub
 update and rollback instructions below apply to standalone installations.
 
-3.5.2 is the first release with an update manifest signed by GitHub Actions. If you have 3.5.1, use **About → Check for updates**. If you missed 3.5.1, install the latest version manually from [GitHub Releases](https://github.com/michealmueller/qops/releases) once to resume automatic updates.
+3.5.2 is the first release with an update manifest signed by GitHub Actions. If you have 3.5.1, use **About → Check for updates**. If you missed 3.5.1, install the latest version manually from [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) once to resume automatic updates.
 
 Maintainers can review the [installer pipeline and draft process](packaging/README.md#signed-github-updates).
 
@@ -195,7 +201,7 @@ See the [release checklist](packaging/README.md#signing-readiness-and-release-va
 
 ## What's new in 3.4
 
-**Automatic updates from [GitHub Releases](https://github.com/michealmueller/qops/releases)** are available without a GitHub account or token. If you have 3.3.2 or earlier, install the latest version manually once. The older updater cannot follow GitHub download redirects.
+**Automatic updates from [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases)** are available without a GitHub account or token. If you have 3.3.2 or earlier, install the latest version manually once. The older updater cannot follow GitHub download redirects.
 
 1. No setup is required. QuantumOps checks GitHub on startup and daily, then downloads verified updates in the background. To change this, open **Updates → Update settings**. Existing custom sources and explicit opt-outs are preserved. Choose **Use GitHub → Save & check** to switch.
 2. Select **Daily** or **Weekly** for a startup check and regular checks while the app is open, including in the tray. **Manual** disables scheduled checks. **Save & check** checks immediately.
@@ -400,8 +406,8 @@ After publishing for Windows x64 with the command below, launch `dist/windows-po
 With the .NET 10 SDK, run from source or publish a self-contained Windows build. For Linux or macOS, change the runtime to linux-x64, osx-arm64 or osx-x64 and choose a matching output folder.
 
 ```sh
-dotnet run --project src/QuantumOps
-dotnet publish src/QuantumOps -r win-x64 -c Release --self-contained -o dist/windows-portable
+dotnet run --project src/BuildFinch
+dotnet publish src/BuildFinch -r win-x64 -c Release --self-contained -o dist/windows-portable
 ```
 
 Search and filters apply to loaded rows. Load older builds adds another 20. Refresh returns to the newest page. Copy link copies an Expo build page subject to Expo access settings. Download saves an archive directly from Expo using a temporary file in the chosen folder.

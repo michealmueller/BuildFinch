@@ -40,8 +40,8 @@ function Convert-GuideHtml([string]$markdown) {
 $nav = Convert-GuideHtml $sidebar
 foreach ($page in $pages) {
     $markdown = Get-Content -LiteralPath $page.FullName -Raw
-    $published = $markdown -creplace '\]\(([A-Za-z0-9-]+)\.md\)', '](https://github.com/michealmueller/qops/wiki/$1)'
-    $published = $published.Replace('](images/', '](https://raw.githubusercontent.com/wiki/michealmueller/qops/images/')
+    $published = $markdown -creplace '\]\(([A-Za-z0-9-]+)\.md\)', '](https://github.com/michealmueller/BuildFinch/wiki/$1)'
+    $published = $published.Replace('](images/', '](https://raw.githubusercontent.com/wiki/michealmueller/BuildFinch/images/')
     Set-Content -LiteralPath "$wiki/$($page.Name)" -Value $published -NoNewline -Encoding utf8
     if ($page.Name -ceq '_Sidebar.md') { continue }
     if ($markdown -notmatch '^# ([^\r\n]+)') { throw "Missing title in $page" }
@@ -55,14 +55,14 @@ foreach ($page in $pages) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>$title · QuantumOps documentation</title>
-  <link rel="icon" href="../assets/q.svg">
+  <title>$title · BuildFinch documentation</title>
+  <link rel="icon" href="../assets/finch.svg">
   <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
   <a class="skip" href="#guide">Skip to guide</a>
   <header><div class="bar wrap">
-    <a class="brand" href="../"><img src="../assets/q.svg" alt="">QuantumOps</a>
+    <a class="brand" href="../"><img src="../assets/finch.svg" alt=""><span>Build<i>Finch</i></span></a>
     <a href="../downloads/">Downloads</a>
   </div></header>
   <main class="guides wrap">
@@ -71,7 +71,7 @@ foreach ($page in $pages) {
     <article class="policy" id="guide">$body</article>
   </main>
   <footer><div class="wrap">
-    <a href="https://github.com/michealmueller/qops/wiki">GitHub Wiki</a>
+    <a href="https://github.com/michealmueller/BuildFinch/wiki">GitHub Wiki</a>
     <a href="../privacy/">Privacy policy</a><a href="../signing/">Code signing policy</a>
   </div></footer>
 </body>

@@ -14,7 +14,7 @@ $mac="$tools/mac/macospkg.exe"
 $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
+    $version = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.Version
     $licenseName = 'QuantumOps-LICENSE.txt'
     $licenseHash = (Get-FileHash -LiteralPath LICENSE -Algorithm SHA256).Hash
     $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -23,7 +23,7 @@ try {
     $installer = [xml](Get-Content "$work/installer.wxs" -Raw)
     $files = $installer.SelectNodes("//*[local-name()='File']")
     if ($installer.Wix.Package.Version -ne $version -or !$installer.Wix.Package.MajorUpgrade -or
-        !$installer.SelectSingleNode("//*[local-name()='Shortcut' and @Directory='ProgramMenuFolder']")) {
+        !$installer.SelectSingleNode("//*[local-name()='Shortcut' and @Directory='ProgramMenuFolder' and @Name='BuildFinch']")) {
         throw 'Missing MSI version, upgrade rule or Start menu entry.'
     }
     $package = $installer.Wix.Package
@@ -108,9 +108,9 @@ try {
         if (!(Test-Path -LiteralPath "$work/windows/File/$($file.Id)" -PathType Leaf)) { throw "Missing $($file.Name)" }
         if ($file.Name -match '^\.env|\.pdb$|\.key$|\.pfx$|^QuantumOps\.Api') { throw "Unexpected $($file.Name)" }
     }
-    if (!$installer.SelectSingleNode("//*[local-name()='Shortcut' and @Directory='ProgramMenuFolder' and @Icon='QuantumOps.ico']") -or
-        !$installer.SelectSingleNode("//*[local-name()='Property' and @Id='ARPPRODUCTICON' and @Value='QuantumOps.ico']") -or
-        (Get-FileHash "$work/windows/Icon/QuantumOps.ico").Hash -ne (Get-FileHash src/QuantumOps/QuantumOps.ico).Hash) {
+    if (!$installer.SelectSingleNode("//*[local-name()='Shortcut' and @Directory='ProgramMenuFolder' and @Icon='BuildFinch.ico']") -or
+        !$installer.SelectSingleNode("//*[local-name()='Property' and @Id='ARPPRODUCTICON' and @Value='BuildFinch.ico']") -or
+        (Get-FileHash "$work/windows/Icon/BuildFinch.ico").Hash -ne (Get-FileHash src/BuildFinch/BuildFinch.ico).Hash) {
         throw 'The Windows installer must use the current desktop icon for the shortcut and installed apps entry.'
     }
     foreach ($name in 'QuantumOps.exe','QuantumOps.dll','coreclr.dll','Avalonia.Controls.dll','QuantumOps.runtimeconfig.json') {
@@ -128,10 +128,10 @@ try {
         & $mac expand --verify $pkg "$work/$target-product"
         $presentation = ([xml](Get-Content "$work/$target-product/Distribution" -Raw)).DocumentElement
         $welcome = Get-Content "$work/$target-product/Resources/Welcome.rtf" -Raw
-        if ($presentation.welcome.file -ne 'Welcome.rtf' -or $presentation.title -ne "QuantumOps $version" -or
+        if ($presentation.welcome.file -ne 'Welcome.rtf' -or $presentation.title -ne "BuildFinch $version" -or
             $presentation.options.hostArchitectures -ne $arch -or
             $presentation.'volume-check'.'allowed-os-versions'.'os-version'.min -ne '15.0' -or
-            !$welcome.Contains("Install QuantumOps $version") -or
+            !$welcome.Contains("Install BuildFinch $version") -or
             !$welcome.Contains([Convert]::ToHexString([IO.File]::ReadAllBytes($signatureImage)))) {
             throw "Invalid Signature welcome or system requirements for $arch."
         }
@@ -160,7 +160,7 @@ try {
         if ((Get-FileHash -LiteralPath "$contents/Resources/$licenseName").Hash -ne $licenseHash) {
             throw "Incorrect QuantumOps license in the $arch package."
         }
-        foreach ($name in 'Info.plist','Resources/QuantumOps.icns','_CodeSignature/CodeResources','MacOS/libAvaloniaNative.dylib','MacOS/libSkiaSharp.dylib','MacOS/libHarfBuzzSharp.dylib') {
+        foreach ($name in 'Info.plist','Resources/BuildFinch.icns','_CodeSignature/CodeResources','MacOS/libAvaloniaNative.dylib','MacOS/libSkiaSharp.dylib','MacOS/libHarfBuzzSharp.dylib') {
             if (!(Test-Path -LiteralPath "$contents/$name")) { throw "Missing $name" }
         }
         if ((Get-Content "$contents/Info.plist" -Raw) -notlike "*<string>$version</string>*") { throw "Wrong app version" }
@@ -218,7 +218,7 @@ try {
         Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
     $pins = $null
     if ($SignUpdates -or $CheckPublishers) {
-        $previous = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.PreviousRelease
+        $previous = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.PreviousRelease
         if ($UpgradeFrom -ne $previous) { throw 'Verify upgrades from the configured rollback release before signing.' }
         $pins = Get-ReleasePublishers $out $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
         foreach ($item in $files | Where-Object { $_.Name -in 'QuantumOps.exe','QuantumOps.dll' }) {

@@ -4,9 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationIcon>../../src/QuantumOps/QuantumOps.ico</ApplicationIcon>
+    <ApplicationIcon>../../src/BuildFinch/BuildFinch.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/QuantumOps/QuantumOps.csproj" />
+    <ProjectReference Include="../../src/BuildFinch/BuildFinch.csproj" />
   </ItemGroup>
 </Project>

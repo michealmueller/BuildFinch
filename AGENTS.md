@@ -1,15 +1,15 @@
-# QuantumOps maintainer guide
+# BuildFinch maintainer guide
 
 ## Project map
 
-QuantumOps is a standalone C# and Avalonia desktop app for Windows, macOS and
-Linux. Open `QuantumOps.slnx` from the repository root. Use the installed .NET
+BuildFinch is a standalone C# and Avalonia desktop app for Windows, macOS and
+Linux. Open `BuildFinch.slnx` from the repository root. Use the installed .NET
 SDK. The app connects directly to Expo and needs no Docker service.
 
-- `src/QuantumOps/` contains the app. Start with `Program.cs`, `MainWindow.cs`
+- `src/BuildFinch/` contains the app. Start with `Program.cs`, `MainWindow.cs`
   and the feature-specific files. `Expo/` contains the GraphQL queries, client,
   permissions and costs. Tests reference the same application assembly.
-- `tests/QuantumOps.Tests/` contains xUnit and headless UI tests. `tests/Transfer/`
+- `tests/BuildFinch.Tests/` contains xUnit and headless UI tests. `tests/Transfer/`
   checks HTTP transfers on loopback. `tests/TraySmoke/` uses a temporary Windows
   tray icon. See [testing](docs/TESTING.md) for coverage and optional live tests.
 - `packaging/` contains build, signing and verification scripts. Generated tools
@@ -21,7 +21,7 @@ SDK. The app connects directly to Expo and needs no Docker service.
 
 ## Privacy and user data
 
-The [GitHub repository](https://github.com/michealmueller/qops) and all release files are public. QuantumOps uses the [MIT License](LICENSE) starting
+The [GitHub repository](https://github.com/michealmueller/BuildFinch) and all release files are public. BuildFinch uses the [MIT License](LICENSE) starting
 with 3.3.2. Preserve the copyright and permission notices in every distribution.
 Review every diff for public exposure. Keep real tokens,
 project IDs, private upgrade profiles, signing keys and installers out of Git.
@@ -29,7 +29,7 @@ Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
 credential store or a session-only token. Keep Expo authorization headers off
 archive downloads, update requests, logs, QR codes and clipboard links.
 
-Preserve the app identifier, Windows upgrade code and portable executable path.
+The assembly, executable, release filenames and manifest product remain QuantumOps for compatibility. Preserve the app identifier, Windows upgrade code and portable executable path.
 Moving a portable installation can break startup and tray registration. Check
 for an existing instance in the tray before testing a new binary. A second
 launch can simply restore the older running version.
@@ -44,8 +44,8 @@ configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to build
 ```powershell
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-dotnet build QuantumOps.slnx
-dotnet test QuantumOps.slnx --no-build --collect:"XPlat Code Coverage"
+dotnet build BuildFinch.slnx
+dotnet test BuildFinch.slnx --no-build --collect:"XPlat Code Coverage"
 dotnet run --no-build --project tests/Transfer
 dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 ./packaging/test-signing.ps1
@@ -55,7 +55,7 @@ dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
 sh packaging/test-postinstall.sh  # Git for Windows provides sh
 ```
 
-Launch manually with `dotnet run --project src/QuantumOps`. Automated tests
+Launch manually with `dotnet run --project src/BuildFinch`. Automated tests
 need no Expo credentials. The live transfer test requires explicit opt-in and
 an independent checksum. The signing tests use simulations.
 
@@ -72,10 +72,10 @@ the Windows release account.
 
 1. Check `git status -sb`, the origin URL, GitHub visibility, current releases
    and `git ls-remote --heads --tags origin`. The public repository is
-   `michealmueller/qops`. Use a new numeric `X.Y.Z` tag without a leading `v`.
+   `michealmueller/BuildFinch`. Use a new numeric `X.Y.Z` tag without a leading `v`.
    Do not move a published tag or overwrite earlier packages.
 2. Set `Version` and pin `PreviousRelease` to the previous signed stable release
-   in `src/QuantumOps/QuantumOps.csproj`. Update README filenames,
+   in `src/BuildFinch/BuildFinch.csproj`. Update README filenames,
    the About notes in `SettingsView.cs`, update fixtures in `ManagementTests.cs`
    and any affected navigation tests. Check the previous version in the
    [packaging guide](packaging/README.md). Run the build and tests above.

@@ -17,7 +17,7 @@ $mac = "$tools/mac/macospkg.exe"
 $sign = "$tools/sign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe"
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $version = ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.Version
+    $version = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.Version
     $out = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
     $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
     foreach ($rid in $Targets) {
@@ -25,7 +25,7 @@ try {
         $app = "$root/QuantumOps.app"
         $publish = if ($rid -notlike 'osx-*') { "$root/publish" } else { "$app/Contents/MacOS" }
         $single = if ($rid -eq 'win-x64') { 'false' } else { 'true' }
-        dotnet publish src/QuantumOps/QuantumOps.csproj -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
+        dotnet publish src/BuildFinch/BuildFinch.csproj -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
         if ($rid -eq 'win-x64') {
             $source = (Resolve-Path $publish).Path
             if ($SignWindows) {
@@ -35,7 +35,7 @@ try {
             $msi = "$work/QuantumOps-$version-win-x64.msi"
             $banner = "$work/Signature.bmp"
             Export-SetupBanner $banner
-            & "$tools/wix.exe" build packaging/QuantumOps.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
+            & "$tools/wix.exe" build packaging/BuildFinch.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
             if ($SignWindows) {
                 Set-WindowsSignature $msi $config
                 $out = (New-Item -ItemType Directory -Force "$out/signed").FullName
@@ -62,7 +62,7 @@ try {
         }
         $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
         New-Item -ItemType Directory -Force "$app/Contents/Resources" | Out-Null
-        Copy-Item packaging/QuantumOps.icns "$app/Contents/Resources/"
+        Copy-Item packaging/BuildFinch.icns "$app/Contents/Resources/"
         Move-Item -LiteralPath "$publish/QuantumOps-LICENSE.txt" -Destination "$app/Contents/Resources/"
         Move-Item -LiteralPath "$publish/DnsClient-LICENSE.txt" -Destination "$app/Contents/Resources/"
         (Get-Content packaging/Info.plist -Raw).Replace('@VERSION@',$version) | Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
@@ -70,7 +70,7 @@ try {
         $component = "$work/QuantumOps-$arch.pkg"
         & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --scripts "$PSScriptRoot/macos" --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
         $distribution = "$work/$arch.xml"
-        & $mac product $distribution --synthesize --package $component --title "QuantumOps $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
+        & $mac product $distribution --synthesize --package $component --title "BuildFinch $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
         Set-MacPresentation $distribution $version $arch
         & $mac product "$out/QuantumOps-$version-$rid.pkg" --distribution $distribution --package-path $work --resources "$work/Resources"
     }

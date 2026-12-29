@@ -18,7 +18,7 @@ Open a failed build to see suggested checks based on its Expo error code. Open B
 
 ## Build controls
 
-Use Details + QR to cancel an active build or retry a failed build. QuantumOps checks the active project and current status again before sending a single request. Expo permissions and retained source determine availability. Confirm the result on Expo before repeating any interrupted action.
+Use Details + QR to cancel an active build or retry a failed build. BuildFinch checks the active project and current status again before sending a single request. Expo permissions and retained source determine availability. Confirm the result on Expo before repeating any interrupted action.
 
 ## Multi-project dashboard
 

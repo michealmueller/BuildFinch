@@ -1,20 +1,46 @@
-# Draw the same Q mark used by the Avalonia header at each native icon size.
+# Render the desktop finch at each native icon size.
 param([switch]$WindowsOnly, [switch]$SignatureOnly)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing,PresentationCore
-$source = Get-Content "$PSScriptRoot/../src/QuantumOps/MainWindow.cs" -Raw
-if ($source -notmatch 'const string LogoPath\s*=\s*"([^"]+)"') { throw 'Missing desktop LogoPath.' }
-$logo = [Windows.Media.Geometry]::Parse($Matches[1]).GetFlattenedPathGeometry()
-$palette = Get-Content "$PSScriptRoot/../src/QuantumOps/AppPreferences.cs" -Raw
-if ($palette -notmatch 'const string Mint\s*=\s*"(#[A-Fa-f0-9]{6})"') { throw 'Missing mint brand color.' }
-$brand = [Drawing.ColorTranslator]::FromHtml($Matches[1])
+$source = Get-Content "$PSScriptRoot/../src/BuildFinch/Sidebar.cs" -Raw
+function Get-FinchPath([string]$Name) {
+    if ($source -notmatch "const string $Name\s*=\s*""([^""]+)""") { throw "Missing $Name." }
+    $Matches[1]
+}
+function Get-FinchPoints([string]$Data) {
+    $figure = [Windows.Media.Geometry]::Parse($Data).GetFlattenedPathGeometry().Figures[0]
+    foreach ($point in @($figure.StartPoint) + @($figure.Segments[0].Points)) {
+        [Drawing.PointF]::new($point.X,$point.Y)
+    }
+}
+$body = Get-FinchPath FinchBody
+$wing = Get-FinchPath FinchWing
+$check = Get-FinchPath FinchCheck
+$bodyPoints = [Drawing.PointF[]](Get-FinchPoints $body)
+$wingPoints = [Drawing.PointF[]](Get-FinchPoints $wing)
+$checkPoints = [Drawing.PointF[]](Get-FinchPoints $check)
+$brand = [Drawing.ColorTranslator]::FromHtml('#60F0CB')
 $midnight = [Drawing.ColorTranslator]::FromHtml('#050C0D')
-$bounds = $logo.Bounds
-$figure = $logo.Figures[0]
-if ($logo.Figures.Count -ne 1 -or !$figure.IsClosed -or $figure.Segments.Count -ne 1 -or
-    $figure.Segments[0] -isnot [Windows.Media.PolyLineSegment]) { throw 'Expected a single polygon for the Q.' }
-$points = foreach ($point in @($figure.StartPoint) + @($figure.Segments[0].Points)) {
-    [Drawing.PointF]::new($point.X,$point.Y)
+function Draw-Finch([Drawing.Graphics]$Graphics, [Drawing.Brush]$Brush, [int]$Size) {
+    $teal = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#00C5B2'))
+    $pen = [Drawing.Pen]::new($midnight, $(if ($Size -le 24) { 32 } else { 21 }))
+    try {
+        $pen.StartCap = $pen.EndCap = $pen.LineJoin = 'Round'
+        $Graphics.FillPolygon($Brush,$bodyPoints)
+        if ($Size -gt 24) { $Graphics.FillPolygon($teal,$wingPoints) }
+        $Graphics.FillEllipse($pen.Brush,248,31,22,22)
+        $Graphics.DrawLines($pen,$checkPoints)
+    } finally { $teal.Dispose(); $pen.Dispose() }
+}
+if (!$SignatureOnly -and !$WindowsOnly) {
+    @"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 270">
+  <path fill="#60F0CB" d="$body"/>
+  <path fill="#00C5B2" d="$wing"/>
+  <circle cx="259" cy="42" r="11" fill="#041213"/>
+  <path d="$check" fill="none" stroke="#041213" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+"@ | Set-Content "$PSScriptRoot/../pages/assets/finch.svg" -Encoding utf8
 }
 if ($SignatureOnly) {
     # One high-resolution wordmark for Avalonia, Windows Installer and the Mac welcome page.
@@ -44,12 +70,12 @@ if ($SignatureOnly) {
         $g.FillEllipse($mint,347,55,6,6)
         $g.FillEllipse($mint,390,80,6,6)
         $g.FillEllipse($mint,471,33,6,6)
-        $g.DrawString('QuantumOps',$font,[Drawing.Brushes]::White,78,32)
-        $scale=44/$bounds.Height
-        $g.TranslateTransform((25-$bounds.X*$scale),(28-$bounds.Y*$scale))
-        $g.ScaleTransform($scale,$scale)
-        $g.FillPolygon($mint,[Drawing.PointF[]]$points)
-        $bitmap.Save("$PSScriptRoot/../src/QuantumOps/Updates/Signature.png",[Drawing.Imaging.ImageFormat]::Png)
+        $g.DrawString('Build',$font,[Drawing.Brushes]::White,78,32)
+        $g.DrawString('Finch',$font,$mint,136,32)
+        $g.TranslateTransform(23,28)
+        $g.ScaleTransform((52/324),(52/324))
+        Draw-Finch $g $mint 52
+        $bitmap.Save("$PSScriptRoot/../src/BuildFinch/Updates/Signature.png",[Drawing.Imaging.ImageFormat]::Png)
     } finally {
         foreach ($item in $font,$line,$fine,$mint,$g,$bitmap) { $item.Dispose() }
     }
@@ -63,7 +89,7 @@ foreach ($size in $renderSizes) {
     $g = [Drawing.Graphics]::FromImage($bitmap)
     $g.SmoothingMode = 'AntiAlias'
     $g.PixelOffsetMode = 'Half'
-    # Snap the tile and the two vertical edges of the Q to whole pixels.
+    # Snap the tile to whole pixels.
     $inset = [Math]::Floor($size/32.0)
     $tileScale = ($size - 2*$inset)/30.0
     $g.TranslateTransform(($inset-$tileScale),($inset-$tileScale))
@@ -78,19 +104,18 @@ foreach ($size in $renderSizes) {
     $mint = [Drawing.SolidBrush]::new($brand)
     $g.FillPath($tile,$rect)
     $g.ResetTransform()
-    $padding = if ($size -lt 32) { 0.14 } else { 0.17 }
+    $padding = if ($size -lt 32) { 0.07 } else { 0.12 }
     $margin = [Math]::Round($size * $padding)
-    $scale = ($size - 2*$margin)/$bounds.Width
-    $top = ($size - $bounds.Height*$scale)/2
-    $g.TranslateTransform(($margin-$bounds.X*$scale),($top-$bounds.Y*$scale))
+    $scale = ($size - 2*$margin)/324
+    $g.TranslateTransform($margin,(($size - 270*$scale)/2))
     $g.ScaleTransform($scale,$scale)
-    $g.FillPolygon($mint,[Drawing.PointF[]]$points)
+    Draw-Finch $g $mint $size
     $stream = [IO.MemoryStream]::new()
     $bitmap.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
     $images[$size]=$stream.ToArray()
     foreach ($resource in $stream,$g,$rect,$tile,$mint,$bitmap) { $resource.Dispose() }
 }
-$ico = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/../src/QuantumOps/QuantumOps.ico"))
+$ico = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/../src/BuildFinch/BuildFinch.ico"))
 $ico.Write([byte[]](0,0,1,0,$sizes.Count,0))
 $offset = 6 + 16 * $sizes.Count
 foreach ($s in $sizes) {
@@ -103,7 +128,7 @@ foreach ($s in $sizes) {
 foreach ($s in $sizes) { $ico.Write([byte[]]$images[$s]) }
 $ico.Dispose()
 if ($WindowsOnly) { return }
-$icns = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/QuantumOps.icns"))
+$icns = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/BuildFinch.icns"))
 function Write-IconLength([int]$length) {
     $bytes = [BitConverter]::GetBytes($length)
     [Array]::Reverse($bytes)

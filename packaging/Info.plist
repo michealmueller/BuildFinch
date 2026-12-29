@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key><string>org.quantumops.desktop</string>
-  <key>CFBundleName</key><string>QuantumOps</string>
-  <key>CFBundleDisplayName</key><string>QuantumOps</string>
+  <key>CFBundleName</key><string>BuildFinch</string>
+  <key>CFBundleDisplayName</key><string>BuildFinch</string>
   <key>CFBundleExecutable</key><string>QuantumOps</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>
-  <key>CFBundleIconFile</key><string>QuantumOps.icns</string>
+  <key>CFBundleIconFile</key><string>BuildFinch.icns</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>

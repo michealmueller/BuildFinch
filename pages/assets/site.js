@@ -1,4 +1,4 @@
-const repository = 'michealmueller/qops';
+const repository = 'michealmueller/BuildFinch';
 const releases = 'https://github.com/' + repository + '/releases';
 
 // Only use complete, stable releases. Construct links on the repository's own origin.
@@ -103,17 +103,6 @@ function initShowcase(showcase) {
   showcase.classList.add('ready');
 }
 
-function initLighting() {
-  const glass = document.querySelector('.glass');
-  const motion = matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)');
-  glass.addEventListener('pointermove', event => {
-    if (!motion.matches) return;
-    const bounds = glass.getBoundingClientRect();
-    glass.style.setProperty('--x', (event.clientX - bounds.left) + 'px');
-    glass.style.setProperty('--y', (event.clientY - bounds.top) + 'px');
-  });
-}
-
 if (typeof document !== 'undefined') {
   if (document.querySelector('#menu')) initMenu();
   const demo = document.querySelector('#demo video');
@@ -134,7 +123,6 @@ if (typeof document !== 'undefined') {
     });
   }
   document.querySelectorAll('.showcase').forEach(initShowcase);
-  if (document.querySelector('.glass')) initLighting();
   const primary = document.querySelector('#primary');
   const platform = primary && desktopPlatform(navigator.userAgent, navigator.maxTouchPoints);
   if (platform) {

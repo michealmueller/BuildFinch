@@ -1,6 +1,6 @@
 function Get-ReleasePublicKey([version]$Version) {
     $name = if ($Version -le [version]'3.5.1') { 'update-public-key.txt' } else { 'actions-public-key.txt' }
-    return (Get-Content "$PSScriptRoot/../src/QuantumOps/Updates/$name" -Raw).Trim()
+    return (Get-Content "$PSScriptRoot/../src/BuildFinch/Updates/$name" -Raw).Trim()
 }
 
 function Get-WindowsPublisher([string]$Path, [switch]$AllowUnsignedInstallers) {

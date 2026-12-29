@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Version>3.10.0</Version>
+    <PreviousRelease>3.9.5</PreviousRelease>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- Preserve executable paths and the assembly identity for existing installations. -->
+    <AssemblyName>QuantumOps</AssemblyName>
+    <RootNamespace>BuildFinch</RootNamespace>
+    <Product>BuildFinch</Product>
+    <Title>BuildFinch</Title>
+    <ApplicationIcon>BuildFinch.ico</ApplicationIcon>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="QuantumOps.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
+    <None Include="../../LICENSE" Link="QuantumOps-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <None Include="../../docs/DnsClient-LICENSE.txt" Link="DnsClient-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <InternalsVisibleTo Include="BuildFinch.Tests" />
+    <InternalsVisibleTo Include="Transfer" />
+    <InternalsVisibleTo Include="TraySmoke" />
+    <InternalsVisibleTo Include="DomainSmoke" />
+    <EmbeddedResource Include="Updates/update-public-key.txt" LogicalName="UpdatePublicKey" />
+    <EmbeddedResource Include="Updates/actions-public-key.txt" LogicalName="ActionsUpdatePublicKey" />
+    <EmbeddedResource Include="Updates/WindowsRollback.ps1" LogicalName="WindowsRollback" />
+    <AssemblyMetadata Include="PreviousRelease" Value="$(PreviousRelease)" />
+    <AvaloniaResource Include="BuildFinch.ico" />
+    <AvaloniaResource Include="Updates/Signature.png" />
+    <PackageReference Include="DnsClient" Version="1.8.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+  </ItemGroup>
+</Project>

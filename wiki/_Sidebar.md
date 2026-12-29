@@ -1,4 +1,4 @@
-**QuantumOps**
+**BuildFinch**
 
 - [Home](Home.md)
 - [Installation](Installation.md)
@@ -17,4 +17,4 @@
 - [Troubleshooting](Troubleshooting.md)
 - [Frequently asked questions](FAQ.md)
 
-[Download QuantumOps](https://michealmueller.github.io/qops/downloads/)
+[Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/)

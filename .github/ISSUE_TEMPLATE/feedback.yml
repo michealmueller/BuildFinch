@@ -1,5 +1,5 @@
 name: Share your first experience
-description: Tell us what worked or got in your way when trying QuantumOps.
+description: Tell us what worked or got in your way when trying BuildFinch.
 body:
   - type: markdown
     attributes:

@@ -5,7 +5,7 @@ $secret = $env:QUANTUMOPS_UPDATE_SIGNING_KEY
 $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $null
 if (!$secret) { throw 'The signing environment secret is unavailable.' }
 . "$PSScriptRoot/Pipeline.ps1"
-$version = ([xml](Get-Content "$PSScriptRoot/../src/QuantumOps/QuantumOps.csproj" -Raw)).Project.PropertyGroup.Version
+$version = ([xml](Get-Content "$PSScriptRoot/../src/BuildFinch/BuildFinch.csproj" -Raw)).Project.PropertyGroup.Version
 Assert-BuildArtifact $Directory $version
 $pin = Get-ReleasePublicKey '3.5.2'
 if ($version -eq '3.5.1') {

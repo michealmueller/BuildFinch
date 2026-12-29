@@ -1,5 +1,5 @@
 name: Request a feature
-description: Describe a task that QuantumOps could make easier.
+description: Describe a task that BuildFinch could make easier.
 body:
   - type: markdown
     attributes:

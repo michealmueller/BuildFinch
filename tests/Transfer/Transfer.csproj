@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/QuantumOps/QuantumOps.csproj" />
+    <ProjectReference Include="../../src/BuildFinch/BuildFinch.csproj" />
   </ItemGroup>
 </Project>

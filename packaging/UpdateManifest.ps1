@@ -2,7 +2,7 @@
 function Get-UpdateSigner([switch]$Initialize) {
     if (!$IsWindows) { throw 'Use the Windows release account for manifest signing.' }
     $name = 'org.quantumops.desktop.updates.v1'
-    $public = Join-Path $PSScriptRoot '../src/QuantumOps/Updates/update-public-key.txt'
+    $public = Join-Path $PSScriptRoot '../src/BuildFinch/Updates/update-public-key.txt'
     $provider = [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider
     if (![Security.Cryptography.CngKey]::Exists($name, $provider)) {
         if (!$Initialize -or (Test-Path -LiteralPath $public)) { throw 'Original update signing key unavailable. Do not replace the pinned key.' }

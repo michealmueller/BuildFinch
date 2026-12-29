@@ -17,7 +17,7 @@ try {
         if (!(Test-PrivatePath $sample)) { throw 'Sensitive path rule regression' }
         git check-ignore --no-index --quiet -- $sample
     }
-    $solution = [xml](Get-Content QuantumOps.slnx -Raw)
+    $solution = [xml](Get-Content BuildFinch.slnx -Raw)
     $projects = @($solution.SelectNodes('//Project') | ForEach-Object { $_.Path })
     foreach ($project in $projects) {
         if (!(Test-Path -LiteralPath $project) -or (Get-Content $project -Raw) -match 'Microsoft.AspNetCore|Microsoft.NET.Sdk.Web') {
@@ -25,26 +25,26 @@ try {
         }
     }
     $expectedProjects = @(
-        'src/QuantumOps/QuantumOps.csproj'
+        'src/BuildFinch/BuildFinch.csproj'
         'tests/DomainSmoke/DomainSmoke.csproj'
-        'tests/QuantumOps.Tests/QuantumOps.Tests.csproj'
+        'tests/BuildFinch.Tests/BuildFinch.Tests.csproj'
         'tests/Transfer/Transfer.csproj'
         'tests/TraySmoke/TraySmoke.csproj'
     )
     Confirm-ReleaseCheck (!(Compare-Object $expectedProjects $projects)) 'standalone desktop solution and test projects'
-    $pin = [Convert]::FromBase64String((Get-Content -Raw src/QuantumOps/Updates/update-public-key.txt).Trim())
+    $pin = [Convert]::FromBase64String((Get-Content -Raw src/BuildFinch/Updates/update-public-key.txt).Trim())
     $verifier = [Security.Cryptography.ECDsa]::Create()
     try {
         $consumed = 0
         $verifier.ImportSubjectPublicKeyInfo($pin, [ref]$consumed)
         Confirm-ReleaseCheck ($consumed -eq $pin.Length -and $verifier.KeySize -eq 256 -and
-            (Get-Content src/QuantumOps/QuantumOps.csproj -Raw).Contains('LogicalName="UpdatePublicKey"')) 'embedded update verification key'
+            (Get-Content src/BuildFinch/BuildFinch.csproj -Raw).Contains('LogicalName="UpdatePublicKey"')) 'embedded update verification key'
     } finally { $verifier.Dispose() }
-    $client = Get-Content -Raw src/QuantumOps/Expo/ExpoClient.cs
+    $client = Get-Content -Raw src/BuildFinch/Expo/ExpoClient.cs
     Confirm-ReleaseCheck ($client -notmatch '(?i)[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}' -and $client -notmatch 'const string ProjectId') 'no embedded Expo project'
-    $fixtures = Get-Content -Raw tests/QuantumOps.Tests/ExpoSessionTests.cs
+    $fixtures = Get-Content -Raw tests/BuildFinch.Tests/ExpoSessionTests.cs
     Confirm-ReleaseCheck ($fixtures.Contains('11111111-2222-4333-8444-555555555555') -and $fixtures.Contains('sample-mobile')) 'fictional Expo fixtures'
-    foreach ($file in 'src/QuantumOps/LoginStartup.cs','src/QuantumOps/CredentialStore.cs','src/QuantumOps/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
+    foreach ($file in 'src/BuildFinch/LoginStartup.cs','src/BuildFinch/CredentialStore.cs','src/BuildFinch/WindowsTrayHost.cs','packaging/Info.plist','packaging/Signing.ps1','packaging/build.ps1') {
         if (!(Get-Content $file -Raw).Contains('org.quantumops.desktop')) { throw "Unexpected identifier in $file" }
     }
     $license = (Get-Content LICENSE -Raw) -replace '\s+', ' '
@@ -52,7 +52,7 @@ try {
         $license.Contains('Permission is hereby granted, free of charge') -and
         $license.Contains('The above copyright notice and this permission notice shall be included in all copies or substantial portions') -and
         $license.Contains('THE SOFTWARE IS PROVIDED "AS IS"') -and
-        ([xml](Get-Content src/QuantumOps/QuantumOps.csproj -Raw)).Project.PropertyGroup.PackageLicenseExpression -eq 'MIT' -and
+        ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.PackageLicenseExpression -eq 'MIT' -and
         (Get-Content CONTRIBUTING.md -Raw).Contains('[MIT License](LICENSE)')) 'MIT license, attribution and contribution policy'
     Confirm-ReleaseCheck ((Get-Content packaging/README.md -Raw) -notmatch '## Internal update distribution' -and (Get-Content README.md -Raw).Contains('[MIT License](LICENSE)')) 'separate private operator notes from user documentation'
     $workflow = Get-Content -Raw .github/workflows/secret-scan.yml
