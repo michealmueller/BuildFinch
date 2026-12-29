@@ -144,6 +144,8 @@ sealed class ActivityFeed(string? folder = null)
 
     public static bool Running(string status) => status is "NEW" or "IN_QUEUE" or "IN_PROGRESS" or "PENDING_CANCEL";
     int pendingIndex;
+    internal int TrackedCount => seen.Count;
+    internal bool IsUnseen(Build build) => build.CreatedAt >= newest && !seen.ContainsKey(build.Id);
 
     // Keep polling work bounded, rotating past builds that can no longer be resolved.
     public bool WasRunning(string id) => seen.TryGetValue(id, out var status) && Running(status);
@@ -170,14 +172,18 @@ sealed class ActivityFeed(string? folder = null)
             Restore(project);
             newest = DateTimeOffset.MinValue;
         }
+        // Only pending builds and ties at the newest timestamp need an ID across polls.
+        // Older completed rows cannot trigger a new-build alert after this watermark.
         var previousNewest = newest;
+        var rows = snapshot.DistinctBy(b => b.Id).OrderBy(b => b.CreatedAt).ToArray();
+        if (rows.Length > 0 && rows[^1].CreatedAt > newest) newest = rows[^1].CreatedAt;
         List<ActivityItem> batch = [];
-        foreach (var b in snapshot.DistinctBy(b => b.Id).OrderBy(b => b.CreatedAt))
+        foreach (var b in rows)
         {
             seen.TryGetValue(b.Id, out var previous);
             if (append && previous != null) continue;
             seen[b.Id] = b.Status;
-            if (b.CreatedAt > newest) newest = b.CreatedAt;
+            if (!Running(b.Status) && b.CreatedAt < newest) seen.Remove(b.Id);
             if (initial || append || previous == b.Status) continue;
             var isNew = previous == null && b.CreatedAt >= previousNewest;
             var transition = previous != null && Running(previous);
@@ -199,6 +205,12 @@ sealed class ActivityFeed(string? folder = null)
             };
             var description = $"{b.EnvironmentName}  ·  {b.PlatformName}  {b.AppVersion ?? "—"} ({b.AppBuildVersion ?? "—"})  ·  {b.StatusName}";
             batch.Add(Add(new(title, description, DateTimeOffset.Now, b.Status == "ERRORED", b.Id)));
+        }
+        if (newest > previousNewest)
+        {
+            var latest = rows.Where(b => b.CreatedAt == newest).Select(b => b.Id).ToHashSet();
+            foreach (var (id, status) in seen)
+                if (!Running(status) && !latest.Contains(id)) seen.Remove(id);
         }
         if (batch.Count > 0) Save();
         return batch;

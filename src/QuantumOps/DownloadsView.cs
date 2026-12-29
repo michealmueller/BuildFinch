@@ -32,6 +32,22 @@ partial class MainWindow
         notice.Text = downloadNotice.Text = text;
     }
 
+    readonly Button automation = ActionButton("Automation");
+    readonly TextBlock automationStatus = Description("");
+
+    void UpdateAutomationStatus()
+    {
+        automation.IsEnabled = !ProjectDenied && !sessionOnly && !PrivateSession.Enabled && path.Length > 0;
+        var file = automation.IsEnabled ? AutomationFile() : null;
+        var rule = file?.Read();
+        var state = file == null ? "Unavailable in this session" :
+            file.Warning != null || rule?.Valid == false ? "Check saved settings" :
+            rule?.Enabled != true ? "Off" :
+            offline ? "Paused while offline" : rule.Folder != downloads.Folder || !Directory.Exists(rule.Folder)
+                ? "Paused · Check your download folder" : $"{rule.Platform} · {rule.Environment}";
+        automationStatus.Text = "Automatic downloads · " + state;
+    }
+
     Control SetupDownloads()
     {
         var page = new DockPanel { Margin = new(30, 20, 30, 0) };
@@ -57,7 +73,8 @@ partial class MainWindow
         var title = LineUp("Auto,*,Auto,Auto", Label("Downloads", 29, Ink, true), downloadSummary,
             Label("Parallel downloads", 13, Muted), limit);
         var settings = LineUp("Auto,*,Auto", Label("Save location", 13, Ink, true), folderName, choose);
-        var header = Stack(false, 12, title, settings);
+        automation.Click += (_, _) => AutomationOptions(automation);
+        var header = Stack(false, 10, title, settings, LineUp("*,Auto", automationStatus, automation));
         header.Margin = new(0, 0, 0, 16);
         DockPanel.SetDock(header, Dock.Top);
         downloadNotice.Height = 48;
@@ -167,6 +184,7 @@ partial class MainWindow
 
     void DrawDownloads()
     {
+        UpdateAutomationStatus();
         folderName.Text = downloads.Folder ?? "Use the system Save As folder";
         ToolTip.SetTip(folderName, folderName.Text);
         if (historyProject != path)

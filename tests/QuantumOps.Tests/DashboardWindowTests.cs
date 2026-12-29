@@ -24,26 +24,6 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
-    public async Task CommandCenterTracksBuildAcrossPagesAndStopsOnCompletion()
-    {
-        var active = Item("tracked") with { Status = "IN_QUEUE", WaitSeconds = 90 };
-        Build[] rows = [active];
-        var w = Open(_ => new("expo", "mobile", rows), favorite: _ => active, navigateToBuilds: false);
-        try
-        {
-            await Until(() => Has(w, "Est. wait 1m 30s"));
-            rows = [Item("new")];
-            active = active with { Status = "IN_PROGRESS" };
-            await w.AutoRefresh();
-            Assert.True(Has(w, "Building"));
-            active = active with { Status = "FINISHED" };
-            await w.AutoRefresh();
-            Assert.True(Has(w, "No builds running"));
-        }
-        finally { w.Quit(); }
-    }
-
-    [AvaloniaFact]
     public async Task FreshProfileOpensDashboardAndPollsEveryFiveMinutes()
     {
         var w = Open(_ => new("expo", "mobile", [Item()]), navigateToBuilds: false);
@@ -105,7 +85,8 @@ public partial class WindowTests
             Click(Assert.Single(Buttons(w, "Dashboard")));
             Assert.True(Has(w, "Latest available builds"));
             Assert.True(Has(w, "Production   ·   APK"));
-            Assert.True(Has(w, "(43)"));
+            Assert.True(Has(w, "In progress"));
+            Assert.False(Has(w, "(43)"));
             Assert.True(Has(w, "(44)"));
             Click(Assert.Single(Buttons(w, "Download")));
             Assert.Equal(ready.FileName, suggested);

@@ -5,7 +5,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Watch up to five Expo projects together, review recent activity and receive cross-project alerts without switching workspaces.";
+    const string ReleaseHighlights = "Manage automatic downloads in Downloads. Follow running builds across projects and review clearer failure hints. The dashboard is simpler and release reviews are paused.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
@@ -14,7 +14,7 @@ partial class MainWindow
         {
             Section.Home => localGuide,
             Section.Connect or Section.Dashboard => "Getting-Started",
-            Section.Builds or Section.Releases or Section.Favorites => "Expo-Build-Manager",
+            Section.Builds or Section.Favorites => "Expo-Build-Manager",
             Section.Analytics or Section.Costs => "Insights",
             Section.Notifications or Section.Settings => "Settings",
             Section.Downloads => "Downloads",

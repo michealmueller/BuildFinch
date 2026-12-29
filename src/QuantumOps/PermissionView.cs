@@ -37,7 +37,7 @@ partial class MainWindow
     bool Allowed(Section page) => api is not ExpoClient || page switch
     {
         Section.Costs => access.CanRequestUsage,
-        Section.Builds or Section.Releases or Section.Analytics or Section.Favorites => !access.Blocked,
+        Section.Builds or Section.Analytics or Section.Favorites => !access.Blocked,
         _ => true
     };
 
@@ -60,7 +60,6 @@ partial class MainWindow
             CancelAnalytics();
             cache.Clear();
             StopWatching();
-            trackedBuilds.Clear();
             builds.Clear();
             older.Clear();
             starred.Clear();

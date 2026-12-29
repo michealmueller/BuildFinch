@@ -2,6 +2,14 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.9.5 Downloads and reliability
+
+- Configure automatic downloads in Downloads. Saved project rules carry over. Distinct builds that finish between refreshes can share a creation time without missing a download.
+- Follow previously seen pending builds beyond the latest 20 in watched projects. Limit the history kept in memory for completed builds.
+- See clearer failure suggestions and the last 20,000 readable log lines within the download limit. Open partial logs in Expo for more context.
+- Reach controls in smaller windows by scrolling. The simplified dashboard keeps build totals, watched projects, available downloads and failures.
+- Build Command Center and Release Center are deferred pending adoption feedback. Starting builds through a local CLI is removed. Cancel and retry remain in build details. Existing review data stays on disk.
+
 ## 3.9.4 Multi-project dashboard
 
 - Watch up to five Expo projects together, review recent activity and receive cross-project alerts without switching workspaces.

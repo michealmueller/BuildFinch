@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 
 namespace QuantumOps;
 
@@ -64,54 +63,5 @@ partial class MainWindow
                 ct => expo.ChangeBuild(scope, build, ct));
         };
         side.Children.Add(button);
-    }
-
-    void StartBuild(Button from)
-    {
-        var projectId = selected.Id;
-        var close = ActionButton("Close");
-        close.Click += (_, _) => HideDetails();
-        EasTool? tool;
-        try { tool = EasTool.Find(); }
-        catch (Exception) { tool = null; }
-        var choose = ActionButton("Choose project folder");
-        choose.IsEnabled = tool != null;
-        var status = Description(tool == null ? "Install Node and global eas-cli on PATH, then restart QuantumOps." :
-            "Choose a trusted folder with a matching static Expo project ID in app.json and build profiles in eas.json.");
-        var platform = Filter(150, "Android", "iOS");
-        var profile = new ComboBox { Width = 220 };
-        var review = ActionButton("Review build", primary: true);
-        review.IsEnabled = false;
-        string? folder = null;
-        choose.Click += async (_, _) =>
-        {
-            choose.IsEnabled = review.IsEnabled = false;
-            try
-            {
-                var choices = await StorageProvider.OpenFolderPickerAsync(new() { Title = "Trusted Expo project" });
-                using var choice = choices.FirstOrDefault();
-                if (choice?.TryGetLocalPath() is not { } root) return;
-                var names = EasTool.Profiles(root, projectId);
-                if (names.Length == 0) throw new InvalidDataException();
-                folder = root;
-                profile.ItemsSource = names;
-                profile.SelectedIndex = 0;
-                status.Text = root;
-                review.IsEnabled = true;
-            }
-            catch (Exception) { status.Text = "Check app.json, the project ID and eas.json. Dynamic configs are unsupported."; }
-            finally { choose.IsEnabled = true; }
-        };
-        review.Click += (_, _) =>
-        {
-            if (projectId != selected.Id || folder == null || tool == null || profile.SelectedItem is not string name) return;
-            var os = platform.SelectedIndex == 0 ? "android" : "ios";
-            HideDetails();
-            ConfirmBuild(from, "Start build", $"{os} · {name}\n{folder}\n{tool.Node}\n{tool.Script}\n" +
-                "Only continue if you trust this project and CLI. EAS can run project code, upload local sources and incur charges. It uses your separate EAS login.",
-                ct => tool.Submit(folder, projectId, os, name, ct));
-        };
-        ShowOverlay(Stack(false, 12, LineUp("*,Auto", Label("Start build", 22, Ink, true), close),
-            choose, status, Stack(true, 10, platform, profile), review), close, from, 650);
     }
 }

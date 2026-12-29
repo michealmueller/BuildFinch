@@ -13,14 +13,15 @@ record BuildAutomation(bool Enabled = false, string Platform = "Any platform", s
         (Platform == AlertRule.AnyPlatform || build.PlatformName == Platform);
 
     public static IEnumerable<Build> Completions(IEnumerable<Build> incoming, IEnumerable<Build> previous,
-        bool hadSnapshot = false, Func<string, bool>? wasRunning = null)
+        bool hadSnapshot = false, Func<string, bool>? wasRunning = null, Func<Build, bool>? isUnseen = null)
     {
         var known = previous.DistinctBy(b => b.Id).ToDictionary(b => b.Id);
         if (known.Count == 0 && !hadSnapshot) yield break;
         var newest = known.Count == 0 ? DateTimeOffset.MinValue : known.Values.Max(b => b.CreatedAt);
         foreach (var b in incoming.DistinctBy(b => b.Id))
             if (b.Available && (known.TryGetValue(b.Id, out var prior) ?
-                ActivityFeed.Running(prior.Status) : wasRunning?.Invoke(b.Id) == true || b.CreatedAt > newest)) yield return b;
+                ActivityFeed.Running(prior.Status) : wasRunning?.Invoke(b.Id) == true ||
+                b.CreatedAt >= newest && (isUnseen?.Invoke(b) ?? true))) yield return b;
     }
 
     public bool Eligible(DownloadRecord record, string project, DateTimeOffset now) =>
@@ -58,7 +59,7 @@ partial class MainWindow
         var rule = file.Read() ?? new();
         if (file.Warning != null || !rule.Valid)
         {
-            releases.Children.Insert(1, Description("Cannot read automation settings. Check your local profile."));
+            Message("Cannot read automation settings. Check your local profile.");
             return;
         }
         var close = ActionButton("Close");
@@ -70,6 +71,9 @@ partial class MainWindow
         environment.SelectedItem = rule.Environment;
         var retention = Filter(175, "Keep all", "7 days", "30 days", "90 days");
         retention.SelectedIndex = Array.IndexOf(BuildAutomation.Limits, rule.Days);
+        Avalonia.Automation.AutomationProperties.SetName(os, "Automatic download platform");
+        Avalonia.Automation.AutomationProperties.SetName(environment, "Automatic download environment");
+        Avalonia.Automation.AutomationProperties.SetName(retention, "Review files older than");
         var save = ActionButton("Save automation", primary: true);
         var alerts = ActionButton("Notification rules");
         alerts.Click += (_, _) => { HideDetails(); navigate(Section.Notifications); };
@@ -133,6 +137,7 @@ partial class MainWindow
                 enable.IsChecked == true ? downloads.Folder : rule.Folder);
             if (!next.Valid || !file.Save(next)) { feedback.Text = "Could not save automation."; return; }
             rule = next;
+            UpdateAutomationStatus();
             feedback.Text = "Saved for the current project.";
             ListExpired();
         };

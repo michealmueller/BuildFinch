@@ -220,7 +220,8 @@ public partial class WindowTests
         var w = Launch(new Vault { Value = Secret }, dir);
         try
         {
-            await Until(() => Has(w, "Latest available builds"));
+            await Until(() => Has(w, "Production   ·   APK"));
+            CaptureGuide(w, "Dashboard");
             Press(w, "Downloads");
             Assert.False(Buttons(w, "Retry failed").Single().IsEnabled);
             CaptureGuide(w, "Downloads");

@@ -9,7 +9,7 @@ Open **Home** and type a tool name or purpose in the search field. Press Enter t
 3. Paste it into the masked field and select **Connect to Expo**. Choose a project if prompted.
 4. Check the project name in the sidebar. Use the project selector to switch projects. Favorites and saved filters follow the project.
 
-![Dashboard with finished builds, a failure and download activity](images/Dashboard.png)
+![Dashboard with project watching, build counts and an available Android package](images/Dashboard.png)
 
 Open [Builds](Expo-Build-Manager.md) to find a specific artifact. If access fails, see [connection troubleshooting](Troubleshooting.md).
 

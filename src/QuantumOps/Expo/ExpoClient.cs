@@ -175,8 +175,6 @@ sealed partial class ExpoClient : BuildsClient
             ProjectSlug = slug,
             BuildDurationMs = row.Metrics?.BuildDuration,
             QueueDurationMs = row.Metrics?.BuildQueueTime,
-            WaitSeconds = row.EstimatedWaitTimeLeftSeconds,
-            WorkerStarted = row.WorkerStartedAt,
             ErrorCode = row.Error?.ErrorCode
         };
     }
@@ -185,7 +183,13 @@ sealed partial class ExpoClient : BuildsClient
     {
         if (!Guid.TryParseExact(id, "D", out _)) return null;
         var projectId = ProjectFor(path);
-        var row = (await Query(token!, query, new { id }, ct).ConfigureAwait(false)).Builds?.ById;
+        return await ResolveProjectBuild(projectId, id, query, ct).ConfigureAwait(false);
+    }
+
+    async Task<Expo.Build?> ResolveProjectBuild(string projectId, string id, string query, CancellationToken ct)
+    {
+        var credential = token ?? throw new UnauthorizedAccessException();
+        var row = (await Query(credential, query, new { id }, ct).ConfigureAwait(false)).Builds?.ById;
         return row?.Project?.Id == projectId && row.Id == id ? row : null;
     }
 

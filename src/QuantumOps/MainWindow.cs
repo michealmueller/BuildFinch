@@ -171,7 +171,10 @@ partial class MainWindow : Window
         using (var icon = Avalonia.Platform.AssetLoader.Open(new Uri("avares://QuantumOps/QuantumOps.ico")))
             Icon = new WindowIcon(icon);
         if (enableTray || trayHost != null) SetupTray(trayHost);
-        Width = 1280; Height = 800; MinWidth = 1040; MinHeight = 540;
+        MinWidth = 800; MinHeight = 400;
+        var screen = Screens.Primary;
+        Width = screen == null ? 1280 : Math.Clamp(screen.WorkingArea.Width / screen.Scaling - 24, MinWidth, 1280);
+        Height = screen == null ? 800 : Math.Clamp(screen.WorkingArea.Height / screen.Scaling - 48, MinHeight, 800);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Color("#F4F7FB");
         savedFilters.Click += (_, _) => ShowFilters(savedFilters);
@@ -192,12 +195,24 @@ partial class MainWindow : Window
         var layout = SetupNavigation(main);
         DockPanel.SetDock(sessionWarning, Dock.Top);
         var shell = new DockPanel { Children = { TrayTip(), sessionWarning, layout } };
-        var content = new Grid { Children = { shell, overlay } };
+        var viewport = new ScrollViewer { Content = shell, Name = "WorkspaceViewport" };
+        var content = new Grid { Children = { viewport, overlay } };
         var workspace = new Grid { Children = { content, closePrompt } };
         closePrompt.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty) content.IsEnabled = !closePrompt.IsVisible;
         };
+        // Keep the normal layout on large displays. On scaled desktops let the
+        // user reach the entire workspace without shrinking text or controls.
+        void FitWorkspace(double width, double height)
+        {
+            viewport.HorizontalScrollBarVisibility = width < 1040 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            viewport.VerticalScrollBarVisibility = height < 540 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            shell.Width = width < 1040 ? 1040 : double.NaN;
+            shell.Height = height < 540 ? 540 : double.NaN;
+        }
+        FitWorkspace(Width, Height);
+        SizeChanged += (_, args) => FitWorkspace(args.NewSize.Width, args.NewSize.Height);
         Content = workspace;
         navigate(Section.Home);
         overlay.PropertyChanged += (_, e) =>
@@ -255,7 +270,6 @@ partial class MainWindow : Window
             StopWatching();
             RefreshTimer.Stop();
             expiryTimer.Stop();
-            StopBuildClock();
             updateTimer.Stop();
             reminderTimer.Stop();
             ServiceTimer.Stop();
@@ -315,7 +329,7 @@ partial class MainWindow : Window
             }
             if (lifetime.IsCancellationRequested) return;
             var automaticFiles = !append && !offline && cached == null && target == path && page.Source == "expo"
-                ? BuildAutomation.Completions(fresh.Concat(extra), builds, lastRefresh != null, activity.WasRunning).ToArray() : [];
+                ? BuildAutomation.Completions(fresh.Concat(extra), builds, lastRefresh != null, activity.WasRunning, activity.IsUnseen).ToArray() : [];
             var recovering = offline;
             offline = cached != null;
             path = target;
@@ -339,7 +353,6 @@ partial class MainWindow : Window
             dataSource = page.Source == "sample" ? "Sample data" : sessionOnly ? "Expo · Session only" : "Expo";
             UpdateConnection();
             if (!automatic || recovering) notice.Text = "";
-            if (!offline) TrackBuilds(fresh.Concat(extra));
             var batch = activity.Observe(scope, fresh.Concat(extra), append, preferences.Value);
             try { starred = favorites.Read(path); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
@@ -393,7 +406,6 @@ partial class MainWindow : Window
             more.IsEnabled = !offline;
             UpdateTray();
             if (current == Section.Dashboard) DrawDashboard();
-            if (current == Section.Releases) DrawReleases();
         }
     }
 
@@ -406,7 +418,6 @@ partial class MainWindow : Window
         if (!offline && ExpirationAlerts() is { Count: > 0 } alerts) Publish(alerts);
         if (current is Section.Builds or Section.Favorites) Render(true);
         if (current == Section.Dashboard) DrawDashboard();
-        if (current == Section.Releases) DrawReleases();
         UpdateTray();
     }
 

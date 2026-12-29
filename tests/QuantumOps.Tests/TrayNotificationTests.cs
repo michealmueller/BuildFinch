@@ -40,7 +40,7 @@ public partial class WindowTests
         {
             w.Show();
             Press(w, "Open Expo");
-            await Until(() => Has(w, "Building") && polls == 1);
+            await Until(() => Has(w, "No downloadable builds") && polls == 1);
             Assert.Empty(popups);
             w.Close();
             Assert.True(!w.IsVisible || w.WindowState == WindowState.Minimized);
@@ -48,7 +48,7 @@ public partial class WindowTests
             // Drive the actual dispatcher timer after hiding. No direct calls to refresh or publish.
             finished = true;
             w.RefreshTimer.Interval = TimeSpan.FromMilliseconds(60);
-            await Until(() => polls >= 3 && !Has(w, "Building"));
+            await Until(() => polls >= 3);
             Assert.True(!w.IsVisible || w.WindowState == WindowState.Minimized);
             if (desktop && expected != null)
             {
@@ -60,7 +60,7 @@ public partial class WindowTests
             }
             else Assert.Empty(popups);
             w.RestoreFromTray();
-            Assert.True(Has(w, "No builds running or queued"));
+            Assert.Single(Buttons(w, "Details + QR"));
             Assert.Equal(expected != null, BadgeCount(w, "Notifications") == 1);
             Click(Assert.Single(Buttons(w, "Notifications")));
             if (expected == null) Assert.True(Has(w, "No notifications yet"));

@@ -4,6 +4,14 @@ namespace QuantumOps;
 
 sealed partial class ExpoClient
 {
+    internal async Task<Build?> WatchBuild(string projectId, string id, CancellationToken ct)
+    {
+        if (!Guid.TryParseExact(id, "D", out _)) return null;
+        var row = await ResolveProjectBuild(projectId, id, Expo.Queries.ById, ct).ConfigureAwait(false);
+        return row?.Project is { Slug.Length: > 0, OwnerAccount.Name.Length: > 0 } p
+            ? Summary(row, Expo.Queries.PagePrefix(p.OwnerAccount.Name, p.Slug), p.Slug) : null;
+    }
+
     internal Task<Page> WatchSnapshot(string id, CancellationToken ct) =>
         FetchPage(token ?? throw new UnauthorizedAccessException(), Guid.ParseExact(id, "D").ToString("D"), 0, ct);
 }
@@ -16,12 +24,31 @@ sealed class ProjectWatch(ExpoProject project)
     public DateTimeOffset? Updated { get; private set; }
     public string? Problem { get; private set; }
 
-    public List<ActivityItem> Accept(Page page, AlertSettings settings)
+    public async Task<List<ActivityItem>> Reconcile(Page page, AlertSettings settings,
+        Func<string, string, CancellationToken, Task<Build?>> resolve, CancellationToken ct)
+    {
+        var pending = Feed.PendingOutside(page.Builds.Take(20).Select(b => b.Id));
+        async Task<Build?> Lookup(string id)
+        {
+            try { return await resolve(Project.Id, id, ct); }
+            catch (Exception e) when (!ct.IsCancellationRequested && !ExpoFailure.Denied(e) &&
+                (ExpoFailure.Network(e) || e is InvalidDataException or System.Text.Json.JsonException or HttpRequestException))
+            {
+                // Retry this pending ID on a later poll without losing the fresh page.
+                return null;
+            }
+        }
+        var results = await Task.WhenAll(pending.Select(Lookup));
+        ct.ThrowIfCancellationRequested();
+        return Accept(page, settings, results.OfType<Build>());
+    }
+
+    public List<ActivityItem> Accept(Page page, AlertSettings settings, IEnumerable<Build>? extra = null)
     {
         Problem = null;
         Recent = page.Builds.Take(20).ToArray();
         Updated = DateTimeOffset.Now;
-        return Feed.Observe(Project.Id, Recent, false, settings);
+        return Feed.Observe(Project.Id, Recent.Concat(extra ?? []), false, settings);
     }
 
     public void Failed(bool denied)
@@ -103,7 +130,7 @@ partial class MainWindow
                 {
                     var page = await expo.WatchSnapshot(watch.Project.Id, source.Token);
                     if (source.IsCancellationRequested) return;
-                    var events = watch.Accept(page, preferences.Value);
+                    var events = await watch.Reconcile(page, preferences.Value, expo.WatchBuild, source.Token);
                     if (watch.Project.Id != selected.Id && watch.Project.Id != selectedAtStart)
                         batch.AddRange(events.Select(e => e with { Title = $"{watch.Project.Label} · {e.Title}", BuildId = null }));
                 }
@@ -144,7 +171,7 @@ partial class MainWindow
         var stop = ActionButton("Stop watching");
         stop.Click += (_, _) => { StopWatching(); DrawDashboard(); };
         panel.Children.Add(LineUp("*,Auto,Auto,Auto", Label("Watched projects", 18, Ink, true), select, refreshAll, stop));
-        panel.Children.Add(Description("Latest 20 builds per project · Session only · Uses the Notifications refresh interval and alert rules."));
+        panel.Children.Add(Description("Latest 20 builds per project · Pending builds are followed on refresh · Session only"));
         foreach (var watch in projectWatches)
         {
             var stats = DashboardSnapshot.From(watch.Recent);
