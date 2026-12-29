@@ -69,17 +69,7 @@ try {
 
     $env:GH_TOKEN = 'test'
     $mock = @{sha=('a' * 40); scan='success'; uploads=0; tag=$null; release=$null}
-    $storeName = 'BuildFinch-3.10.1-win-x64.msix'
-    $mock.bytes = [byte[]](80,75,3,4,1,2,3)
-    $storeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mock.bytes))
-    $inputs = @{Directory=$dir; StoreArtifactId=12345678901; StoreSha256=$storeHash}
-    function Invoke-WebRequest($Uri,$Headers,$OutFile,$TimeoutSec) {
-        if ($Uri -cne 'https://api.github.com/repos/michealmueller/BuildFinch/actions/artifacts/12345678901/zip' -or
-            $Headers.Authorization -cne 'Bearer test' -or (Split-Path $OutFile -Leaf) -cne $storeName) {
-            throw 'Unexpected Store download'
-        }
-        [IO.File]::WriteAllBytes($OutFile,$mock.bytes)
-    }
+    $inputs = @{Directory=$dir}
     function git { if ($args[0] -eq 'rev-parse') { return $mock.sha }; if ($args[0] -ne 'status') { throw 'Unexpected git operation' } }
     function Invoke-RestMethod($Uri,$Headers,$Method,$Body,$MaximumRedirection,$ContentType,$InFile) {
         if ($Method -and $Method -ne 'Post') { throw 'Unexpected HTTP method' }
@@ -102,9 +92,6 @@ try {
             }
             '*/releases/10/assets*' {
                 $file = Get-Item -LiteralPath $InFile
-                if ($file.Name -ceq $storeName -and [uri]::UnescapeDataString($Uri) -notlike '*&label=*unsigned, Partner Center only*') {
-                    throw 'Missing Store submission label'
-                }
                 $uploaded = @{name=$file.Name;state='uploaded';size=$file.Length;digest="sha256:$((Get-FileHash $file.FullName).Hash)"}
                 $mock.release.assets += $uploaded
                 $mock.uploads++
@@ -116,26 +103,19 @@ try {
     }
     $mock.scan='failure'
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Secret scan'
-    $mock.scan='success'
-    $inputs.StoreArtifactId=0
-    Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Missing Store artifact'
-    $inputs.StoreArtifactId=12345678901
-    $inputs.StoreSha256='0' * 64
-    Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Unexpected Store MSIX'
     Confirm-Artifact (!$mock.tag -and !$mock.release) 'fail before creating tag or draft'
-    $inputs.StoreSha256=$storeHash
+    $mock.scan='success'
     & "$tools/new-draft.ps1" @inputs
-    $msix = @($mock.release.assets | Where-Object name -CEQ $storeName)
-    Confirm-Artifact ($msix.Count -eq 1 -and $msix[0].digest -eq "sha256:$storeHash" -and
-        $mock.release.body -match 'unsigned MSIX' -and $mock.uploads -eq 8) 'verified MSIX in draft'
+    Confirm-Artifact ($mock.uploads -eq 7 -and $mock.release.assets.Count -eq 7) 'seven verified standalone assets'
     Assert-ReleaseFiles $dir '3.10.1' $pin @{}
     & "$tools/new-draft.ps1" @inputs
-    Confirm-Artifact ($mock.uploads -eq 8 -and $mock.release.draft) 'retry without replacing assets or publishing'
-    $msix[0].digest='sha256:wrong'
+    Confirm-Artifact ($mock.uploads -eq 7 -and $mock.release.draft) 'retry without replacing assets or publishing'
+    $signature = $mock.release.assets | Where-Object name -CEQ 'updates.json.sig'
+    $signature.digest='sha256:wrong'
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Draft mismatch'
-    $mock.release.assets=@($mock.release.assets | Where-Object name -CNE $storeName)
+    $mock.release.assets=@($mock.release.assets | Where-Object name -CNE 'updates.json.sig')
     & "$tools/new-draft.ps1" @inputs
-    Confirm-Artifact ($mock.uploads -eq 9 -and $mock.release.assets.Count -eq 8) 'resume just the missing MSIX'
+    Confirm-Artifact ($mock.uploads -eq 8 -and $mock.release.assets.Count -eq 7) 'resume just the missing signature'
     $mock.release.draft=$false
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'existing release'
 } finally {

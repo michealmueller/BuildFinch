@@ -1,6 +1,5 @@
 # Offline by default. A draft can be checked independently of the final publish action.
 param([Parameter(Mandatory)][string]$Directory, [switch]$AllowUnsignedInstallers,
-      [string]$StorePackage, [string]$StoreSha256,
       [long]$DraftId, [switch]$Publish)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -11,10 +10,6 @@ $publicKey = Get-ReleasePublicKey $version
 $publishers = Get-ReleasePublishers $folder $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
 Assert-ReleaseFiles $folder $version $publicKey $publishers
 Write-Output "Verified the seven standalone files for $version."
-if ($StorePackage -or $StoreSha256 -or $DraftId -gt 0) {
-    $null = Get-VerifiedStorePackage $StorePackage $version $StoreSha256
-    Write-Output "Verified the Store MSIX for $version."
-}
 if ($Publish -and $DraftId -le 0) { throw 'Supply a positive GitHub draft ID for publishing.' }
 if ($DraftId -le 0) { return }
 $repo = 'https://github.com/michealmueller/BuildFinch.git'
@@ -31,7 +26,7 @@ if (!$token) { throw 'GitHub credentials unavailable.' }
 $headers = @{ Authorization="Bearer $token"; 'User-Agent'='BuildFinch-Release' }
 $endpoint = "$api/releases/$DraftId"
 $draft = Invoke-RestMethod -Uri $endpoint -Headers $headers -MaximumRedirection 0
-Assert-ReleaseDraft $draft $version $folder $StorePackage $StoreSha256
+Assert-ReleaseDraft $draft $version $folder
 Write-Output "Verified the GitHub draft for $version."
 if ($Publish) {
     $published = Invoke-RestMethod -Method Patch -Uri $endpoint -Headers $headers -MaximumRedirection 0 -ContentType 'application/json' -Body '{"draft":false,"make_latest":"true"}'

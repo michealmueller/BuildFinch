@@ -10,5 +10,4 @@ See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for
 
 ## 3.10.1 BuildFinch installers
 
-- Windows, macOS and Linux package filenames now start with BuildFinch, including the Microsoft Store package.
-- Microsoft Store installations receive updates through the Store.
+- Windows, macOS and Linux package filenames now start with BuildFinch.

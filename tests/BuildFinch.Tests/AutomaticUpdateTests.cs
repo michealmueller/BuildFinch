@@ -24,7 +24,7 @@ sealed class UpdateFixture : IDisposable
     }
     public string Platform = UpdateClient.Platform;
     public string Notes = "Fixes for project switching";
-    public bool Draft, Preview;
+    public bool Draft, Preview, IncludeLegacyStoreAsset;
     public bool RecoveryRequests;
     public string? Redirect, Omit;
     public int Checks, Downloads;
@@ -47,7 +47,9 @@ sealed class UpdateFixture : IDisposable
         if (uri.AbsoluteUri == UpdateClient.Latest)
         {
             Checks++;
-            var assets = new[] { "updates.json", "updates.json.sig", $"BuildFinch-{Version}-win-x64.msix", FileName }.Where(n => n != Omit)
+            var names = new List<string> { "updates.json", "updates.json.sig", FileName };
+            if (IncludeLegacyStoreAsset) names.Add($"BuildFinch-{Version}-win-x64.msix");
+            var assets = names.Where(n => n != Omit)
                 .Select(name => new { name, browser_download_url = "https://untrusted.invalid/evil" });
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(new
                 { tag_name = Version, draft = Draft, prerelease = Preview, body = Notes, assets }) };
@@ -127,10 +129,12 @@ public class AutomaticUpdateTests
             (await client.Check("GitHub", "linux-arm64", TestContext.Current.CancellationToken)).State);
     }
 
-    [Fact]
-    public async Task WindowsUpdaterRequiresTheStandaloneMsiEvenWhenTheStoreMsixIsListed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WindowsUpdaterRequiresTheStandaloneMsi(bool includeLegacyStoreAsset)
     {
-        using var f = new UpdateFixture { Platform = "win-x64" };
+        using var f = new UpdateFixture { Platform = "win-x64", IncludeLegacyStoreAsset = includeLegacyStoreAsset };
         using var client = f.Client();
         var release = await client.Check(UpdateClient.GitHub, f.Platform, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateState.Available, release.State);

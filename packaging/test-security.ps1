@@ -44,23 +44,20 @@ try {
     $assets = foreach ($file in Get-ChildItem -LiteralPath $dir) {
         @{ name=$file.Name; state='uploaded'; size=$file.Length; digest="sha256:$((Get-FileHash $file.FullName).Hash)" }
     }
-    $store = Join-Path $work.FullName "BuildFinch-$version-win-x64.msix"
-    [IO.File]::WriteAllText($store,'store')
-    $storeHash=(Get-FileHash $store).Hash
-    $msix=@{name=(Split-Path $store -Leaf); state='uploaded'; size=5; digest="sha256:$storeHash"}
     $draft = @{ draft=$true; prerelease=$false; tag_name=$version; assets=$assets }
-    function Test-Draft { Assert-ReleaseDraft $draft $version $dir $store $storeHash }
-    Assert-Refused { Test-Draft } 'eight assets'
-    $draft.assets=$assets + $msix
+    function Test-Draft { Assert-ReleaseDraft $draft $version $dir }
     Test-Draft
-    Assert-Refused { Get-VerifiedStorePackage $store '8.0.0' $storeHash } 'Unexpected Store MSIX'
-    Assert-Refused { Get-VerifiedStorePackage "$store.missing" $version $storeHash } 'Missing Store MSIX'
-    $msix.state='starter'
+    $draft.assets=$assets[0..5]
+    Assert-Refused { Test-Draft } 'seven assets'
+    $draft.assets=$assets + @{name='unexpected.msix'; state='uploaded'}
+    Assert-Refused { Test-Draft } 'seven assets'
+    $draft.assets=$assets[0..5] + $assets[0]
     Assert-Refused { Test-Draft } 'Draft does not match'
-    $msix.state='uploaded'
-    $draft.assets=$assets + $msix + $msix
-    Assert-Refused { Test-Draft } 'eight assets'
-    $draft.assets=$assets + $msix
+    $draft.assets=$assets
+    $draft.assets[0].state='starter'
+    Assert-Refused { Test-Draft } 'Draft does not match'
+    $draft.assets[0].state='uploaded'
+    Test-Draft
     Write-Output 'Passed complete signed release and matching draft'
     $draft.assets[0].digest = 'sha256:wrong'
     Assert-Refused { Test-Draft } 'Draft does not match'

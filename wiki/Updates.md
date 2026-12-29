@@ -1,8 +1,8 @@
 # Updates
 
-Install 3.10.2 manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). It starts with a new profile. Later standalone releases can update in the app. Store installations update through Microsoft Store.
+Install 3.10.2 manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). It starts with a new profile. Later standalone releases can update in the app.
 
-Microsoft Store installations use Store updates. For standalone installations, open **Updates** to review the installed version and available release.
+Open **Updates** to review the installed version and available release.
 
 ![Standalone Updates page with schedule, security, history and rollback controls](images/Updates.png)
 

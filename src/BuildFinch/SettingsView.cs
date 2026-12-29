@@ -41,8 +41,7 @@ partial class MainWindow
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
-            AppPreferences.StoreBuild ? "Software updates   Microsoft Store" :
-                $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}" +
+            $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}" +
                 Environment.NewLine + SecurityReport(),
             TrayReport,
             $"Automatic refresh   {(preferences.Value.Seconds == 0 ? "Off" : preferences.Value.Seconds + " seconds")}",
@@ -267,15 +266,10 @@ partial class MainWindow
 
     Control SetupUpdates()
     {
-        Control updates = AppPreferences.StoreBuild
-            ? Box(Stack(false, 12, Label("Microsoft Store", 19, Ink, true),
-                Description("Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")),
-                "White", new(24), 12)
-            : UpdatePanel();
         return new ScrollViewer { Content = new StackPanel
         {
             Spacing = 16, Margin = new(30, 20), MaxWidth = 760,
-            Children = { Label("Updates", 29, Ink, true), Description($"Installed version   ·   BuildFinch {AppPreferences.Version}"), updates }
+            Children = { Label("Updates", 29, Ink, true), Description($"Installed version   ·   BuildFinch {AppPreferences.Version}"), UpdatePanel() }
         } };
     }
 }

@@ -1,7 +1,5 @@
 # Creates or resumes a draft for this exact commit. There is no publish operation here.
-param([Parameter(Mandatory)][string]$Directory,
-      [Parameter(Mandatory)][long]$StoreArtifactId,
-      [Parameter(Mandatory)][string]$StoreSha256)
+param([Parameter(Mandatory)][string]$Directory)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/Pipeline.ps1"
@@ -27,13 +25,6 @@ $existing = @((Read-GitHub 'releases?per_page=100') | Where-Object tag_name -CEQ
 if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and (!$existing[0].draft -or $existing[0].prerelease))) {
     throw 'Will not replace an existing release.'
 }
-# The Store job uploads raw bytes (archive: false). Even on reruns, publish one stable filename.
-if ($StoreArtifactId -le 0 -or $StoreSha256 -notmatch '^[0-9a-f]{64}$') { throw 'Missing Store artifact ID or digest.' }
-$storeDir = Join-Path (Get-Item -LiteralPath $Directory).Parent.FullName "store-$StoreArtifactId"
-$null = New-Item -ItemType Directory -Path $storeDir -Force
-$storePath = Join-Path $storeDir "$(Get-PackageStem $version)-win-x64.msix"
-Invoke-WebRequest -Uri "$api/actions/artifacts/$StoreArtifactId/zip" -Headers $headers -OutFile $storePath -TimeoutSec 150
-$store = Get-VerifiedStorePackage $storePath $version $StoreSha256
 $tag = (Read-GitHub "git/matching-refs/tags/$version") | Where-Object ref -CEQ "refs/tags/$version"
 if ($tag) {
     if ($tag.object.type -ne 'tag' -or (Read-GitHub "git/tags/$($tag.object.sha)").object.sha -cne $sha) {
@@ -55,8 +46,6 @@ Standalone builds through 3.10.1 require a fresh installation. Their profiles an
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./BuildFinch/BuildFinch.
 
-The unsigned MSIX is for Microsoft Store submission through Partner Center only. Store installations receive updates through Microsoft Store.
-
 The update manifest is signed. The Windows MSI and macOS PKGs lack OS publisher signatures. The Mac apps are ad hoc signed and the installers are unnotarized. Strict publisher mode blocks these installers.
 "@
     $draft = Add-GitHub 'releases' @{tag_name=$version;target_commitish=$sha;name="BuildFinch $version";body=$body;draft=$true;prerelease=$false}
@@ -64,16 +53,13 @@ The update manifest is signed. The Windows MSI and macOS PKGs lack OS publisher 
 if (!$draft.draft -or $draft.tag_name -cne $version -or $draft.prerelease) { throw 'Unexpected release state.' }
 $id = [long]$draft.id
 $upload = "https://uploads.github.com/repos/michealmueller/BuildFinch/releases/$id/assets"
-foreach ($file in (@(Get-ChildItem -LiteralPath $Directory -File) + $store)) {
+foreach ($file in Get-ChildItem -LiteralPath $Directory -File) {
     $asset = $draft.assets | Where-Object name -CEQ $file.Name
     if (!$asset) {
         $uri = $upload + '?name=' + [uri]::EscapeDataString($file.Name)
-        if ($file.Name -ceq $store.Name) {
-            $uri += '&label=' + [uri]::EscapeDataString("$($file.Name) (unsigned, Partner Center only)")
-        }
         $asset = Invoke-RestMethod -Uri $uri -Headers $headers -Method Post -InFile $file.FullName -ContentType 'application/octet-stream' -MaximumRedirection 0
     }
     if ($asset.digest -ne "sha256:$((Get-FileHash -LiteralPath $file.FullName).Hash)") { throw "Draft mismatch for $($file.Name)." }
 }
-Assert-ReleaseDraft (Read-GitHub "releases/$id") $version $Directory $store.FullName $StoreSha256
-Write-Output "Verified eight files for draft $version. Review and publish at https://github.com/michealmueller/BuildFinch/releases"
+Assert-ReleaseDraft (Read-GitHub "releases/$id") $version $Directory
+Write-Output "Verified seven files for draft $version. Review and publish at https://github.com/michealmueller/BuildFinch/releases"

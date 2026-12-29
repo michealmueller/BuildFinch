@@ -1,6 +1,6 @@
 # Desktop packaging
 
-Version 3.10.2 pins 3.10.1 as the previous stable release and starts a new installation and update chain. Keep the Store identity assigned by Partner Center. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+Version 3.10.2 pins 3.10.1 as the previous stable release and starts a new installation and update chain. The standalone packages, app data, credential target and signed manifests use BuildFinch.
 
 ## Build on Windows
 
@@ -60,57 +60,6 @@ This permits missing OS signatures only. The release still requires a valid
 BuildFinch signature. Disclose the unsigned installers in release notes.
 Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
-## Microsoft Store MSIX
-
-Use the MSIX submission in Partner Center. The EXE/MSI download URL form
-cannot accept this file. Copy the values from **Product identity** into
-GitHub **Settings → Secrets and variables → Actions → Variables** for this
-repository. These values are public package metadata.
-
-| Repository variable | Partner Center value |
-| --- | --- |
-| `STORE_IDENTITY_NAME` | Package/Identity/Name |
-| `STORE_PUBLISHER` | Package/Identity/Publisher including `CN=` |
-| `STORE_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName |
-
-On every push to main, the **store** job builds a self-contained Windows x64
-MSIX for Windows 10 build 19041 or later. It uses the Windows SDK to pack and
-unpack the app and checks identity, version, runtime, license, icons and Store
-update mode. Missing identity settings fail the job and block release drafting.
-The app version is followed by a zero fourth component in the MSIX manifest.
-
-1. Open [Build installers](https://github.com/michealmueller/BuildFinch/actions/workflows/installers.yml)
-   for the release commit. The run summary shows **Microsoft Store · Windows x64**.
-   Use a **Release build** from the version bump. Ordinary merges are marked
-   **Validation build** because they reuse a version already submitted.
-2. Download `BuildFinch-<version>-win-x64.msix` from the matching GitHub release.
-   Check its SHA-256 against the run summary with `Get-FileHash -Algorithm SHA256 <path>`.
-   The Actions copy is also available for 30 days and may have an attempt
-   suffix on reruns. The release filename stays the same.
-3. After approving the release, create a new submission under the existing BuildFinch product in
-   Partner Center. Upload the MSIX under **Packages** and review the submission
-   before sending it for certification. The workflow never signs into Partner
-   Center or submits the package.
-
-Explain the restricted `runFullTrust` capability during submission. BuildFinch
-is a Win32 Avalonia desktop app that uses the Windows credential store,
-notification area and user-selected download folders. Test a Store flight
-before public rollout, including tray behavior, startup and updates.
-Increase the project version for each new submission.
-
-Store installations use Store updates. The standalone GitHub updater and
-rollback controls are disabled in that build. The Store job has no signing
-credentials. The signed update manifest and SHA256SUMS.txt cover only the four
-standalone packages. Use the Windows MSI for standalone installation.
-
-To exercise packaging locally with PowerShell 7.3+ and the Windows SDK, run
-from the repository root.
-
-```powershell
-./packaging/test-msix.ps1
-./packaging/build-msix.ps1 -IdentityName Example.BuildFinch -Publisher CN=Example -PublisherDisplayName 'Example & Co' -TestOnly
-```
-
 ## Signed GitHub updates
 
 [Build installers](../.github/workflows/installers.yml) runs on pushes to protected
@@ -129,12 +78,11 @@ the main-only update-signing environment. Never expose the key to PRs or build
 tools. Rotating or losing it requires a new trusted transition or manual updates.
 
 The draft job has release write access and no signing key. It verifies the
-seven standalone files and successful main Secret scan, downloads the raw MSIX
-by the Store job's artifact ID and checks its SHA-256 before creating a tag.
-It labels the MSIX for Partner Center and compares all eight uploaded digests.
-For independent draft verification, pass the seven standalone files in
-`-Directory`, the separate MSIX path in `-StorePackage` and the Store job's
-SHA-256 in `-StoreSha256` to `test-release.ps1` with `-DraftId`. The user reviews
+four standalone installers, SHA256SUMS.txt, updates.json and updates.json.sig.
+It checks the main Secret scan before creating a tag and compares all seven
+uploaded digests. For independent verification, run
+`./packaging/test-release.ps1 -Directory $out -DraftId $id` with only those
+seven files in the directory. The user reviews
 and publishes in GitHub Releases. A draft alone does not trigger app updates.
 Use the original draft job for retries. A failed job may leave a partial draft.
 The workflow permits unsigned OS installers while publisher certificates are
@@ -212,7 +160,3 @@ The release script signs nested code before the hardened app, enables the [.NET 
 - On macOS, validate each architecture on its target OS. For public distribution, sign the nested native libraries and app using Developer ID Application with appropriate hardened-runtime settings for .NET, package using Developer ID Installer, notarize and staple. Follow [Microsoft's macOS deployment guidance](https://learn.microsoft.com/en-us/dotnet/core/deploying/macos). Check the app signature with codesign, the final package signature with pkgutil, and Gatekeeper acceptance with spctl. Test the actual installer and launch from Applications.
 - Verify Settings → Expo permissions with a limited Expo token and a separate administrator token. Try switching projects, losing access and reconnecting. Confirm administrator payment controls disappear with limited access.
 - Check first-run connection, theme changes, QR, clipboard, file picker, download and diagnostics on all target operating systems. Check tray menu actions and restore after closing, including Linux desktops without a tray host. Recompute checksums after signing or changing any artifact.
-
-## Store submission assistant
-
-After publishing, open the Store submission assistant run summary. Set LAST_STORE_VERSION to the last submitted version in repository variables. Without a baseline the assistant shows only the current release notes. Optionally set STORE_PRODUCT_ID for a product link. To regenerate notes for the latest release, dispatch the workflow from main with the last submitted version while the Store artifact is available. Review the combined notes and upload manually.
