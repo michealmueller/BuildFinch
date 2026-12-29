@@ -31,18 +31,18 @@ BuildFinch connects directly to Expo over the internet. You can browse builds wi
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch
+## Install BuildFinch 3.10.2
 
-The paths below apply to versions after 3.10.1. Install the first such release as a new app. Earlier profiles and credentials remain separate. Replace `X.Y.Z` with the release version.
+**Standalone installations through 3.10.1 require a fresh install.** Quit the earlier app, install 3.10.2 manually and reconnect to Expo. Settings and credentials remain separate. Rollback to earlier versions is unavailable.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-X.Y.Z-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-X.Y.Z-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-X.Y.Z-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-X.Y.Z-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.2-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.2-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.2-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.2-osx-x64.pkg | /Applications/BuildFinch.app |
 
 The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 

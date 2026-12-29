@@ -152,7 +152,7 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.1/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.2/);
 });
 
 test('both tours have unique previews and one initial selection each', () => {
