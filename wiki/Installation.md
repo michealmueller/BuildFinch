@@ -1,6 +1,6 @@
 # Installation
 
-Install BuildFinch 3.10.2 as a new app. If you used standalone 3.10.1, reconnect to Expo. Your previous profile and credentials stay separate.
+Install BuildFinch 3.10.3 or use **Updates** in 3.10.2. If you used standalone 3.10.1, install manually and reconnect to Expo. Your previous profile and credentials stay separate.
 
 [Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/) for your system. The standalone packages include the .NET runtime. Before upgrading, finish downloads and quit the running app from the tray.
 

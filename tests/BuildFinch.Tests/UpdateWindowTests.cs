@@ -197,6 +197,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.3  ·  Workbench"));
             Assert.True(Has(w, "3.10.2  ·  Fresh installation"));
             Assert.True(Has(w, "3.10.1  ·  Installer names"));
             Press(w, "Updates");

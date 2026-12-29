@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "BuildFinch now uses its own installation folder and profile. Reconnect to Expo to get started. Earlier settings and credentials stay separate.";
+    const string ReleaseHighlights = "Choose Workbench in Settings under Builds layout to inspect logs, errors and artifacts beside your build list. Classic remains the default.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

@@ -1,6 +1,6 @@
 # Updates
 
-Install 3.10.2 manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). It starts with a new profile. Later standalone releases can update in the app.
+Use **Updates** in 3.10.2 to get 3.10.3. If you still use 3.10.1, quit it and install manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.
 
