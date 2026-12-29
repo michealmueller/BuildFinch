@@ -4,7 +4,7 @@
 [![Build Installers](https://github.com/michealmueller/BuildFinch/actions/workflows/installers.yml/badge.svg?branch=main)](https://github.com/michealmueller/BuildFinch/actions/workflows/installers.yml)
 [![MIT License](https://img.shields.io/github/license/michealmueller/BuildFinch)](https://github.com/michealmueller/BuildFinch/blob/main/LICENSE)
 
-**Manage your Expo builds from your desktop.** BuildFinch (formerly QuantumOps) is a free, open-source app for React Native developers using Expo Application Services (EAS) on Windows, macOS and Linux.
+**Manage your Expo builds from your desktop.** BuildFinch is a free, open-source app for React Native developers using Expo Application Services (EAS) on Windows, macOS and Linux.
 
 **[Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/)** · [Watch the 60-second demo](https://michealmueller.github.io/BuildFinch/#demo) · [Take the interactive tour](https://michealmueller.github.io/BuildFinch/#features) · [Installation and signing](https://michealmueller.github.io/BuildFinch/signing/) · [Privacy](https://michealmueller.github.io/BuildFinch/privacy/)
 
