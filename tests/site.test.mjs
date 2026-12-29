@@ -19,14 +19,23 @@ const downloads = new URL('downloads/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
 const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
-const names = [...expected.map(file => 'QuantumOps-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
+const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
 const assets = names.map(name => ({ name, size: 123, state: 'uploaded', browser_download_url: 'https://example.org' }));
 const release = { tag_name: '4.0.1', assets };
 
 test('four desktop downloads follow the stable release on the project origin', () => {
   assert.deepEqual(files, expected);
   assert.deepEqual(releaseLinks(release, files), expected.map(file =>
-    'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/QuantumOps-4.0.1-' + file));
+    'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/BuildFinch-4.0.1-' + file));
+});
+
+test('download links require the exact filenames for each side of the rename', () => {
+  for (const [tag, product] of [['3.9.5', 'QuantumOps'], ['3.10.0', 'QuantumOps'], ['3.10.1', 'BuildFinch']]) {
+    const mock = prefix => ({ tag_name: tag, assets: assets.map(a => ({ ...a,
+      name: a.name.replace('BuildFinch-4.0.1', prefix + '-' + tag) })) });
+    assert.equal(releaseLinks(mock(product), files).length, 4);
+    assert.equal(releaseLinks(mock(product === 'BuildFinch' ? 'QuantumOps' : 'BuildFinch'), files), undefined);
+  }
 });
 
 test('keep the HTML fallback for invalid, incomplete or unpublished releases', () => {
@@ -42,7 +51,7 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
 test('downloads page offers the same four packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
-  assert.match(page, /src="\.\.\/assets\/site\.js"/);
+  assert.match(page, /src="\.\.\/assets\/site\.js\?v=3101"/);
   assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), expected);
   for (const content of [html, page, readFileSync(signing, 'utf8')]) {
     assert.match(content, /(?:lack|no)(?: Authenticode)? publisher signature/);
@@ -145,7 +154,7 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.0/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.1/);
 });
 
 test('both tours have unique previews and one initial selection each', () => {
@@ -167,7 +176,7 @@ test('the Expo introduction links to the tour and an existing dashboard preview'
   assert.match(hero, /APK ready to download/);
   assert.match(hero, /assets\/finch\.svg/);
   assert.doesNotMatch(hero, /glass\.png|q\.svg/);
-  assert.match(readFileSync(downloads, 'utf8'), /Upgrading from QuantumOps 3\.9\.5/);
+  assert.match(readFileSync(downloads, 'utf8'), /Upgrading from standalone QuantumOps or BuildFinch 3\.10\.0/);
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
   const base = 'https://michealmueller.github.io/BuildFinch/';
   assert.ok(image?.startsWith(base));

@@ -30,7 +30,7 @@ try {
     $version = '8.1.0'
     $files = foreach ($rid in 'win-x64','osx-x64','osx-arm64','linux-x64') {
         $extension = if ($rid -like 'osx*') { 'pkg' } elseif ($rid -eq 'win-x64') { 'msi' } else { 'tar.gz' }
-        $name = "QuantumOps-$version-$rid.$extension"
+        $name = "BuildFinch-$version-$rid.$extension"
         [IO.File]::WriteAllText("$dir/$name",$rid)
         @{ platform=$rid; name=$name; size=$rid.Length; sha256=(Get-FileHash "$dir/$name").Hash }
     }
@@ -44,7 +44,7 @@ try {
     $assets = foreach ($file in Get-ChildItem -LiteralPath $dir) {
         @{ name=$file.Name; state='uploaded'; size=$file.Length; digest="sha256:$((Get-FileHash $file.FullName).Hash)" }
     }
-    $store = Join-Path $work.FullName "QuantumOps-$version-win-x64.msix"
+    $store = Join-Path $work.FullName "BuildFinch-$version-win-x64.msix"
     [IO.File]::WriteAllText($store,'store')
     $storeHash=(Get-FileHash $store).Hash
     $msix=@{name=(Split-Path $store -Leaf); state='uploaded'; size=5; digest="sha256:$storeHash"}

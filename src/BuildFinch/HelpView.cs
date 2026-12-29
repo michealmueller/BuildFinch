@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "QuantumOps is now BuildFinch. Look for the mint finch in your tray. Your projects, preferences and downloads stay in place.";
+    const string ReleaseHighlights = "Installer filenames now start with BuildFinch on Windows, macOS and Linux. Your settings and downloads stay in place.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

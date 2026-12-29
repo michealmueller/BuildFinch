@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/PackageNames.ps1"
 . "$PSScriptRoot/StorePackage.ps1"
 
 function Get-SubmissionNotes([string[]]$Lines, [version]$Base, [version]$Current) {
@@ -28,7 +29,7 @@ $v = $release.tag_name
 if ($release.draft -or $release.prerelease -or $v -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected stable release' }
 $commit = (Read-Repository "commits/$v").sha
 $runs = (Read-Repository "actions/workflows/installers.yml/runs?branch=main&event=push&status=success&head_sha=$commit").workflow_runs
-$name = "QuantumOps-$v-win-x64.msix"
+$name = "$(Get-PackageStem $v)-win-x64.msix"
 $artifact = foreach ($run in $runs) {
     if ($run.head_sha -ceq $commit) {
         (Read-Repository "actions/runs/$($run.id)/artifacts").artifacts | Where-Object name -CEQ $name

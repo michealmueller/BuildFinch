@@ -1,3 +1,5 @@
+. "$PSScriptRoot/PackageNames.ps1"
+
 function Get-ReleasePublicKey([version]$Version) {
     $name = if ($Version -le [version]'3.5.1') { 'update-public-key.txt' } else { 'actions-public-key.txt' }
     return (Get-Content "$PSScriptRoot/../src/BuildFinch/Updates/$name" -Raw).Trim()
@@ -26,7 +28,7 @@ function Get-MacPublisher([string]$Path, [switch]$AllowUnsignedInstallers) {
 }
 
 function Get-ReleasePublishers([string]$Directory, [string]$Version, [switch]$AllowUnsignedInstallers) {
-    $prefix = Join-Path $Directory "QuantumOps-$Version"
+    $prefix = Join-Path $Directory "$(Get-PackageStem $Version)"
     $pins = @{}
     $pins['win-x64'] = Get-WindowsPublisher "$prefix-win-x64.msi" -AllowUnsignedInstallers:$AllowUnsignedInstallers
     foreach ($rid in 'osx-arm64','osx-x64') {
@@ -42,7 +44,7 @@ function Get-ReleasePublishers([string]$Directory, [string]$Version, [switch]$Al
 function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$PublicKey, [hashtable]$Pins) {
     $targets = [ordered]@{'win-x64'='msi';'osx-arm64'='pkg';'osx-x64'='pkg';'linux-x64'='tar.gz'}
     $expected = @('updates.json','updates.json.sig','SHA256SUMS.txt')
-    foreach ($rid in $targets.Keys) { $expected += "QuantumOps-$Version-$rid.$($targets[$rid])" }
+    foreach ($rid in $targets.Keys) { $expected += "$(Get-PackageStem $Version)-$rid.$($targets[$rid])" }
     $items = @(Get-ChildItem -Force -LiteralPath $Directory)
     if ($items.Count -ne 7 -or ($items | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
         throw 'Expected only the seven regular release files.'
@@ -65,7 +67,7 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
     $lines = @(Get-Content -LiteralPath (Join-Path $Directory 'SHA256SUMS.txt'))
     if ($lines.Count -ne 4) { throw 'Incomplete checksum list.' }
     foreach ($rid in $targets.Keys) {
-        $name = "QuantumOps-$Version-$rid.$($targets[$rid])"
+        $name = "$(Get-PackageStem $Version)-$rid.$($targets[$rid])"
         $entry = @($listing.files | Where-Object platform -CEQ $rid)
         $file = Get-Item -LiteralPath (Join-Path $Directory $name)
         $digest = (Get-FileHash -LiteralPath $file.FullName).Hash
@@ -79,7 +81,7 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
 function Get-VerifiedStorePackage([string]$Path, [string]$Version, [string]$Sha256) {
     if (!$Path -or !(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Missing Store MSIX.' }
     $file = Get-Item -LiteralPath $Path -Force
-    if ($file.LinkType -or $file.Name -cne "QuantumOps-$Version-win-x64.msix" -or $file.Length -le 0 -or
+    if ($file.LinkType -or $file.Name -cne "$(Get-PackageStem $Version)-win-x64.msix" -or $file.Length -le 0 -or
         $Sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $Sha256) {
         throw 'Unexpected Store MSIX name, size or SHA-256.'
     }

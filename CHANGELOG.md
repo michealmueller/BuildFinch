@@ -2,6 +2,11 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.1 BuildFinch installers
+
+- Windows, macOS and Linux package filenames now start with BuildFinch, including the Microsoft Store package. Existing settings and downloads stay in place.
+- Standalone users on 3.10.0 or earlier need to [install manually once](wiki/Installation.md). Microsoft Store installations update through the Store.
+
 ## 3.10.0 BuildFinch
 
 - QuantumOps is now BuildFinch. Look for the mint finch in the desktop app, tray and installer.

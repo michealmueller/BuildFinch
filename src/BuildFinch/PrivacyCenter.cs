@@ -71,7 +71,9 @@ static class PrivacyStorage
             }
             else
             {
-                foreach (var item in folder.EnumerateFiles(folder.Name == "favorites" ? "*.json" : "QuantumOps-*"))
+                var items = folder.Name == "favorites" ? folder.EnumerateFiles("*.json") :
+                    folder.EnumerateFiles("BuildFinch-*").Concat(folder.EnumerateFiles("QuantumOps-*"));
+                foreach (var item in items)
                 {
                     Check(item);
                     yield return (item, folder.Name == "favorites" ? LocalCategory.Preferences : LocalCategory.Updates);

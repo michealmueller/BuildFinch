@@ -7,6 +7,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $env:DOTNET_ROLL_FORWARD='Major'
 $env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
 $env:Path="$env:DOTNET_ROOT;$env:Path"
+. "$PSScriptRoot/PackageNames.ps1"
 . "$PSScriptRoot/Signing.ps1"
 if ($SignWindows) {
     if ($Targets.Count -ne 1 -or $Targets[0] -ne 'win-x64') { throw 'Use -SignWindows with -Targets win-x64.' }
@@ -18,6 +19,7 @@ $sign = "$tools/sign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe"
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $version = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.Version
+    $stem = Get-PackageStem $version
     $out = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
     $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
     foreach ($rid in $Targets) {
@@ -32,7 +34,7 @@ try {
                 Set-WindowsSignature "$source/QuantumOps.dll" $config
                 Set-WindowsSignature "$source/QuantumOps.exe" $config
             }
-            $msi = "$work/QuantumOps-$version-win-x64.msi"
+            $msi = "$work/$stem-win-x64.msi"
             $banner = "$work/Signature.bmp"
             Export-SetupBanner $banner
             & "$tools/wix.exe" build packaging/BuildFinch.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
@@ -41,11 +43,11 @@ try {
                 $out = (New-Item -ItemType Directory -Force "$out/signed").FullName
             }
             Copy-Item -LiteralPath $msi -Destination $out
-            Get-FileHash "$out/QuantumOps-$version-win-x64.msi"
+            Get-FileHash "$out/$stem-win-x64.msi"
             continue
         }
         if ($rid -eq 'linux-x64') {
-            $file = [IO.File]::Create("$out/QuantumOps-$version-linux-x64.tar.gz")
+            $file = [IO.File]::Create("$out/$stem-linux-x64.tar.gz")
             $gzip = [IO.Compression.GZipStream]::new($file, [IO.Compression.CompressionLevel]::Optimal)
             $writer = [System.Formats.Tar.TarWriter]::new($gzip)
             try {
@@ -72,6 +74,6 @@ try {
         $distribution = "$work/$arch.xml"
         & $mac product $distribution --synthesize --package $component --title "BuildFinch $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
         Set-MacPresentation $distribution $version $arch
-        & $mac product "$out/QuantumOps-$version-$rid.pkg" --distribution $distribution --package-path $work --resources "$work/Resources"
+        & $mac product "$out/$stem-$rid.pkg" --distribution $distribution --package-path $work --resources "$work/Resources"
     }
 } finally { Pop-Location }

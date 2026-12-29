@@ -1,3 +1,5 @@
+. "$PSScriptRoot/PackageNames.ps1"
+
 # The public key is embedded in the app. Never export the private key.
 function Get-UpdateSigner([switch]$Initialize) {
     if (!$IsWindows) { throw 'Use the Windows release account for manifest signing.' }
@@ -33,7 +35,7 @@ function Get-UpdateSigner([switch]$Initialize) {
 function New-ManifestBytes([string]$Directory, [string]$Version, [hashtable]$Pins) {
     $files = foreach ($platform in 'win-x64','osx-arm64','osx-x64','linux-x64') {
         $extension = if ($platform -eq 'win-x64') { 'msi' } elseif ($platform -eq 'linux-x64') { 'tar.gz' } else { 'pkg' }
-        $file = Get-Item -LiteralPath "$Directory/QuantumOps-$Version-$platform.$extension"
+        $file = Get-Item -LiteralPath "$Directory/$(Get-PackageStem $Version)-$platform.$extension"
         $entry = [ordered]@{ platform = $platform; name = $file.Name; size = $file.Length; sha256 = (Get-FileHash -LiteralPath $file.FullName).Hash }
         if ($Pins -and $Pins[$platform]) { $entry.publisher = $Pins[$platform] }
         $entry

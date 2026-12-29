@@ -31,18 +31,18 @@ BuildFinch connects directly to Expo over the internet. You can browse builds wi
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch 3.10.0
+## Install BuildFinch 3.10.1
 
-**Upgrading from QuantumOps 3.9.5 or earlier?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older standalone versions cannot follow the repository move. BuildFinch keeps your existing profile and uses the same QuantumOps filenames. Future updates are available in **Updates**. Microsoft Store installations update through the Store.
+**Upgrading from standalone QuantumOps or BuildFinch 3.10.0?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older updaters cannot follow the repository move or recognize the new installer filenames. Your profile stays in place. For later releases, use **Updates**. Microsoft Store installations update through the Store.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | QuantumOps-3.10.0-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | QuantumOps-3.10.0-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | QuantumOps-3.10.0-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | QuantumOps-3.10.0-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | BuildFinch-3.10.1-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.1-osx-arm64.pkg | /Applications/QuantumOps.app |
+| macOS 15+ on Intel | BuildFinch-3.10.1-osx-x64.pkg | /Applications/QuantumOps.app |
 
 The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 

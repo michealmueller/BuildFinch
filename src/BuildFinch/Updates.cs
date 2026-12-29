@@ -43,6 +43,13 @@ sealed partial class UpdateClient(HttpMessageHandler? handler = null, byte[]? tr
         ["win-x64"] = "msi", ["linux-x64"] = "tar.gz", ["osx-x64"] = "pkg", ["osx-arm64"] = "pkg"
     };
 
+    // Signed releases through 3.10.0 keep their original filenames for rollback.
+    internal static string PackageName(string version, string platform)
+    {
+        var product = Version.Parse(version) <= new Version(3, 10, 0) ? "QuantumOps" : "BuildFinch";
+        return $"{product}-{version}-{platform}.{Extensions[platform]}";
+    }
+
     // Deliberately independent of Expo's authenticated client.
     readonly HttpClient http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     { Timeout = Timeout.InfiniteTimeSpan };
@@ -90,11 +97,11 @@ sealed partial class UpdateClient(HttpMessageHandler? handler = null, byte[]? tr
                 !Version.TryParse(release.Version, out var latest) || latest.Build < 0 ||
                 latest.Revision >= 0 || latest.ToString() != release.Version) return new(UpdateState.Invalid);
             if (latest <= Version.Parse(AppPreferences.Version)) return new(UpdateState.Current);
-            if (!Extensions.TryGetValue(platform, out var ext) || !release.Targets.Contains(platform))
+            if (!Extensions.ContainsKey(platform) || !release.Targets.Contains(platform))
                 return new(UpdateState.Unsupported);
 
             // Never execute an installer or follow a URL supplied by the manifest.
-            var name = $"QuantumOps-{latest}-{platform}.{ext}";
+            var name = PackageName(release.Version, platform);
             if (folder != null && !await Task.Run(() => File.Exists(Path.Combine(folder, name)), timeout.Token)
                 .WaitAsync(timeout.Token)) return new(UpdateState.Invalid);
             return new(UpdateState.Available, latest.ToString(), listing == null ? null : new Uri(listing, name), folder);

@@ -13,6 +13,7 @@ namespace BuildFinch.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.10.1", "win-x64", "Current")]
     [InlineData("3.10.0", "win-x64", "Current")]
     [InlineData("3.9.5", "win-x64", "Current")]
     [InlineData("3.9.4", "win-x64", "Current")]
@@ -58,7 +59,7 @@ public partial class WindowTests
     [InlineData("3.1.0", "win-x64", "Current")]
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
-    [InlineData("3.10.1", "osx-arm64", "Available")]
+    [InlineData("3.10.2", "osx-arm64", "Available")]
     [InlineData("8.0.0", "osx-x64", "Available")]
     [InlineData("8.0.0", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
@@ -81,7 +82,7 @@ public partial class WindowTests
         if (expected == "Available")
         {
             var ext = platform.StartsWith("osx") ? "pkg" : platform == "linux-x64" ? "tar.gz" : "msi";
-            Assert.Equal($"https://updates.example/releases/QuantumOps-{version}-{platform}.{ext}", result.Package!.AbsoluteUri);
+            Assert.Equal($"https://updates.example/releases/BuildFinch-{version}-{platform}.{ext}", result.Package!.AbsoluteUri);
         }
         else Assert.Null(result.Package);
     }
@@ -135,7 +136,7 @@ public partial class WindowTests
             File.WriteAllText(Path.Combine(dir.FullName,"updates.json"),
                 JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { "win-x64" } }));
             Assert.Equal(UpdateState.Invalid, (await Check()).State);
-            File.WriteAllText(Path.Combine(dir.FullName, $"QuantumOps-{next}-win-x64.msi"), "");
+            File.WriteAllText(Path.Combine(dir.FullName, $"BuildFinch-{next}-win-x64.msi"), "");
             var release = await Check();
             Assert.Equal(UpdateState.Available, release.State);
             Assert.Equal(dir.FullName, release.Folder);
@@ -158,7 +159,7 @@ public partial class WindowTests
         var current = Version.Parse(AppPreferences.Version);
         var next = new Version(current.Major, current.Minor, current.Build + 1).ToString();
         File.WriteAllText(manifest, JsonSerializer.Serialize(new { product = "QuantumOps", version = next, targets = new[] { rid } }));
-        File.WriteAllText(Path.Combine(dir.FullName, $"QuantumOps-{next}-{rid}.{ext}"), "");
+        File.WriteAllText(Path.Combine(dir.FullName, $"BuildFinch-{next}-{rid}.{ext}"), "");
         var w = Launch(vault, dir);
         try
         {

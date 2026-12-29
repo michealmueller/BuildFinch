@@ -18,8 +18,8 @@ sealed partial class UpdateClient
     internal static void CleanInterrupted(string folder, string version)
     {
         if (!Version.TryParse(version, out var parsed) || parsed.ToString() != version ||
-            !Extensions.TryGetValue(Platform, out var ext)) return;
-        try { File.Delete(Path.Combine(folder, "updates", $"QuantumOps-{parsed}-{Platform}.{ext}.part")); }
+            !Extensions.ContainsKey(Platform)) return;
+        try { File.Delete(Path.Combine(folder, "updates", PackageName(version, Platform) + ".part")); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 

@@ -8,9 +8,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 if (!$IsMacOS) { throw 'A Mac is required to sign and notarize the installer.' }
+. "$PSScriptRoot/PackageNames.ps1"
 . "$PSScriptRoot/Signing.ps1"
 $root = Split-Path $PSScriptRoot
 $version = ([xml](Get-Content "$root/src/BuildFinch/BuildFinch.csproj" -Raw)).Project.PropertyGroup.Version
+$stem = Get-PackageStem $version
 $out = (New-Item -ItemType Directory -Force "$root/dist/signed").FullName
 foreach ($rid in $Targets) {
     $work = (New-Item -ItemType Directory -Force "$PSScriptRoot/bin/$([guid]::NewGuid())").FullName
@@ -22,9 +24,9 @@ foreach ($rid in $Targets) {
     Move-Item -LiteralPath "$app/Contents/MacOS/DnsClient-LICENSE.txt" -Destination "$app/Contents/Resources/"
     (Get-Content "$PSScriptRoot/Info.plist" -Raw).Replace('@VERSION@',$version) |
         Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
-    $pkg = "$work/QuantumOps-$version-$rid.pkg"
+    $pkg = "$work/$stem-$rid.pkg"
     $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
     New-SignedMacPackage $app $version $pkg $ApplicationIdentity $InstallerIdentity $KeychainProfile -Architecture $arch
     Copy-Item -LiteralPath $pkg -Destination $out
-    Get-FileHash "$out/QuantumOps-$version-$rid.pkg"
+    Get-FileHash "$out/$stem-$rid.pkg"
 }

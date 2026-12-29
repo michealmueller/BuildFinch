@@ -2,11 +2,9 @@
 . "$PSScriptRoot/ReleaseChecks.ps1"
 
 function Get-PackageNames([string]$Version) {
-    if ($Version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or ([version]$Version).ToString() -cne $Version) {
-        throw 'Expected a stable three-part version.'
-    }
+    $stem = Get-PackageStem $Version
     foreach ($suffix in 'win-x64.msi','osx-arm64.pkg','osx-x64.pkg','linux-x64.tar.gz') {
-        "QuantumOps-$Version-$suffix"
+        "$stem-$suffix"
     }
 }
 
