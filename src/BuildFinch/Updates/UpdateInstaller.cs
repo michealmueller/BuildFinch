@@ -60,8 +60,8 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
             if (reinstall != null)
             {
                 if (asset.Platform != "win-x64" || reinstall.Platform != asset.Platform ||
-                    asset.Name != $"QuantumOps-{UpdateClient.PreviousRelease}-win-x64.msi" ||
-                    reinstall.Name != $"QuantumOps-{AppPreferences.Version}-win-x64.msi") return UpdateState.Untrusted;
+                    asset.Name != UpdateClient.PackageName(UpdateClient.PreviousRelease, "win-x64") ||
+                    reinstall.Name != UpdateClient.PackageName(AppPreferences.Version, "win-x64")) return UpdateState.Untrusted;
                 using var backup = File.OpenRead(UpdateClient.PackagePath(folder, reinstall));
                 if (!await UpdateClient.Matches(backup, reinstall, ct).ConfigureAwait(false)) return UpdateState.IntegrityFailure;
                 if (await CheckPublisher(reinstall, folder, strict, ct).ConfigureAwait(false) != UpdateState.Ready)

@@ -31,7 +31,7 @@ if ($existing.Count -gt 1 -or ($existing.Count -eq 1 -and (!$existing[0].draft -
 if ($StoreArtifactId -le 0 -or $StoreSha256 -notmatch '^[0-9a-f]{64}$') { throw 'Missing Store artifact ID or digest.' }
 $storeDir = Join-Path (Get-Item -LiteralPath $Directory).Parent.FullName "store-$StoreArtifactId"
 $null = New-Item -ItemType Directory -Path $storeDir -Force
-$storePath = Join-Path $storeDir "QuantumOps-$version-win-x64.msix"
+$storePath = Join-Path $storeDir "$(Get-PackageStem $version)-win-x64.msix"
 Invoke-WebRequest -Uri "$api/actions/artifacts/$StoreArtifactId/zip" -Headers $headers -OutFile $storePath -TimeoutSec 150
 $store = Get-VerifiedStorePackage $storePath $version $StoreSha256
 $tag = (Read-GitHub "git/matching-refs/tags/$version") | Where-Object ref -CEQ "refs/tags/$version"
@@ -51,7 +51,7 @@ $notes
 
 ## Installation
 
-Upgrading from standalone QuantumOps 3.9.5 or earlier? Quit the app and install the standalone package below manually once. The old updater cannot follow the repository move. BuildFinch keeps the QuantumOps filenames and local profile for compatibility. Future releases use Updates → Check for updates in BuildFinch.
+Upgrading from standalone QuantumOps or BuildFinch 3.10.0? Quit the tray app and install the standalone package below manually once. Older updaters cannot follow the repository move or recognize the new BuildFinch filenames. Your existing profile stays in place. For later releases, use Updates → Check for updates.
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./QuantumOps/QuantumOps.
 

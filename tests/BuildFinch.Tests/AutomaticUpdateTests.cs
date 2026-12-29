@@ -31,7 +31,7 @@ sealed class UpdateFixture : IDisposable
     public Func<HttpResponseMessage>? Payload;
     public Func<byte[], byte[]>? ChangeSignature, ChangeManifest;
     public Func<UpdateAsset, UpdateAsset>? BeforeSigning;
-    public string FileName => $"QuantumOps-{Version}-{Platform}." + (Platform.StartsWith("win") ? "msi" :
+    public string FileName => $"BuildFinch-{Version}-{Platform}." + (Platform.StartsWith("win") ? "msi" :
         Platform.StartsWith("osx") ? "pkg" : "tar.gz");
     public UpdateAsset Asset => new(Platform, FileName, Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
     public UpdateClient Client() => new(new Handler(Respond), Signer.ExportSubjectPublicKeyInfo());
@@ -46,14 +46,14 @@ sealed class UpdateFixture : IDisposable
         if (uri.AbsoluteUri == UpdateClient.Latest)
         {
             Checks++;
-            var assets = new[] { "updates.json", "updates.json.sig", $"QuantumOps-{Version}-win-x64.msix", FileName }.Where(n => n != Omit)
+            var assets = new[] { "updates.json", "updates.json.sig", $"BuildFinch-{Version}-win-x64.msix", FileName }.Where(n => n != Omit)
                 .Select(name => new { name, browser_download_url = "https://untrusted.invalid/evil" });
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(new
                 { tag_name = Version, draft = Draft, prerelease = Preview, body = Notes, assets }) };
         }
         var requested = RecoveryRequests ? uri.Segments[^2].TrimEnd('/') : Version;
         if (RecoveryRequests) Assert.Contains(requested, new[] { UpdateClient.PreviousRelease, AppPreferences.Version });
-        var asset = Asset with { Name = FileName.Replace(Version, requested) };
+        var asset = Asset with { Name = RecoveryRequests ? UpdateClient.PackageName(requested, Platform) : FileName };
         if (uri.Host == "github.com")
         {
             Assert.StartsWith(UpdateClient.Downloads + requested + "/", uri.AbsoluteUri);
@@ -141,6 +141,15 @@ public class AutomaticUpdateTests
     }
 
     [Theory]
+    [InlineData("3.9.5", "osx-x64", "QuantumOps-3.9.5-osx-x64.pkg")]
+    [InlineData("3.10.0", "win-x64", "QuantumOps-3.10.0-win-x64.msi")]
+    [InlineData("3.10.1", "win-x64", "BuildFinch-3.10.1-win-x64.msi")]
+    [InlineData("3.11.0", "linux-x64", "BuildFinch-3.11.0-linux-x64.tar.gz")]
+    public void PackageNamesFollowTheReleaseVersion(string version, string platform, string expected) =>
+        Assert.Equal(expected, UpdateClient.PackageName(version, platform));
+
+    [Theory]
+    [InlineData("legacy-name", "Untrusted")]
     [InlineData("current", "Current")]
     [InlineData("older", "Current")]
     [InlineData("preview", "Invalid")]
@@ -169,6 +178,7 @@ public class AutomaticUpdateTests
             case "unsigned": f.Omit = "updates.json.sig"; break;
             case "tampered": f.ChangeManifest = data => [..data, 32]; break;
             case "wrong-key": f.ChangeSignature = _ => new byte[64]; break;
+            case "legacy-name": f.BeforeSigning = a => a with { Name = a.Name.Replace("BuildFinch-", "QuantumOps-") }; break;
             case "path": f.BeforeSigning = a => a with { Name = "../pwn.exe" }; break;
             case "digest": f.BeforeSigning = a => a with { Sha256 = "bad" }; break;
             case "size": f.BeforeSigning = a => a with { Size = long.MaxValue }; break;

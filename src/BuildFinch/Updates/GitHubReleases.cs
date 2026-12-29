@@ -49,8 +49,8 @@ sealed partial class UpdateClient
             || version.Build < 0 || version.Revision >= 0 || version.ToString() != info.Tag)
             return new(UpdateState.Invalid);
         if (version <= Version.Parse(AppPreferences.Version)) return new(UpdateState.Current);
-        if (!Extensions.TryGetValue(platform, out var extension)) return new(UpdateState.Unsupported);
-        var name = $"QuantumOps-{version}-{platform}.{extension}";
+        if (!Extensions.ContainsKey(platform)) return new(UpdateState.Unsupported);
+        var name = PackageName(info.Tag, platform);
         bool HasOne(string file) => info.Assets?.Count(a => a?.Name == file) == 1;
         if (!HasOne("updates.json") || !HasOne("updates.json.sig")) return new(UpdateState.Untrusted);
         var root = new Uri($"{Downloads}{version}/");
@@ -98,8 +98,8 @@ sealed partial class UpdateClient
         foreach (var file in manifest.Files)
         {
             if (file.Platform == null || !targets.Contains(file.Platform) ||
-                !Extensions.TryGetValue(file.Platform, out var ext) ||
-                file.Name != $"QuantumOps-{version}-{file.Platform}.{ext}" || !PublisherCheck.ValidPin(file) ||
+                !Extensions.ContainsKey(file.Platform) ||
+                file.Name != PackageName(version, file.Platform) || !PublisherCheck.ValidPin(file) ||
                 file.Size is <= 0 or > MaxPackage || file.Sha256 is not { Length: 64 } || !file.Sha256.All(Uri.IsHexDigit))
                 throw new CryptographicException();
         }

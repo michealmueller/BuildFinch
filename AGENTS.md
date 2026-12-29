@@ -29,7 +29,7 @@ Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
 credential store or a session-only token. Keep Expo authorization headers off
 archive downloads, update requests, logs, QR codes and clipboard links.
 
-The assembly, executable, release filenames and manifest product remain QuantumOps for compatibility. Preserve the app identifier, Windows upgrade code and portable executable path.
+Release filenames use BuildFinch starting with 3.10.1. Keep the QuantumOps prefix for older release and rollback files. The assembly, executable and manifest product remain QuantumOps for compatibility. Preserve the app identifier, Windows upgrade code and portable executable path.
 Moving a portable installation can break startup and tray registration. Check
 for an existing instance in the tray before testing a new binary. A second
 launch can simply restore the older running version.

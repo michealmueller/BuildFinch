@@ -18,7 +18,7 @@ try {
     $licenseName = 'QuantumOps-LICENSE.txt'
     $licenseHash = (Get-FileHash -LiteralPath LICENSE -Algorithm SHA256).Hash
     $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
-    $base = "$out/QuantumOps-$version"
+    $base = "$out/$(Get-PackageStem $version)"
     & "$tools/wix.exe" msi decompile "$base-win-x64.msi" -x "$work/windows" -o "$work/installer.wxs"
     $installer = [xml](Get-Content "$work/installer.wxs" -Raw)
     $files = $installer.SelectNodes("//*[local-name()='File']")
@@ -96,7 +96,7 @@ try {
     }
     if ($UpgradeFrom) {
         if ($UpgradeFrom -notmatch '^\d+\.\d+\.\d+$' -or [version]$version -le [version]$UpgradeFrom) { throw 'Expected an older version.' }
-        & "$tools/wix.exe" msi decompile "$out/QuantumOps-$UpgradeFrom-win-x64.msi" -o "$work/previous.wxs"
+        & "$tools/wix.exe" msi decompile "$out/$(Get-PackageStem $UpgradeFrom)-win-x64.msi" -o "$work/previous.wxs"
         $previous = ([xml](Get-Content "$work/previous.wxs" -Raw)).Wix.Package
         if ($previous.Version -ne $UpgradeFrom -or $previous.UpgradeCode -ne $package.UpgradeCode -or
             $previous.ProductCode -eq $package.ProductCode -or $previous.Manufacturer -ne $package.Manufacturer) {
@@ -138,7 +138,7 @@ try {
         $info = (& $mac info $pkg) -join "`n"
         $list = (& $mac list -l $pkg) -join "`n"
         if ($UpgradeFrom) {
-            $oldInfo = (& $mac info "$out/QuantumOps-$UpgradeFrom-osx-$target.pkg") -join [Environment]::NewLine
+            $oldInfo = (& $mac info "$out/$(Get-PackageStem $UpgradeFrom)-osx-$target.pkg") -join [Environment]::NewLine
             # Before 3.3 the package had a vendor-specific identifier and the same app path.
             $identity = if ([version]$UpgradeFrom -lt [version]'3.3.0') { 'Identifier:\s+[a-z0-9.-]+\.quantumops\s' } else { 'Identifier:\s+org\.quantumops\.desktop\s' }
             if ($oldInfo -notmatch $identity -or $oldInfo -notmatch 'Install location:\s+/Applications' -or

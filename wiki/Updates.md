@@ -1,6 +1,6 @@
 # Updates
 
-**Upgrading from QuantumOps 3.9.5 or earlier?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older standalone versions cannot follow the repository move. BuildFinch keeps your existing profile and uses the same QuantumOps filenames. Future updates are available in **Updates**. Microsoft Store installations update through the Store.
+**Upgrading from standalone QuantumOps or BuildFinch 3.10.0?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older updaters cannot follow the repository move or recognize the new installer filenames. Your profile stays in place. For later releases, use **Updates**. Microsoft Store installations update through the Store.
 
 Microsoft Store installations use Store updates. For standalone installations, open **Updates** to review the installed version and available release.
 

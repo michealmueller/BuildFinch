@@ -14,6 +14,8 @@ function Expect-Rejection([scriptblock]$Action, [string]$Message) {
     }
     throw "Expected $Message"
 }
+Confirm-Artifact ((Get-PackageNames "3.10.0")[0] -ceq "QuantumOps-3.10.0-win-x64.msi") 'legacy rollback name'
+Confirm-Artifact ((Get-PackageNames "3.10.1")[0] -ceq "BuildFinch-3.10.1-win-x64.msi") 'BuildFinch package name'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.1' '3.5.0') -eq 'build') 'ordinary merge'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.0' '3.5.0') -eq 'transition') 'signer transition'
 Confirm-Artifact ((Get-ReleaseMode '3.6.0' '3.5.1' '3.5.1') -eq 'draft') 'version bump'
@@ -30,7 +32,7 @@ try {
     $tools = $work.CreateSubdirectory('packaging').FullName
     $src = $work.CreateSubdirectory('src/BuildFinch/Updates').FullName
     $dir = $work.CreateSubdirectory('artifact').FullName
-    foreach ($script in 'sign-artifact','Pipeline','UpdateManifest','ReleaseChecks','new-draft') {
+    foreach ($script in 'sign-artifact','Pipeline','PackageNames','UpdateManifest','ReleaseChecks','new-draft') {
         Copy-Item -LiteralPath "$PSScriptRoot/$script.ps1" -Destination $tools
     }
     $pin = [Convert]::ToBase64String($testKey.ExportSubjectPublicKeyInfo())
@@ -50,23 +52,23 @@ try {
     & "$tools/sign-artifact.ps1" $dir
     Confirm-Artifact (!(Test-Path "$dir/updates.json.sig")) 'transition never gets hosted signature'
     $dir = $work.CreateSubdirectory('future').FullName
-    New-Fixture '3.6.0'
+    New-Fixture '3.10.1'
     Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } 'secret is unavailable'
     Expect-Rejection { New-PipelineSignature ([byte[]]@(1)) 'another-key' $secret } 'does not match'
     Add-Content "$dir/updates.json" ' '
-    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'manifest mismatch'
-    New-Fixture '3.6.0'
-    Add-Content "$dir/QuantumOps-3.6.0-win-x64.msi" 'changed'
-    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'checksum mismatch'
-    New-Fixture '3.6.0'
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'manifest mismatch'
+    New-Fixture '3.10.1'
+    Add-Content "$dir/BuildFinch-3.10.1-win-x64.msi" 'changed'
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'checksum mismatch'
+    New-Fixture '3.10.1'
     $env:QUANTUMOPS_UPDATE_SIGNING_KEY = $secret
     & "$tools/sign-artifact.ps1" $dir
-    Assert-ReleaseFiles $dir '3.6.0' $pin @{}
-    Expect-Rejection { Assert-BuildArtifact $dir '3.6.0' } 'six regular build files'
+    Assert-ReleaseFiles $dir '3.10.1' $pin @{}
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'six regular build files'
 
     $env:GH_TOKEN = 'test'
     $mock = @{sha=('a' * 40); scan='success'; uploads=0; tag=$null; release=$null}
-    $storeName = 'QuantumOps-3.6.0-win-x64.msix'
+    $storeName = 'BuildFinch-3.10.1-win-x64.msix'
     $mock.bytes = [byte[]](80,75,3,4,1,2,3)
     $storeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($mock.bytes))
     $inputs = @{Directory=$dir; StoreArtifactId=12345678901; StoreSha256=$storeHash}
@@ -88,7 +90,7 @@ try {
             '*/git/matching-refs/*' { return $mock.tag }
             '*/git/tags' { return @{sha='tag-sha'} }
             '*/git/tags/tag-sha' { return @{object=@{sha=$mock.sha}} }
-            '*/git/refs' { $mock.tag=@{ref='refs/tags/3.6.0';object=@{type='tag';sha='tag-sha'}}; return }
+            '*/git/refs' { $mock.tag=@{ref='refs/tags/3.10.1';object=@{type='tag';sha='tag-sha'}}; return }
             '*/releases/generate-notes' { return @{body='Changes'} }
             '*/releases' {
                 $mock.release = $Body | ConvertFrom-Json -AsHashtable
@@ -125,7 +127,7 @@ try {
     $msix = @($mock.release.assets | Where-Object name -CEQ $storeName)
     Confirm-Artifact ($msix.Count -eq 1 -and $msix[0].digest -eq "sha256:$storeHash" -and
         $mock.release.body -match 'unsigned MSIX' -and $mock.uploads -eq 8) 'verified MSIX in draft'
-    Assert-ReleaseFiles $dir '3.6.0' $pin @{}
+    Assert-ReleaseFiles $dir '3.10.1' $pin @{}
     & "$tools/new-draft.ps1" @inputs
     Confirm-Artifact ($mock.uploads -eq 8 -and $mock.release.draft) 'retry without replacing assets or publishing'
     $msix[0].digest='sha256:wrong'
