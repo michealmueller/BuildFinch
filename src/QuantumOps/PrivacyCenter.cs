@@ -126,7 +126,7 @@ partial class MainWindow
             (LocalCategory.Updates, "Software updates", "Update settings, history and cached installers.")
         ];
         LocalCategory[] pending = [];
-        var scroll = new ScrollViewer { Content = list };
+        var scroll = new ScrollViewer();
         void Ask(LocalCategory[] selection)
         {
             pending = selection;
@@ -230,11 +230,11 @@ partial class MainWindow
         var title = Stack(false, 12, LineUp("*,Auto", Label("Privacy Center", 23, Ink, true), close),
             Description(PrivateSession.Enabled ? "Session only. Sizes show the saved profile. Cleanup affects only session data." :
                 "Sizes cover local app files. Cleanup keeps settings, credentials, downloads and exports."));
-        var footer = Stack(false, 10,
+        scroll.Content = Stack(false, 10, list,
             Description("DNS and HTTPS checks may contact external services. Monitored domains retain statuses, dates and record fingerprints. Clear service readings to remove samples."),
             Description(PrivateSession.Enabled ? "Forget token closes this session. To remove a saved Expo credential, switch back to normal mode first." :
-                "In Settings, Forget token removes the saved Expo credential, recent and default projects and offline catalogs. It closes the app and keeps histories and favorites."),
-            message, clearAll, confirmation);
+                "In Settings, Forget token removes the saved Expo credential, recent and default projects and offline catalogs. It closes the app and keeps histories and favorites."));
+        var footer = Stack(false, 10, message, clearAll, confirmation);
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = 12,
             Children = { title, scroll, footer } };
         Grid.SetRow(scroll, 1);

@@ -125,10 +125,6 @@ partial class MainWindow
         check = null;
         diagnosticsStatus.Text = "";
         downloadNotice.Text = notice.Text = "";
-        releaseQuery = "";
-        releaseFilter = "All releases";
-        trackedBuilds.Clear();
-        expandedRelease = null;
         builds.Clear();
         older.Clear();
         starred.Clear();

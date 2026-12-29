@@ -28,10 +28,16 @@ record BuildDiagnosis(string Area, string Advice)
 
     public static BuildDiagnosis Explain(Build build, IEnumerable<LogLine>? logs = null)
     {
-        var evidence = (logs ?? []).Where(l => l.Error).Select(l => l.Text).Prepend(build.ErrorCode ?? "");
         foreach (var entry in Cases)
-            if (evidence.Any(line => entry.Signs.Any(s => line.Contains(s, StringComparison.OrdinalIgnoreCase))))
+            if (entry.Signs.Any(s => build.ErrorCode?.Contains(s, StringComparison.OrdinalIgnoreCase) == true))
                 return new(entry.Area, entry.Advice);
+        foreach (var line in logs ?? [])
+        {
+            if (!line.Error) continue;
+            foreach (var entry in Cases)
+                if (entry.Signs.Any(s => line.Text.Contains(s, StringComparison.OrdinalIgnoreCase)))
+                    return new(entry.Area, entry.Advice);
+        }
         return new("Cause unconfirmed", "Read the first failing log step. Compare the profile, recent changes and dependencies against a successful build.");
     }
 

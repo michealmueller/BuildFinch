@@ -11,6 +11,10 @@ record LogLine(string Text, bool Error)
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     static readonly Regex Escape = new(@"\x1b\[[0-9;]*[a-zA-Z]", RegexOptions.NonBacktracking);
 
+    static readonly Regex SuccessCounts = new(
+        @"\b(?:(?:0|no)\s+(?:errors?|exceptions?|failures?|(?:tests?|tasks?)\s+failed)|0\s+failed)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
     public static LogLine Parse(string raw)
     {
         var text = raw;
@@ -29,11 +33,12 @@ record LogLine(string Text, bool Error)
             catch (JsonException) { }
         }
         text = Escape.Replace(text, "").ReplaceLineEndings(" ");
-        error |= text.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("exception", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("fatal", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("out of memory", StringComparison.OrdinalIgnoreCase);
+        var evidence = SuccessCounts.Replace(text, "");
+        error |= evidence.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+            evidence.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+            evidence.Contains("exception", StringComparison.OrdinalIgnoreCase) ||
+            evidence.Contains("fatal", StringComparison.OrdinalIgnoreCase) ||
+            evidence.Contains("out of memory", StringComparison.OrdinalIgnoreCase);
         return new(Sensitive.IsMatch(text) ? "[Sensitive line hidden]" : text, error);
     }
 }
@@ -59,6 +64,7 @@ partial class MainWindow
         var close = ActionButton("Close");
         close.Click += (_, _) => HideDetails();
         var query = new TextBox { Watermark = "Search log", MaxLength = 150 };
+        Avalonia.Automation.AutomationProperties.SetName(query, "Search build log");
         var errors = new CheckBox { Content = "Errors only" };
         var save = ActionButton("Export matches");
         save.IsEnabled = false;
@@ -78,6 +84,7 @@ partial class MainWindow
         }
         if (logRequest != cancel || cancel.IsCancellationRequested || ProjectDenied) return;
         cancel.CancelAfter(Timeout.InfiniteTimeSpan);
+        if (log.Partial && build.ExpoPage != null) header.Children.Insert(1, ExpoButton(build));
         if (build.Status == "ERRORED")
         {
             var hint = await Task.Run(() => BuildDiagnosis.Explain(build, log.Lines));
@@ -90,7 +97,7 @@ partial class MainWindow
             matches = log.Find(query.Text, errors.IsChecked == true);
             rows.Children.Clear();
             viewer.Offset = default;
-            info.Text = (log.Partial ? "Partial log · " : "") + (log.Lines.Length == 0 ?
+            info.Text = (log.Partial ? "Partial log · Some lines may be missing. Check Expo for the full log. " : "") + (log.Lines.Length == 0 ?
                 "No logs available. Check the Expo build page." :
                 $"{matches.Length} matches · Showing the last {Math.Min(150, matches.Length)}");
             foreach (var line in matches.TakeLast(150))

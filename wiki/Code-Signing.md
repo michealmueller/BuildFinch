@@ -1,6 +1,6 @@
 # Code signing
 
-The Windows MSI in version 3.9.4 has no publisher signature. Its macOS packages lack Developer ID signing and Apple notarization.
+The Windows MSI in version 3.9.5 has no publisher signature. Its macOS packages lack Developer ID signing and Apple notarization.
 
 ## Check the release you have
 

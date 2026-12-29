@@ -278,7 +278,7 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, "1 of 1 loaded"));
-            Press(w, "Releases");
+            Press(w, "Downloads");
             Press(w, "Automation");
             Press(w, "Remove file");
             Assert.True(File.Exists(target));
@@ -291,6 +291,34 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task DownloadsExposeProjectAutomationAtSmallWindowSizes()
+    {
+        var w = Open(_ => new("expo", "mobile", [Item()]));
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            Press(w, "Downloads");
+            Assert.True(Has(w, "Automatic downloads · Off"));
+            var viewport = Assert.Single(Find<ScrollViewer>(w), v => v.Name == "WorkspaceViewport");
+            foreach (var (width, height) in new[] { (910, 450), (1040, 540), (1280, 720), (1920, 1080) })
+            {
+                w.Width = width;
+                w.Height = height;
+                await Until(() => w.Bounds.Width == width && w.Bounds.Height == height);
+                w.UpdateLayout();
+                Assert.Equal(width < 1040, viewport.Extent.Width > viewport.Viewport.Width);
+                Assert.Equal(height < 540, viewport.Extent.Height > viewport.Viewport.Height);
+            }
+            Press(w, "Automation");
+            Assert.Contains(Find<ComboBox>(w), c => AutomationProperties.GetName(c) == "Automatic download platform");
+            Press(w, "Save automation");
+            Assert.True(Has(w, "Saved for the current project."));
+            Press(w, "Close");
+        }
+        finally { w.Quit(); }
+    }
+
+    [AvaloniaFact]
     public async Task AutomaticDownloadsSkipStartupAndNeverOverwrite()
     {
         var folder = Directory.CreateTempSubdirectory();
@@ -300,7 +328,7 @@ public partial class WindowTests
         var log = new LocalFile<DownloadLog>(folder.FullName, "downloads.json");
         Assert.True(log.Save(new(1, folder.FullName, [])));
         var first = Item("first");
-        var second = Item("second") with { CreatedAt = first.CreatedAt.AddDays(1) };
+        var second = Item("second") with { CreatedAt = first.CreatedAt };
         var third = Item("third") with { CreatedAt = first.CreatedAt.AddDays(2) };
         Build[] page = [first];
         var target = Path.Combine(folder.FullName, second.FileName);
@@ -320,67 +348,6 @@ public partial class WindowTests
             Assert.Equal("original", File.ReadAllText(existing));
         }
         finally { w.Quit(); folder.Delete(true); }
-    }
-
-    [AvaloniaFact]
-    public async Task ReleaseAssistantExportsPublicNotesAndKeepsDraftEditsTemporary()
-    {
-        var folder = Directory.CreateTempSubdirectory();
-        var report = Path.Combine(folder.FullName, "report.txt");
-        var w = Open(_ => new("expo", "mobile", [Item()]), _ => Task.FromResult<string?>(report));
-        try
-        {
-            await Until(() => Has(w, "1 of 1 loaded"));
-            Press(w, "Releases");
-            Press(w, "+ 1.2.3");
-            Press(w, "Edit review");
-            var fields = Find<TextBox>(w).Where(t => t.MaxLength == 4000).ToArray();
-            fields[0].Text = "Better search";
-            fields[1].Text = "Internal QA only";
-            Press(w, "Save review");
-            Press(w, "Release assistant");
-            var editor = Assert.Single(Find<TextBox>(w), t => t.MaxLength == 4000);
-            Assert.Equal("Better search", editor.Text);
-            editor.Text = "Faster search";
-            Press(w, "Copy store notes");
-            await Until(() => Has(w, "Store notes copied"));
-            Assert.Equal("Faster search", await w.Clipboard!.TryGetTextAsync());
-            Press(w, "Export report");
-            await Until(() => Has(w, "Report saved"));
-            var text = File.ReadAllText(report);
-            Assert.Contains("Faster search", text);
-            Assert.DoesNotContain("Internal QA", text);
-            Press(w, "Close");
-            Press(w, "Release assistant");
-            Assert.Equal("Better search", Assert.Single(Find<TextBox>(w), t => t.MaxLength == 4000).Text);
-        }
-        finally { w.Quit(); folder.Delete(true); }
-    }
-
-    [AvaloniaFact]
-    public async Task ReleaseCenterReopensWithPlatformActions()
-    {
-        var w = Open(_ => new("expo", "mobile", [Item(), Item("second") with { Platform = "IOS" }]));
-        try
-        {
-            await Until(() => Has(w, "2 of 2 loaded"));
-            Press(w, "Releases");
-            Assert.True(Has(w, "Ready for review"));
-            Press(w, "Automation");
-            Assert.True(Has(w, "Build automation"));
-            Press(w, "Save automation");
-            Assert.True(Has(w, "Saved for the current project"));
-            Press(w, "Close");
-            Press(w, "+ 1.2.3");
-            Press(w, "Edit review");
-            Assert.True(Has(w, "Private annotations"));
-            Press(w, "Cancel");
-            Assert.Equal(2, Buttons(w, "Details + QR").Length);
-            Press(w, "Builds");
-            Press(w, "Releases");
-            Assert.Equal(2, Buttons(w, "Download").Length);
-        }
-        finally { w.Quit(); }
     }
 
     [AvaloniaFact]
@@ -462,8 +429,10 @@ public partial class WindowTests
         finally { w.Quit();dir.Delete(true); }
     }
 
-    [AvaloniaFact]
-    public async Task ShortSidebarLeavesRoomForEveryIconAndItsBadge()
+    [AvaloniaTheory]
+    [InlineData(540)]
+    [InlineData(400)]
+    public async Task ShortSidebarLeavesRoomForEveryIconAndItsBadge(int height)
     {
         var updated=false;
         var w=Open(_=>new("expo","mobile",updated ? [Item("extra"),Item()] : [Item()]));
@@ -473,20 +442,30 @@ public partial class WindowTests
             updated=true;
             await w.AutoRefresh();
             w.Width=w.MinWidth;
-            w.Height=w.MinHeight;
+            w.Height=height;
             await Until(()=>NavHelp(w,"Toggle sidebar")=="Collapsed");
             using var frame=w.CaptureRenderedFrame();
             Assert.NotNull(frame);
             var footer=Assert.Single(Find<TextBlock>(w),t=>AutomationProperties.GetName(t)=="Connection status");
             Assert.False(footer.IsEffectivelyVisible);
+            var workspace = Assert.Single(Find<ScrollViewer>(w), v => v.Name == "WorkspaceViewport");
+            Assert.Equal(height, w.Bounds.Height);
             var bottom=0d;
-            foreach (var name in new[]{"Dashboard","Builds","Releases","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
+            foreach (var name in new[]{"Dashboard","Builds","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
             {
                 var button=Assert.Single(Buttons(w,name));
                 var y=button.TranslatePoint(new Point(0,0),w)!.Value.Y;
                 Assert.True(y>=bottom);
                 bottom=y+button.Bounds.Height;
-                Assert.InRange(bottom,1,w.Bounds.Height-25);
+                Assert.InRange(bottom,1,workspace.Extent.Height-25);
+            }
+            if (height < 540)
+            {
+                workspace.ScrollToEnd();
+                using var end = w.CaptureRenderedFrame();
+                var about = Assert.Single(Buttons(w, "About"));
+                Assert.InRange(about.TranslatePoint(new Point(0, about.Bounds.Height), w)!.Value.Y, 1, w.Bounds.Height);
+                workspace.ScrollToHome();
             }
             var costs = Assert.Single(Buttons(w, "Costs"));
             var viewport = costs.GetLogicalAncestors().OfType<ScrollViewer>().First();

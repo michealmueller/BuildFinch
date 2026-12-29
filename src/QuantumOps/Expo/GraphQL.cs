@@ -3,7 +3,7 @@ namespace QuantumOps.Expo;
 static class Queries
 {
     const string Fields = "id platform status buildProfile appVersion appBuildVersion createdAt expirationDate artifacts { applicationArchiveUrl }";
-    const string Details = Fields + " gitCommitHash gitCommitMessage channel distribution completedAt estimatedWaitTimeLeftSeconds workerStartedAt initiatingActor { displayName } metrics { buildDuration buildQueueTime } error { errorCode }";
+    const string Details = Fields + " gitCommitHash gitCommitMessage channel distribution completedAt initiatingActor { displayName } metrics { buildDuration buildQueueTime } error { errorCode }";
     const string ListStart = "query($appId:String!,$offset:Int!,$limit:Int!){app{byId(appId:$appId){id slug ownerAccount{";
     const string ListEnd = "} builds(offset:$offset,limit:$limit){" + Details + "}}}}";
     public const string List = ListStart + "name" + ListEnd;
@@ -39,8 +39,7 @@ record Build(string Id, string Platform, string Status, string? BuildProfile,
     string? AppVersion, string? AppBuildVersion, string CreatedAt, DateTimeOffset? ExpirationDate = null,
     Archive? Artifacts = null, ProjectRef? Project = null, string? GitCommitHash = null,
     string? GitCommitMessage = null, string? Channel = null, string? Distribution = null,
-    DateTimeOffset? CompletedAt = null, Actor? InitiatingActor = null, BuildMetrics? Metrics = null, BuildError? Error = null,
-    int? EstimatedWaitTimeLeftSeconds = null, DateTimeOffset? WorkerStartedAt = null)
+    DateTimeOffset? CompletedAt = null, Actor? InitiatingActor = null, BuildMetrics? Metrics = null, BuildError? Error = null)
 {
     public bool Expired => ExpirationDate <= DateTimeOffset.UtcNow;
     public string? FileType => Status == "FINISHED" && !Expired &&

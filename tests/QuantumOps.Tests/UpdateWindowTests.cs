@@ -224,17 +224,12 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.9.5  ·  Downloads and reliability"));
             Assert.True(Has(w, "3.9.4  ·  Multi-project dashboard"));
             Assert.True(Has(w, "3.9.3  ·  Build controls"));
             Assert.True(Has(w, "3.9.2  ·  Failure diagnostics"));
             Assert.True(Has(w, "3.9.1  ·  Build logs"));
-            Assert.True(Has(w, "3.9.0  ·  Build Command Center"));
-            Assert.True(Has(w, "3.8.5  ·  Release Center refinements"));
             Assert.True(Has(w, "3.8.4  ·  Build automation"));
-            Assert.True(Has(w, "3.8.3  ·  Release assistant"));
-            Assert.True(Has(w, "3.8.2  ·  Build intelligence"));
-            Assert.True(Has(w, "3.8.1  ·  Release checklists"));
-            Assert.True(Has(w, "3.8.0  ·  Release Center"));
             Assert.True(Has(w, "3.7.4  ·  Session privacy and retention"));
             Assert.True(Has(w, "3.7.3  ·  Availability and printable reports"));
             Assert.True(Has(w, "3.7.2  ·  Incident history"));

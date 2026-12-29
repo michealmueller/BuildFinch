@@ -6,7 +6,7 @@ namespace QuantumOps;
 
 partial class MainWindow
 {
-    enum Section { Dashboard, Builds, Favorites, Downloads, Analytics, Costs, Notifications, Settings, About, Home, Updates, Connect, Releases }
+    enum Section { Dashboard, Builds, Favorites, Downloads, Analytics, Costs, Notifications, Settings, About, Home, Updates, Connect }
     record Destination(Section Page, string Group, string Title, Key Key, string Icon)
     {
         public string Shortcut => $"{ModKey}+{(Key is Key.U or Key.L ? Key.ToString() : Key.ToString()[1..])}";
@@ -19,8 +19,6 @@ partial class MainWindow
             "M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z"),
         new(Section.Builds, "Expo", "Builds", Key.D2,
             "M12 2L21 7V17L12 22L3 17V7Z M3 7L12 12L21 7 M12 12V22 M7.5 4.5L16.5 9.5"),
-        new(Section.Releases, "Expo", "Release Center", Key.L,
-            "M3 5H21V19H3Z M3 10H21 M10 10V19 M7 3V7 M17 3V7"),
         new(Section.Downloads, "Expo", "Downloads", Key.D3,
             "M12 3V15 M7 10L12 15L17 10 M3 15V19Q3 21 5 21H19Q21 21 21 19V15"),
         new(Section.Favorites, "Expo", "Favorites", Key.D8,
@@ -42,7 +40,7 @@ partial class MainWindow
     Section current;
     bool inExpo;
     static bool ExpoPage(Section page) => page is Section.Dashboard or Section.Builds or Section.Favorites
-        or Section.Releases or Section.Downloads or Section.Analytics or Section.Costs;
+        or Section.Downloads or Section.Analytics or Section.Costs;
     Action openExpo = null!;
     Action<Func<Action, Control>> openLocalTool = null!;
     string ExpoStartPage => configuration.Value.StartPage == "Home" ? "Dashboard" : configuration.Value.StartPage;
@@ -64,7 +62,6 @@ partial class MainWindow
         {
             CloseDrawer();
             if (!Allowed(section)) return;
-            if (current == Section.Dashboard) StopBuildClock();
             if (current == Section.Analytics && section != current) CancelAnalytics();
             if (section == Section.Home) inExpo = false;
             if (ExpoPage(section)) inExpo = true;
@@ -93,9 +90,6 @@ partial class MainWindow
                 case Section.Analytics:
                     host.Content = analytics;
                     RefreshAnalytics();
-                    break;
-                case Section.Releases:
-                    host.Content = ReleaseCenter();
                     break;
                 case Section.Dashboard:
                     host.Content = dashboard;

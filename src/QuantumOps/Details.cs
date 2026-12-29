@@ -137,7 +137,8 @@ partial class MainWindow
     {
         trigger = from;
         var card = Box(content, "White", new(26), 14);
-        card.Width = width;
+        card.MaxWidth = width;
+        card.HorizontalAlignment = HorizontalAlignment.Stretch;
         card.MaxHeight = 640;
         card.Margin = new(20);
         card.VerticalAlignment = VerticalAlignment.Center;

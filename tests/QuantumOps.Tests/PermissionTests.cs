@@ -46,9 +46,9 @@ public partial class WindowTests
     });
 
     [AvaloniaTheory]
-    [InlineData("VIEW", false)]
-    [InlineData("PUBLISH", true)]
-    public async Task BuildControlsRequireConfirmedAccess(string permission, bool enabled)
+    [InlineData("VIEW")]
+    [InlineData("PUBLISH")]
+    public async Task DashboardOmitsDeferredControls(string permission)
     {
         var dir = Directory.CreateTempSubdirectory();
         var w = ProjectWindow(dir, new Vault { Value = Secret }, request =>
@@ -56,9 +56,24 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, "Production   ·   APK"));
-            Assert.Equal(enabled, Assert.Single(Buttons(w, "Start build")).IsEnabled);
+            Assert.Empty(Buttons(w, "Start build"));
+            Assert.False(Has(w, "Build Command Center"));
+            Assert.Empty(Buttons(w, "Release Center"));
         }
         finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [Fact]
+    public async Task WatchedBuildResolutionRequiresExactProjectAndBuild()
+    {
+        var other = Guid.NewGuid().ToString("D");
+        using var client = Direct(_ => Data(new { data = new { builds = new { byId = ExpoRow(project: other) } } }));
+        client.RetryWithSavedCredential(Secret, TestProject.Id);
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Null(await client.WatchBuild(TestProject.Id, BuildId, ct));
+        Assert.Null(await client.WatchBuild(other, Guid.NewGuid().ToString("D"), ct));
+        Assert.Equal(BuildId, (await client.WatchBuild(other, BuildId, ct))?.Id);
+        Assert.Equal(TestProject.Id, client.ActiveId);
     }
 
     [Fact]

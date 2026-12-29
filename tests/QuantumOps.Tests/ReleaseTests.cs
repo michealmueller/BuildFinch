@@ -28,34 +28,12 @@ public class ReleaseTests
     }
 
     [Fact]
-    public void CliRequiresMatchingStaticProjectAndSafeArguments()
-    {
-        var folder = Directory.CreateTempSubdirectory();
-        try
-        {
-            File.WriteAllText(Path.Combine(folder.FullName, "app.json"),
-                System.Text.Json.JsonSerializer.Serialize(new { expo = new { extra = new { eas = new { projectId = TestProject.Id } } } }));
-            File.WriteAllText(Path.Combine(folder.FullName, "eas.json"), "{\"build\":{\"preview\":{},\"--local\":{}}}");
-            Assert.Equal("preview", Assert.Single(EasTool.Profiles(folder.FullName, TestProject.Id)));
-            Assert.Throws<InvalidDataException>(() => EasTool.Profiles(folder.FullName, "00000000-1111-2222-3333-444444444444"));
-            var tool = new EasTool("node", "bin/run");
-            var start = tool.Command(folder.FullName, "android", "preview");
-            Assert.False(start.UseShellExecute);
-            Assert.False(start.Environment.ContainsKey("EXPO_TOKEN"));
-            Assert.Contains("--non-interactive", start.ArgumentList);
-            Assert.Throws<ArgumentException>(() => tool.Command(folder.FullName, "android", "--local"));
-            File.WriteAllText(Path.Combine(folder.FullName, "app.config.js"), "");
-            Assert.Throws<InvalidDataException>(() => EasTool.Profiles(folder.FullName, TestProject.Id));
-        }
-        finally { folder.Delete(true); }
-    }
-
-    [Fact]
     public void DiagnosticEvidenceAndRepeatCountsRespectTheSelectedProfile()
     {
         var failure = Sample("a", "ANDROID", 2) with { Status = "ERRORED", ErrorCode = "GRADLE_ERROR" };
         Assert.Equal("Android compilation", BuildDiagnosis.Explain(failure).Area);
-        Assert.Equal("Memory limit", BuildDiagnosis.Explain(failure, [new("Java heap space", true)]).Area);
+        Assert.Equal("Android compilation", BuildDiagnosis.Explain(failure, [new("Java heap space", true)]).Area);
+        Assert.Equal("Memory limit", BuildDiagnosis.Explain(failure with { ErrorCode = null }, [new("Java heap space", true)]).Area);
         Assert.Equal("Cause unconfirmed", BuildDiagnosis.Explain(failure with { ErrorCode = null }).Area);
         Assert.Equal(2, BuildDiagnosis.Occurrences(failure, [failure, failure with { Id = "b" },
             failure with { Id = "c", BuildProfile = "preview" }, failure with { Id = "d", Status = "FINISHED" }]));
@@ -90,28 +68,9 @@ public class ReleaseTests
     }
 
     [Fact]
-    public void ProgressUsesExpoTimingWithoutGuessingQueuePosition()
-    {
-        var build = Sample("a", "ANDROID", 1) with { Status = "IN_QUEUE", WaitSeconds = 125 };
-        Assert.Equal("Queued", BuildProgress.Stage(build));
-        Assert.Equal("Elapsed 25:00:00 · Est. wait 2m 5s", BuildProgress.Timing(build, build.CreatedAt.AddHours(25)));
-        var active = build with { Status = "IN_PROGRESS", WorkerStarted = build.CreatedAt.AddMinutes(2) };
-        Assert.Contains("Worker 00:01:00", BuildProgress.Timing(active, build.CreatedAt.AddMinutes(3)));
-        Assert.DoesNotContain("wait", BuildProgress.Timing(build with { WaitSeconds = null }, build.CreatedAt));
-    }
-
-    [Fact]
-    public void SinglePlatformReviewsAndOffPageCompletions()
+    public void OffPageCompletions()
     {
         var a = Sample("a", "ANDROID", 1);
-        var group = new ReleaseGroup("2", "Production", a, null, "Android");
-        Assert.Equal("Ready for review", group.State);
-        var passed = ReleaseReview.For(group, null) with { Status = "Passed", Pinned = true, Tags = "beta", AndroidTags = "QA" };
-        var reset = ReleaseReview.For(group with { Android = a with { Status = "ERRORED" } }, passed);
-        Assert.Equal("Untested", reset.Status);
-        Assert.True(reset.Pinned);
-        Assert.Empty(ReleaseReview.For(group with { Android = a with { Id = "next" } }, passed).AndroidTags);
-        Assert.Equal("beta", reset.Tags);
         Assert.Equal([a], BuildAutomation.Completions([a], [Sample("b", "IOS", 2)], true, id => id == "a"));
     }
 
@@ -158,73 +117,110 @@ public class ReleaseTests
         Assert.NotNull(feed.Download(record, alerts));
         Assert.Null(feed.Download(record with { Automatic = false }, alerts));
     }
-
-    [Fact]
-    public void ReportUsesOnlyExplicitReleaseFields()
+    [Theory]
+    [InlineData("Signing credentials verified with 0 errors")]
+    [InlineData("No tests failed")]
+    [InlineData("0 errors, 0 warnings")]
+    [InlineData("10 tests passed, 0 failed")]
+    public void SuccessSummariesDoNotOverrideTheFailure(string summary)
     {
-        var group = ReleaseGroup.From([Sample("internal-id", "ANDROID", 1) with
-        {
-            GitCommitMessage = "internal commit", PageUrl = "https://example.org/internal"
-        }]).Single();
-        var review = ReleaseReview.For(group, null) with
-        {
-            Notes = "  Better search  ", PrivateNotes = "internal QA", Steps = [new("internal task", true)]
-        };
-        Assert.Equal("Better search", ReleaseReport.StoreText(group, review));
-        var report = ReleaseReport.Summary(group, review, DateTimeOffset.UnixEpoch);
-        Assert.DoesNotContain("internal", report);
-        Assert.Contains("1/1", report);
-        Assert.Contains("iOS · Missing", report);
+        var line = LogLine.Parse(summary);
+        Assert.False(line.Error);
+        var failed = Sample("a", "ANDROID", 1) with { Status = "ERRORED" };
+        Assert.Equal("Android compilation", BuildDiagnosis.Explain(failed, [line, LogLine.Parse("Gradle compile failed")]).Area);
+        Assert.Equal("Cause unconfirmed", BuildDiagnosis.Explain(failed, [line]).Area);
+        Assert.True(LogLine.Parse("10 errors").Error);
+        Assert.True(LogLine.Parse("0 errors during setup, but Gradle failed").Error);
+        Assert.True(LogLine.Parse("{\"level\":50,\"msg\":\"0 errors\"}").Error);
+    }
+
+    [Theory]
+    [InlineData(19999, false)]
+    [InlineData(20000, true)]
+    [InlineData(21000, true)]
+    public async Task LogWindowKeepsTheLastFailure(int count, bool partial)
+    {
+        var content = string.Concat(Enumerable.Repeat("step\n", count)) + "fatal: compilation failed";
+        using var http = new HttpClient(new Handler(_ => new(System.Net.HttpStatusCode.OK) { Content = new StringContent(content) }));
+        var log = await ExpoClient.ReadLogs(http, ["https://expo.dev/test"], TestContext.Current.CancellationToken);
+        Assert.Equal(partial, log.Partial);
+        Assert.Equal(20000, log.Lines.Length);
+        Assert.Equal("fatal: compilation failed", Assert.Single(log.Find(null, true)).Text);
     }
 
     [Fact]
-    public void ReliabilityWindowsExcludeCanceledAndUnrelatedBuilds()
+    public void TimestampTiesIncludeOnlyUnseenCompletions()
     {
-        var sample = Enumerable.Range(1, 20).Select(i => Sample(i.ToString(), "ANDROID", i) with
-        {
-            BuildDurationMs = i > 10 ? 120000 : 60000, Status = i > 18 ? "ERRORED" : "FINISHED",
-            ErrorCode = i > 18 ? "COMPILE" : null
-        }).ToArray();
-        var result = BuildReliability.For(sample.Last(), [.. sample, sample.Last(),
-            Sample("later", "ANDROID", 21), Sample("other", "IOS", 20),
-            Sample("ignored", "ANDROID", 20) with { Status = "CANCELED" },
-            Sample("preview", "ANDROID", 20) with { BuildProfile = "preview" }]);
-        Assert.Equal(80d, result.Recent.SuccessRate);
-        Assert.Equal(100d, result.Earlier.SuccessRate);
-        Assert.Equal("COMPILE × 2", Assert.Single(result.Repeated));
-        Assert.Contains("+100%", result.Summary());
-        Assert.Null(BuildReliability.For(sample.First(), []).Recent.SuccessRate);
+        var a = Sample("a", "ANDROID", 2);
+        var b = Sample("b", "IOS", 2);
+        var old = Sample("old", "IOS", 1);
+        var feed = new ActivityFeed();
+        feed.Observe("test", [a], false, new());
+        Assert.Equal([b], BuildAutomation.Completions([old, a, b, b], [a], true, feed.WasRunning, feed.IsUnseen));
+        feed.Observe("test", [b], false, new());
+        Assert.Empty(BuildAutomation.Completions([a, b], [b], true, feed.WasRunning, feed.IsUnseen));
+        Assert.Empty(feed.Observe("test", [a, b], false, new()));
     }
 
     [Fact]
-    public void AReplacementBuildRequiresFreshTesting()
+    public void LongSessionRetainsPendingBuildsAndReleasesCompletedIds()
     {
-        var group = ReleaseGroup.From([Sample("a", "ANDROID", 1), Sample("old", "IOS", 1)]).Single();
-        var review = ReleaseReview.For(group, null) with
-        {
-            Status = "Passed", Notes = "Visible", PrivateNotes = "Local", Steps = [new("Launch", true)]
-        };
-        Assert.Same(review, ReleaseReview.For(group, review));
-        var updated = ReleaseReview.For(group with { Ios = Sample("i", "IOS", 2) }, review);
-        Assert.False(updated.Steps.Single().Done);
-        Assert.Equal("Untested", updated.Status);
-        Assert.Equal("Local", updated.PrivateNotes);
-        Assert.Empty(ReleaseReview.For(group with { Version = "3" }, review).Notes);
+        var feed = new ActivityFeed();
+        var job = Sample("active", "ANDROID", 1) with { Status = "IN_PROGRESS" };
+        feed.Observe("test", [job], false, new());
+        for (var i = 2; i <= 5000; i++)
+            feed.Observe("test", [Sample(i.ToString(), "ANDROID", i)], false, new());
+        Assert.Equal(2, feed.TrackedCount);
+        Assert.Equal(50, feed.Items.Count);
+        Assert.True(feed.WasRunning(job.Id));
+        var done = job with { Status = "FINISHED" };
+        Assert.Single(feed.Observe("test", [done], false, new()));
+        Assert.Empty(feed.Observe("test", [done], false, new()));
+        Assert.Equal(1, feed.TrackedCount);
     }
 
     [Fact]
-    public void ReleaseUsesNewestAttemptAndKeepsEnvironmentsSeparate()
+    public async Task WatchFollowsOffPageCompletionOnceWithoutChangingRecentRows()
     {
-        var android = Sample("a", "ANDROID", 2);
-        var ios = Sample("i", "IOS", 3);
-        var groups = ReleaseGroup.From([android, ios, ios with { Id = "x", BuildProfile = "preview" },
-            Sample("prior", "ANDROID", 1, "1"), Sample("bad", "IOS", 4) with { Status = "ERRORED" }]);
-        Assert.Equal(3, groups.Length);
-        Assert.Equal("Blocked", groups[0].State);
-        Assert.Equal("prior", groups[0].Previous(android, groups)?.Id);
-        Assert.Equal("Incomplete", groups[1].State);
-        Assert.Equal("Ready for review", ReleaseGroup.From([android, ios]).Single().State);
-        Assert.Equal("Blocked", ReleaseGroup.From([android, ios with { Expired = true }]).Single().State);
-        Assert.Equal("In progress", ReleaseGroup.From([ios with { Status = "IN_QUEUE" }]).Single().State);
+        var watch = new ProjectWatch(new("other", "app", "owner"));
+        var job = Sample("active", "ANDROID", 1) with { Status = "IN_PROGRESS" };
+        watch.Accept(new("expo", "app", [job]), new());
+        var page = new Page("expo", "app", Enumerable.Range(2, 20).Select(i => Sample(i.ToString(), "IOS", i)).ToArray());
+        var calls = 0;
+        Task<Build?> Resolve(string project, string id, CancellationToken ct)
+        {
+            Assert.Equal("other", project);
+            Assert.Equal(job.Id, id);
+            calls++;
+            return Task.FromResult<Build?>(job with { Status = "FINISHED" });
+        }
+        var ct = TestContext.Current.CancellationToken;
+        var events = await watch.Reconcile(page, new(), Resolve, ct);
+        Assert.Single(events, e => e.BuildId == job.Id && e.Title == "Build finished");
+        Assert.Equal(page.Builds, watch.Recent);
+        Assert.Empty(await watch.Reconcile(page, new(), Resolve, ct));
+        Assert.Equal(1, calls);
+    }
+    [Fact]
+    public async Task WatchKeepsThePageOnTransientLookupsAndPropagatesAccessDenial()
+    {
+        var watch = new ProjectWatch(new("other", "app", "team"));
+        var pending = Enumerable.Range(1, 7).Select(i => Sample(i.ToString(), "ANDROID", i) with { Status = "IN_QUEUE" }).ToArray();
+        watch.Accept(new("expo", "app", pending), new());
+        var page = new Page("expo", "app", [Sample("fresh", "ANDROID", 10)]);
+        var attempted = new HashSet<string>();
+        Task<Build?> Missing(string project, string id, CancellationToken ct)
+        {
+            attempted.Add(id);
+            throw new HttpRequestException();
+        }
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Single(await watch.Reconcile(page, new(), Missing, ct));
+        Assert.Equal(4, attempted.Count);
+        Assert.Equal("fresh", Assert.Single(watch.Recent).Id);
+        Assert.Empty(await watch.Reconcile(page, new(), Missing, ct));
+        Assert.Equal(7, attempted.Count);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            watch.Reconcile(page, new(), (_, _, _) => throw new UnauthorizedAccessException(), ct));
     }
 }
