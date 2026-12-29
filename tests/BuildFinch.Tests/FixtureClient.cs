@@ -1,7 +1,7 @@
 namespace BuildFinch.Tests;
 
 // Desktop fixtures exercise the same client boundary as the live Expo implementation.
-sealed class FixtureClient(Func<int, Page>? page = null, Func<Build, HttpResponseMessage>? archive = null,
+class FixtureClient(Func<int, Page>? page = null, Func<Build, HttpResponseMessage>? archive = null,
     Func<string, Build?>? favorite = null, Func<CancellationToken, Task<Page>>? load = null) : BuildsClient
 {
     public override Task<string> ProjectPath(CancellationToken ct) => Task.FromResult("projects/test/builds");

@@ -20,6 +20,7 @@ partial class MainWindow
         ClipToBounds = true };
     readonly Border shade = new() { Background = Color("#66071122"), IsVisible = false };
     readonly Button sidebarToggle = SideButton("Toggle sidebar");
+    readonly Border brandSlot = IconSlot(FinchMark(33));
     readonly Button paletteButton = SideButton("Command palette");
     readonly TextBlock connectionLabel = Label("Connecting…", 13, NavText, true);
     readonly Border signal = new() { Width = 9, Height = 9, CornerRadius = new(5) };
@@ -102,7 +103,7 @@ partial class MainWindow
         open.HorizontalAlignment = HorizontalAlignment.Right;
         sidebarToggle.Content = Box(new Grid { Children =
         {
-            IconSlot(FinchMark(33)), Expanded(name), Expanded(arrow), Compact(open)
+            brandSlot, Expanded(name), Expanded(arrow), Compact(open)
         } }, Palette.Header, new(0), 8);
         sidebarToggle.Height = 44;
         sidebarToggle.Click += (_, _) => ToggleSidebar();
@@ -225,9 +226,10 @@ partial class MainWindow
 
     void LayoutSidebar()
     {
-        bool open = narrow ? drawer : !configuration.Value.SidebarCollapsed;
+        bool open = narrow || UsingWorkbench ? drawer : !configuration.Value.SidebarCollapsed;
+        brandSlot.Child = UsingWorkbench && !open ? SideIcon(PanelIcon, Mint) : FinchMark(33);
         sidebar.Width = open ? SidebarWidth : RailWidth;
-        contentHost.Margin = new(open && !narrow ? SidebarWidth : RailWidth, 0, 0, 0);
+        contentHost.Margin = new(open && !narrow && !UsingWorkbench ? SidebarWidth : RailWidth, 0, 0, 0);
         shade.IsVisible = drawer;
         contentHost.IsEnabled = !drawer;
         foreach (var c in expandedOnly) c.IsVisible = open;
@@ -244,7 +246,7 @@ partial class MainWindow
 
     void ToggleSidebar()
     {
-        if (narrow) drawer = !drawer;
+        if (narrow || UsingWorkbench) drawer = !drawer;
         else
         {
             configuration.Save(configuration.Value with { SidebarCollapsed = !configuration.Value.SidebarCollapsed });

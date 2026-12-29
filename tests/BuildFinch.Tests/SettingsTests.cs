@@ -10,6 +10,101 @@ namespace BuildFinch.Tests;
 
 public partial class WindowTests
 {
+    sealed class WorkbenchClient() : FixtureClient(_ => new("expo", "sample-mobile",
+        Enumerable.Range(0, 7).Select(i => Item(Guid.NewGuid().ToString()) with
+        {
+            Platform = i % 2 == 0 ? "ANDROID" : "IOS",
+            Status = i switch { 0 => "ERRORED", 1 => "IN_PROGRESS", _ => "FINISHED" },
+            AppBuildVersion = (83 - i).ToString(), AppVersion = "2.4.0",
+            CreatedAt = DateTimeOffset.Now.AddMinutes(-11 - i * 18)
+        }).ToArray())), IBuildLogSource
+    {
+        public Task<BuildLog> Logs(string path, string id, CancellationToken ct) => Task.FromResult(new BuildLog(
+        [
+            new("Preparing project", false) { Phase = "Setup" },
+            new("Installing dependencies", false) { Phase = "Install" },
+            new("Prebuild complete", false) { Phase = "Prebuild" },
+            new("Running Gradle build", false) { Phase = "Gradle" },
+            new("Task :app:compileReleaseKotlin FAILED", true) { Phase = "Gradle" },
+            LogLine.Parse("Bearer secret-fixture")
+        ], false));
+    }
+
+    [AvaloniaFact]
+    public async Task WorkbenchFiltersInlineFailuresByStage()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var prefs = new AppPreferences(Path.Combine(dir.FullName, "settings.json"));
+        prefs.Save(new(Theme: "Dark", StartPage: "Builds", Workbench: true));
+        var w = new MainWindow(new WorkbenchClient(), appSettings: prefs, store: new Favorites(dir.FullName),
+            historyFile: Path.Combine(dir.FullName, "downloads.json"), settings: new AlertPreferences(Path.Combine(dir.FullName, "alerts.json")));
+        try
+        {
+            w.Show();
+            Press(w, "Open Expo");
+            await Until(() => Has(w, "7 of 7 loaded"));
+            Assert.False(Has(w, "Running Gradle build"));
+            Assert.Single(Find<TabControl>(w)).SelectedIndex = 1;
+            await Until(() => Has(w, "Android compilation") && Has(w, "6 matches"));
+            Assert.False(Has(w, "secret-fixture"));
+            Assert.Single(Buttons(w, "Copy error"));
+            var stages = Find<ListBox>(w).Distinct().Single(c => c.Items.Contains("Gradle"));
+            stages.SelectedItem = "Gradle";
+            Assert.True(Has(w, "2 matches"));
+            Assert.False(Has(w, "Preparing project"));
+            Find<CheckBox>(w).Distinct().Single(c => c.Content as string == "Errors only").IsChecked = true;
+            Assert.True(Has(w, "1 match ·"));
+            Assert.True(Has(w, "compileReleaseKotlin"));
+        }
+        finally { w.Close(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
+    public async Task WorkbenchSwitchesInPlaceAndPersistsAcrossRestarts()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var history = Path.Combine(dir.FullName, "downloads.json");
+        Page Sample(int _) => new("expo", "sample-mobile", [Item(), Item("second") with
+            { Platform = "IOS", AppBuildVersion = "43", Status = "ERRORED" }]);
+        var w = Open(Sample, historyFile: history);
+        void Switch(string layout)
+        {
+            Click(Assert.Single(Buttons(w, "Settings")));
+            Find<ComboBox>(w).Single(c => c.Items.Contains("Workbench")).SelectedItem = layout;
+            Click(Assert.Single(Buttons(w, "Builds")));
+        }
+        try
+        {
+            await Until(() => Has(w, "2 of 2 loaded"));
+            Assert.Equal(2, Buttons(w, "Details + QR").Length);
+            Switch("Workbench");
+            var list = Find<ListBox>(w).Single(c => c.Name == "WorkbenchBuilds");
+            Assert.Equal(0, list.SelectedIndex);
+            list.SelectedIndex = 1;
+            Assert.True(Has(w, "Error code"));
+            var tabs = Assert.Single(Find<TabControl>(w));
+            tabs.SelectedIndex = 1;
+            Assert.True(Has(w, "Connect to Expo to view build logs."));
+            tabs.SelectedIndex = 2;
+            Assert.Single(Buttons(w, "Details + QR"));
+            var search = Find<TextBox>(w).Single(c => c.Watermark == "Search builds");
+            search.Text = "no-such-build";
+            await Until(() => Has(w, "No matches"));
+            Assert.Empty(Find<TabControl>(w));
+            search.Text = "42";
+            await Until(() => Has(w, "1 of 2 loaded"));
+            Assert.Equal("42", Assert.IsType<Build>(Assert.IsType<ListBoxItem>(list.SelectedItem).Tag).AppBuildVersion);
+            w.Close();
+            w = Open(Sample, historyFile: history);
+            await Until(() => Has(w, "2 of 2 loaded"));
+            Assert.Contains(Find<ListBox>(w), c => c.Name == "WorkbenchBuilds");
+            Switch("Classic");
+            Assert.Equal(2, Buttons(w, "Details + QR").Length);
+            Assert.False(new AppPreferences(Path.Combine(dir.FullName, "settings.json")).Value.Workbench);
+        }
+        finally { w.Close(); dir.Delete(true); }
+    }
+
     [Theory]
     [InlineData("https://ops.example.com/api", true)]
     [InlineData("http://localhost:5080", true)]

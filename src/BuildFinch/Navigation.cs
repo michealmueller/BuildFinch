@@ -65,7 +65,10 @@ partial class MainWindow
             if (current == Section.Analytics && section != current) CancelAnalytics();
             if (section == Section.Home) inExpo = false;
             if (ExpoPage(section)) inExpo = true;
+            var wasWorkbench = UsingWorkbench;
             current = section;
+            if (wasWorkbench && !UsingWorkbench) ClearInspector();
+            if (wasWorkbench != UsingWorkbench) LayoutSidebar();
             localGuide = null;
             switch (section)
             {
