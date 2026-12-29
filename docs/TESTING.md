@@ -26,7 +26,7 @@ The [Domain Health smoke workflow](../.github/workflows/domain-smoke.yml) runs i
 
 The test project uses xUnit v3 with VSTest so the filters and Coverlet command above still work. Avalonia 11's packaged xUnit adapter depends on xUnit v2. The [test-only adapter](../tests/BuildFinch.Tests/HeadlessXunit.cs) runs `[AvaloniaFact]` and `[AvaloniaTheory]` cases on the Avalonia headless dispatcher. Keep UI tests on those attributes. When upgrading Avalonia, check whether its official adapter supports the selected xUnit version before replacing the local adapter.
 
-On 26 December 2026, both the 3.6.2 baseline (`bf77680`) and the migrated Debug build passed the same 465 tests on Windows with SDK 11.0.101 and runtime 11.0.1. Both covered 6,156 of 6,653 lines and 4,011 of 4,948 branches. The migrated Release build also passed all 465 tests. The NuGet deprecation check went from five legacy packages to zero.
+On 26 December 2026, both the baseline (`bf77680`) and the migrated Debug build passed the same 465 tests on Windows with SDK 11.0.101 and runtime 11.0.1. Both covered 6,156 of 6,653 lines and 4,011 of 4,948 branches. The migrated Release build also passed all 465 tests. The NuGet deprecation check went from five legacy packages to zero.
 
 After a solution build, repeat the dependency checks from the repository root.
 
@@ -57,33 +57,33 @@ Use this map to choose focused tests during development. Run the whole solution 
 
 For native trials, use a disposable profile on each target OS. Verify credential storage across restart, login registration and removal, file pickers, desktop alerts and tray or taskbar restoration. Check the platform upgrade scenarios in the [packaging guide](../packaging/README.md). Headless fixtures and simulated installers cannot establish these results. Live Expo downloads require the explicit opt-in described below.
 
-## 3.6.4 Service Monitor
+## Service Monitor
 
 Run `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~ServiceMonitor`. Headless tests exercise the group and status filters, search, single checks, paused rows and settings validation at the minimum window width. A loopback server accepts a request without responding to verify the configured timeout.
 
-Regression tests load a pre-3.6.4 profile, preserve historical latency classifications and change thresholds during a request. Simulated failures cover transient errors, threshold crossing across restarts, recovery after the 60-reading history rolls over and independent certificate warnings.
+Regression tests load a profile without custom thresholds, preserve historical latency classifications and change thresholds during a request. Simulated failures cover transient errors, threshold crossing across restarts, recovery after the 60-reading history rolls over and independent certificate warnings.
 
-## 3.6.1 system navigation
+## System navigation
 
 NavigationTests checks that System stays docked across Home, local tools and Expo, and that opening System pages does not start Expo refresh. UpdateWindowTests and UpdateSecurityTests exercise the Updates page and Store behavior before Expo sign-in.
 
-## 3.6 Service Monitor
+## Service Monitor network checks
 
 Run `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~ServiceMonitor`. Loopback tests verify anonymous GET requests, redirects, response headers and rejection of an untrusted TLS certificate. Simulated checks cover saved history, outage and recovery alerts, certificate warnings, cancellation and startup without Expo. No public endpoint is contacted.
 
 The queue test pauses a waiting service as a check slot opens and verifies that only the next active service starts. Rename tests cover validation, cancellation, persistence, paused services and checks that finish during an edit.
 
-## 3.5.1 pipeline
+## Pipeline
 
 Run `./packaging/test-artifact.ps1` for the version, transition, signing and draft tests. These use an ephemeral key, sample packages and a simulated GitHub API. Check that changing the manifest, replacing a package, failing the secret scan or selecting the wrong key stops release preparation. The .NET suite checks both embedded keys across the transition boundary. See the [release procedure](../packaging/README.md#signed-github-updates) before testing a real artifact.
 
-## 3.5 security and recovery
+## Security and recovery
 
 Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `BUILDFINCH_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
 
 In disposable OS test environments, compare the installed app with Settings diagnostics. Try rollback with an unavailable package and then with both versions published. Confirm the older version opens once, preferences survive, and automatic checks skip the version just left. On Windows, cancel the older installer after uninstall and verify the fallback reinstalls the current version. Check strict mode with unsigned and publisher-signed packages separately.
 
-## 3.4 update checks
+## Update checks
 
 The Signature tests render the Updates card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
 
@@ -93,15 +93,15 @@ Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` fo
 - To verify a local release with the embedded key, set `BUILDFINCH_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.
 - Before shipping, test **Update & Restart** in disposable Windows, Mac and Linux installations. Confirm application exit, OS prompts, cancellation, retries, single-instance relaunch, saved preferences and download protection. Verify the Linux backup and recovery for unwritable or mixed-use directories.
 
-## Previous releases
+## Additional regression coverage
 
-Release 3.3 tests cover automatic discovery, manual fallback, default selection, sign-out, safe filenames, migration and storage isolation. Run **pwsh ./packaging/test-readiness.ps1** for distribution and repository checks. The Secret scan workflow uses a checksum-pinned Gitleaks CLI on pushes and pull requests.
+Project discovery tests cover automatic discovery, manual fallback, default selection, sign-out, safe filenames, migration and storage isolation. Run **pwsh ./packaging/test-readiness.ps1** for distribution and repository checks. The Secret scan workflow uses a checksum-pinned Gitleaks CLI on pushes and pull requests.
 
-Release 3.2 tests cover icon identity, first-run guidance, the taskbar shortcut, timer retries, Explorer recovery, close confirmation, login and taskbar fallback, settings migration and diagnostic redaction. In an interactive Windows session run `dotnet run --project tests/TraySmoke` for a native integration check. It registers and removes its own icon, checks the menu and keyboard callback, and sends a simulated Explorer restart only to its own window.
+Tray tests cover icon identity, first-run guidance, the taskbar shortcut, timer retries, Explorer recovery, close confirmation, login and taskbar fallback, settings migration and diagnostic redaction. In an interactive Windows session run `dotnet run --project tests/TraySmoke` for a native integration check. It registers and removes its own icon, checks the menu and keyboard callback, and sends a simulated Explorer restart only to its own window.
 
-Release 3.1 tests use simulated Expo responses to exercise effective roles, limited tokens, missing permissions, navigation and startup restrictions, offline analytics, project switches, revoked permissions, diagnostic redaction and skipped billing calls.
+Permission tests use simulated Expo responses to exercise effective roles, limited tokens, missing permissions, navigation and startup restrictions, offline analytics, project switches, revoked permissions, diagnostic redaction and skipped billing calls.
 
-Release 3.0 tests cover local and simulated HTTPS feeds, offline and malformed responses, update preferences, changelog display, backup validation and restore, diagnostic redaction and loading a 2.11.0 profile with a test credential. Run `./packaging/test-signing.ps1` for offline signing workflow tests. Use `./packaging/verify.ps1 -UpgradeFrom 3.2.0` to compare installers in `dist`.
+Application management tests cover local and simulated HTTPS feeds, offline and malformed responses, update preferences, changelog display, backup validation and restore, diagnostic redaction and loading a 2.11.0 profile with a test credential. Run `./packaging/test-signing.ps1` for offline signing workflow tests. Compare installers only when both releases share the same installation identity. See the [upgrade tests](../packaging/README.md#local-feed-and-upgrade-tests).
 
 Release 2.11 tests cover navigation groups, icons, active highlights, collapse and restore, minimum window size, compact project switching, independent favorite filters, offline access, download and unread counts, connection changes, the command palette and keyboard navigation. Tests use synthetic data and temporary preferences.
 

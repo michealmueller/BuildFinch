@@ -136,7 +136,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.installers.outputs.packages }}
           path: dist/artifact
-      - name: Verify the pinned key and sign releases after 3.5.1
+      - name: Verify the pinned key and sign the release manifest
         shell: pwsh
         env:
           BUILDFINCH_UPDATE_SIGNING_KEY: ${{ secrets.QUANTUMOPS_UPDATE_SIGNING_KEY }}

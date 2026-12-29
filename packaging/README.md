@@ -22,7 +22,7 @@ Linux x64 ships as a self-contained tar.gz with executable permissions. The dist
 
 ## MIT license
 
-Each 3.3.2 or later package includes a copy of the root `LICENSE` named
+Each package includes a copy of the root `LICENSE` named
 `BuildFinch-LICENSE.txt` beside the executable on Windows and Linux and inside
 `BuildFinch.app/Contents/Resources` on macOS. Keep this file with the distribution.
 Verification compares the packaged bytes with the source license.
@@ -120,7 +120,7 @@ updates.json together for seven days. The artifact name identifies the commit
 and attempt. CI never reads Expo credentials. The interactive tray test stays local.
 
 When the project version increases from the first parent, the workflow checks
-the previous stable release and compares upgrade metadata for compatible versions after 3.10.1. After 3.5.1 a fresh
+the previous stable release and compares upgrade metadata for compatible versions after 3.10.1. A fresh
 runner downloads the exact artifact ID, recomputes the manifest and checksums,
 checks the signing key against actions-public-key.txt and signs the original
 manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
@@ -139,28 +139,6 @@ and publishes in GitHub Releases. A draft alone does not trigger app updates.
 Use the original draft job for retries. A failed job may leave a partial draft.
 The workflow permits unsigned OS installers while publisher certificates are
 unavailable. Review that policy and the draft notes before enabling OS signing.
-
-### One-time 3.5.1 transition
-
-These historical steps use the scripts from tag 3.5.1, before the MSIX was added.
-
-The signing job tests the hosted key without signing this version. The original
-Windows profile must sign the exact 3.5.1 artifact so 3.5.0 can verify it.
-
-1. Check out the clean main commit. Confirm the successful main push run,
-   workflow path, SHA and attempt. Verify the downloaded ZIP against its GitHub
-   SHA-256 digest. Extract only the six expected flat files to a new staging
-   directory and run Assert-BuildArtifact from Pipeline.ps1.
-2. Add the verified 3.5.0 packages to staging. After bootstrap, run
-   `./packaging/verify.ps1 -OutputDirectory $stage -UpgradeFrom 3.5.0 -SignUpdates -AllowUnsignedInstallers`.
-   Compare every original file with the artifact. Only the signature is new.
-3. Copy just the four 3.5.1 packages, checksums, manifest and signature to a
-   fresh release directory. Run `./packaging/test-release.ps1 -Directory $out -AllowUnsignedInstallers`
-   and run the release tests with BUILDFINCH_TEST_RELEASE pointing to that directory.
-4. With draft authorization, supply a release token via GH_TOKEN in the process
-   environment and run `./packaging/new-draft.ps1 -Directory $out`. Clear the token
-   afterwards. Keep this release available for users of the old verification key.
-   Keep the previous packages available for recovery. Never reformat signed files.
 
 ## Local feed and upgrade tests
 
@@ -226,7 +204,7 @@ The release script signs nested code before the hardened app, enables the [.NET 
 
 ## Validation and release checklist
 
-- On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the finch icon in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
+- On Windows, check the tray after installation. Preserve the executable path during upgrades to retain the tray identity. Choose the finch icon in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
 - On each target OS, install the previous compatible build with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to the candidate build and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
@@ -237,4 +215,4 @@ The release script signs nested code before the hardened app, enables the [.NET 
 
 ## Store submission assistant
 
-After publishing, open the Store submission assistant run summary. Set LAST_STORE_VERSION to the last submitted version in repository variables. The default 3.6.12 is an assumption. Optionally set STORE_PRODUCT_ID for a product link. To regenerate notes for the latest release, dispatch the workflow from main with the last submitted version while the Store artifact is available. Review the combined notes and upload manually.
+After publishing, open the Store submission assistant run summary. Set LAST_STORE_VERSION to the last submitted version in repository variables. Without a baseline the assistant shows only the current release notes. Optionally set STORE_PRODUCT_ID for a product link. To regenerate notes for the latest release, dispatch the workflow from main with the last submitted version while the Store artifact is available. Review the combined notes and upload manually.

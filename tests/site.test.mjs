@@ -79,6 +79,25 @@ test('every guide has a sidebar entry, a Wiki page and working screenshot refere
   }
 });
 
+test('documentation and website links only name retained BuildFinch releases', () => {
+  const history = readFileSync(new URL('CHANGELOG.md', root), 'utf8');
+  const versions = new Set([...history.matchAll(/^## (\d+\.\d+\.\d+)\b/gm)].map(m => m[1]));
+  const project = readFileSync(new URL('src/BuildFinch/BuildFinch.csproj', root), 'utf8');
+  for (const [, version] of project.matchAll(/<(?:PreviousRelease|Version)>([\d.]+)</g))
+    assert.ok(versions.has(version), version);
+  const pages = [home, privacy, signing, downloads, ...articles];
+  for (const folder of ['', 'docs/', 'packaging/', 'wiki/']) {
+    const dir = new URL(folder, root);
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.md')))
+      pages.push(new URL(file, dir));
+  }
+  for (const page of pages) {
+    const text = readFileSync(page, 'utf8');
+    for (const [, ref] of text.matchAll(/github\.com\/michealmueller\/BuildFinch\/(?:releases\/(?:tag|download)|compare|tree|blob|archive\/refs\/tags)\/([\d.]+)/gi))
+      for (const version of ref.split('...')) assert.ok(versions.has(version), page.href + ' ' + version);
+  }
+});
+
 test('repository documentation links resolve', () => {
   for (const name of ['README.md', 'CHANGELOG.md', 'docs/ROADMAP.md', 'docs/WIKI.md']) {
     const page = new URL(name, root);

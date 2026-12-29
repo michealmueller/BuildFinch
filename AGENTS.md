@@ -21,8 +21,7 @@ SDK. The app connects directly to Expo and needs no Docker service.
 
 ## Privacy and user data
 
-The [GitHub repository](https://github.com/michealmueller/BuildFinch) and all release files are public. BuildFinch uses the [MIT License](LICENSE) starting
-with 3.3.2. Preserve the copyright and permission notices in every distribution.
+The [GitHub repository](https://github.com/michealmueller/BuildFinch) and all release files are public. BuildFinch uses the [MIT License](LICENSE) for distributions. Preserve the copyright and permission notices in every distribution.
 Review every diff for public exposure. Keep real tokens,
 project IDs, private upgrade profiles, signing keys and installers out of Git.
 Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
@@ -105,10 +104,7 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
   SHA-256 against the Store job. Keep it outside the seven standalone files
   and their signed update feed. The Actions copy expires after 30 days.
   Never resubmit an unchanged version from an ordinary validation build.
-- For 3.5.1 only, confirm the hosted key check passed, download the exact
-  main artifact, then follow the [transition procedure](packaging/README.md#signed-github-updates).
-  The existing Windows profile signs this release once. Do not replace its key.
-- Later version bumps automatically sign the manifest and create a draft.
+- Version bumps automatically sign the manifest and create a draft.
   Set PreviousRelease to the latest published stable version. Do not rebuild
   packages, sign locally or create a second tag. Publish the pending draft
   before merging another version bump.
