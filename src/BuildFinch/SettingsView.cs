@@ -243,10 +243,11 @@ partial class MainWindow
             Description($"BuildFinch   ·   Version {AppPreferences.Version}   ·   Developer toolbox")), settings);
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
-        var history = Stack(false, 16, Label("What’s new in 3.9", 19, Ink, true),
-            Note("BuildFinch installation", ReleaseHighlights),
+        var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
+            Note("3.10.2  ·  Fresh installation", ReleaseHighlights),
             Note("3.10.1  ·  Installer names", "Installer filenames now start with BuildFinch on Windows, macOS and Linux."),
             Note("3.10.0  ·  BuildFinch", "Look for the mint finch in your tray. Your projects, preferences and downloads stay in place."),
+            Label("What’s new in 3.9", 18, Ink, true),
             Note("3.9.5  ·  Downloads and reliability", "Automatic downloads moved to Downloads. Improved project watching and failure hints."),
             Note("3.9.4  ·  Multi-project dashboard", "Watch up to five Expo projects together without switching workspaces."),
             Note("3.9.3  ·  Build controls", "Cancel active builds, retry failed Android or iOS builds."),

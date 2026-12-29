@@ -2,6 +2,12 @@
 
 These notes describe the versions in which features shipped. See the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.2 Fresh installation
+
+- BuildFinch now uses its own executable, installation folder, local profile and credential store entry. Reports, installers and the copyright notice use the BuildFinch name.
+- **Standalone users on 3.10.1 or earlier** should quit the earlier app, [install 3.10.2 manually](wiki/Installation.md) and reconnect to Expo. Earlier profiles stay separate. Rollback across this change is unavailable.
+- The Linux updater now accepts the DnsClient license included in the archive.
+
 ## 3.10.1 BuildFinch installers
 
 - Windows, macOS and Linux package filenames now start with BuildFinch, including the Microsoft Store package. Existing settings and downloads stay in place.

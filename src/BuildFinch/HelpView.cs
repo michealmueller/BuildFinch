@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "BuildFinch now uses its own installation folder, local profile and credential store entry.";
+    const string ReleaseHighlights = "BuildFinch now uses its own installation folder and profile. Reconnect to Expo to get started. Earlier settings and credentials stay separate.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
