@@ -42,12 +42,12 @@ if ($Target -eq 'Mac') {
             return $true
         }
         if (!$AllowUnsignedInstallers) {
-            Test-Prerequisite 'QUANTUMOPS_MAC_TEAM_ID' { $env:QUANTUMOPS_MAC_TEAM_ID -cmatch '^[A-Z0-9]{10}$' }
+            Test-Prerequisite 'BUILDFINCH_MAC_TEAM_ID' { $env:BUILDFINCH_MAC_TEAM_ID -cmatch '^[A-Z0-9]{10}$' }
         }
     }
     if (!$AllowUnsignedInstallers -or $Target -eq 'Windows') {
         Test-Prerequisite 'Windows SDK SignTool' { Get-ChildItem "$([Environment]::GetFolderPath('ProgramFilesX86'))/Windows Kits/10/bin/*/x64/signtool.exe" }
-        Test-Prerequisite 'QUANTUMOPS_WINDOWS_THUMBPRINT and usable private certificate' { Get-WindowsSigningConfig }
+        Test-Prerequisite 'BUILDFINCH_WINDOWS_THUMBPRINT and usable private certificate' { Get-WindowsSigningConfig }
     } else { Write-Warning 'Publisher credentials optional for this run. Update signing remains required.' }
 }
 if ($failures.Count) { throw "Signing prerequisites missing ($($failures.Count)). See packaging/README.md." }

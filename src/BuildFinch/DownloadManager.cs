@@ -59,7 +59,7 @@ sealed class DownloadManager
     {
         this.api = api;
         this.file = file ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "QuantumOps", "downloads.json");
+            "BuildFinch", "downloads.json");
         if (PrivateSession.Enabled || !File.Exists(this.file)) return;
         try
         {

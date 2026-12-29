@@ -178,7 +178,7 @@ See [update security](../CHANGELOG.md#whats-new-in-35). Production publisher sig
 
 ## 3.4.0 · Automatic updates
 
-QuantumOps checks the public GitHub release feed on startup and daily or weekly.
+BuildFinch checks the public GitHub release feed on startup and daily or weekly.
 Manual checks, release notes, reminders, skipped versions, cancellable background
 downloads, SHA-256 checks, signed manifests, Update & Restart and recovery diagnostics
 are covered in the [update guide](../CHANGELOG.md#whats-new-in-34).
@@ -193,7 +193,7 @@ Version 3.3.2 introduced the MIT license and interactive installer launch hooks.
 ## 3.2.0 · System tray and background reliability (evaluation build)
 
 - Use a stable Windows icon ID across upgrades in the same location.
-- Explain how to keep the Q visible on first use.
+- Explain how to keep the finch icon visible on first use.
 - Open Windows taskbar settings from the app.
 - Check registration periodically and recover automatically after a failure.
 - Re-register the icon when Windows Explorer restarts.
@@ -217,11 +217,11 @@ See the [permissions guide](../CHANGELOG.md#whats-new-in-31) for access requirem
 
 ## 3.0.0 · Application management
 
-QuantumOps moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](../CHANGELOG.md#whats-new-in-30).
+BuildFinch moves directly from 2.11.0 to 3.0.0. The standalone client continues to connect directly to Expo. See the [3.0 guide](../CHANGELOG.md#whats-new-in-30).
 
 | Feature | What users can expect |
 | --- | --- |
-| Automatic update checks | See when a newer QuantumOps version is available and choose when to upgrade. |
+| Automatic update checks | See when a newer BuildFinch version is available and choose when to upgrade. |
 | In-app changelog | Read what changed in each release from About. |
 | Settings backup and restore | Export and restore preferences without copying Expo credentials. |
 | Improved logging and diagnostics | Troubleshoot connection, update and download failures with a report that omits secrets. |
@@ -286,5 +286,5 @@ See the [navigation guide](../CHANGELOG.md#features-introduced-in-211) for short
 Use GitHub Actions to prepare future Store updates when a stable GitHub release is published. Keep the workflow free to use, with no credit card, Entra tenant, or Partner Center credentials in GitHub. This workflow change needs no app version bump.
 
 - Reuse the exact [Windows x64 MSIX](../packaging/README.md#microsoft-store-msix) attached to the release. Verify its identity, version and SHA-256 against the Store job for the release commit. Stop on a mismatch. Skip drafts, prereleases and validation builds.
-- Generate copy-ready **What's new** text and a submission checklist in the Actions summary. Link directly to the verified MSIX and the QuantumOps page in Partner Center.
+- Generate copy-ready **What's new** text and a submission checklist in the Actions summary. Link directly to the verified MSIX and the BuildFinch page in Partner Center.
 - Keep submission manual. In Partner Center, select **Start update**, upload the verified MSIX, paste the release notes, review the submission and send it for certification.

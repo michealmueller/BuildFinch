@@ -187,12 +187,12 @@ public partial class WindowTests
         {
             var previous = Path.Combine(dir.FullName, "old");
             var current = Path.Combine(dir.FullName, "new");
-            const string oldId = "org.example.quantumops", exe = "/apps/QuantumOps";
+            const string oldId = "org.example.buildfinch", exe = "/apps/BuildFinch";
             var entry = LoginStartup.Entry(exe, platform);
             File.WriteAllText(previous, "unrelated");
             LoginStartup.MigrateEntry(previous, current, oldId, exe, platform);
             Assert.False(File.Exists(current));
-            File.WriteAllText(previous, entry.Replace("org.quantumops.desktop", oldId));
+            File.WriteAllText(previous, entry.Replace("org.buildfinch.desktop", oldId));
             LoginStartup.MigrateEntry(previous, current, oldId, exe, platform);
             Assert.False(File.Exists(previous));
             Assert.Equal(entry, File.ReadAllText(current));

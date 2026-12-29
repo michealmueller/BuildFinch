@@ -57,10 +57,10 @@ public partial class WindowTests
     public void IconIdentityFollowsInstallLocationAndIgnoresCasingAndVersion()
     {
         string At(params string[] parts) => Path.Combine(Path.GetTempPath(), Path.Combine(parts));
-        var id = WindowsTrayHost.IdentityFor(At("QuantumOps", "QuantumOps.exe"));
+        var id = WindowsTrayHost.IdentityFor(At("BuildFinch", "BuildFinch.exe"));
         Assert.NotEqual(Guid.Empty, id);
-        Assert.Equal(id, WindowsTrayHost.IdentityFor(At("QUANTUMOPS", ".", "quantumops.exe")));
-        Assert.NotEqual(id, WindowsTrayHost.IdentityFor(At("portable", "QuantumOps.exe")));
+        Assert.Equal(id, WindowsTrayHost.IdentityFor(At("BUILDFINCH", ".", "buildfinch.exe")));
+        Assert.NotEqual(id, WindowsTrayHost.IdentityFor(At("portable", "BuildFinch.exe")));
         Assert.Equal(IntPtr.Size == 8 ? 976 : 956, Marshal.SizeOf<WindowsTrayHost.IconData>());
     }
 

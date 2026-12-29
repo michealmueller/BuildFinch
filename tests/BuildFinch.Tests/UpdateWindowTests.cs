@@ -19,7 +19,7 @@ public partial class WindowTests
     {
         using var f = new UpdateFixture();
         var original = AppPreferences.StoreBuild;
-        AppContext.SetSwitch("QuantumOps.Store", true);
+        AppContext.SetSwitch("BuildFinch.Store", true);
         MainWindow? w = null;
         try
         {
@@ -36,7 +36,7 @@ public partial class WindowTests
         }
         finally
         {
-            AppContext.SetSwitch("QuantumOps.Store", original);
+            AppContext.SetSwitch("BuildFinch.Store", original);
             w?.Quit();
         }
     }
@@ -426,7 +426,7 @@ public class AutomaticUpdateReleaseTests
     [Fact]
     public async Task VerifyLocalSignedPackagesAgainstTheEmbeddedPublicKey()
     {
-        if (Environment.GetEnvironmentVariable("QUANTUMOPS_TEST_RELEASE") is not { Length: > 0 } dir) return;
+        if (Environment.GetEnvironmentVariable("BUILDFINCH_TEST_RELEASE") is not { Length: > 0 } dir) return;
         using var client = new UpdateClient();
         var manifest = File.ReadAllBytes(Path.Combine(dir, "updates.json"));
         var signature = File.ReadAllBytes(Path.Combine(dir, "updates.json.sig"));
@@ -446,10 +446,11 @@ public class AutomaticUpdateReleaseTests
     [Fact]
     public async Task CheckPublicGitHubWithoutCredentials()
     {
-        if (Environment.GetEnvironmentVariable("QUANTUMOPS_TEST_PUBLIC_UPDATES") != "1") return;
+        if (Environment.GetEnvironmentVariable("BUILDFINCH_TEST_PUBLIC_UPDATES") != "1") return;
         using var client = new UpdateClient();
         var latest = await client.Check(UpdateClient.GitHub, UpdateClient.Platform, TestContext.Current.CancellationToken);
         Assert.True(latest.State is UpdateState.Available or UpdateState.Current, latest.Message);
+        if (!client.CanRollBack) return;
         var previous = await client.RecoveryPackage(false, TestContext.Current.CancellationToken);
         Assert.Equal(UpdateClient.PreviousRelease, previous.Version);
         Assert.Equal(UpdateClient.Platform, previous.Asset!.Platform);

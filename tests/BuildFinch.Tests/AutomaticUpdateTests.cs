@@ -34,7 +34,8 @@ sealed class UpdateFixture : IDisposable
     public string FileName => $"BuildFinch-{Version}-{Platform}." + (Platform.StartsWith("win") ? "msi" :
         Platform.StartsWith("osx") ? "pkg" : "tar.gz");
     public UpdateAsset Asset => new(Platform, FileName, Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
-    public UpdateClient Client() => new(new Handler(Respond), Signer.ExportSubjectPublicKeyInfo());
+    public UpdateClient Client() => new(new Handler(Respond), Signer.ExportSubjectPublicKeyInfo())
+        { LastIncompatibleRelease = new(0, 0, 0) };
 
     HttpResponseMessage Respond(HttpRequestMessage request)
     {
@@ -61,7 +62,7 @@ sealed class UpdateFixture : IDisposable
                 return new(HttpStatusCode.Redirect) { Headers = { Location = new Uri(Redirect + uri.AbsolutePath) } };
         }
         else Assert.Equal("release-assets.githubusercontent.com", uri.Host);
-        var signed = JsonSerializer.SerializeToUtf8Bytes(new { product = "QuantumOps", version = requested,
+        var signed = JsonSerializer.SerializeToUtf8Bytes(new { product = "BuildFinch", version = requested,
             targets = new[] { Platform }, files = new[] { BeforeSigning?.Invoke(asset) ?? asset } }, JsonSerializerOptions.Web);
         static HttpResponseMessage Binary(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
         var name = Path.GetFileName(uri.AbsolutePath);
@@ -78,23 +79,23 @@ sealed class UpdateFixture : IDisposable
 
     public void Dispose() { Signer.Dispose(); Dir.Delete(true); }
 
-    public static readonly string[] Files = ["QuantumOps", "libSkiaSharp.so", "libHarfBuzzSharp.so", "QuantumOps-LICENSE.txt"];
+    public static readonly string[] Files = ["BuildFinch", "libSkiaSharp.so", "libHarfBuzzSharp.so", "BuildFinch-LICENSE.txt", "DnsClient-LICENSE.txt"];
     public static byte[] Archive(string? extra = null)
     {
         using var result = new MemoryStream();
         using (var gzip = new GZipStream(result, CompressionLevel.Fastest, true))
         using (var tar = new TarWriter(gzip))
             foreach (var name in extra == null ? Files : Files.Append(extra))
-                tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "QuantumOps/" + name)
+                tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "BuildFinch/" + name)
                     { DataStream = new MemoryStream([4, 5, 6]) });
         return result.ToArray();
     }
 
     public string LinuxApp()
     {
-        var path = Dir.CreateSubdirectory("QuantumOps").FullName;
+        var path = Dir.CreateSubdirectory("BuildFinch").FullName;
         foreach (var name in Files) File.WriteAllText(Path.Combine(path, name), "previous");
-        return Path.Combine(path, "QuantumOps");
+        return Path.Combine(path, "BuildFinch");
     }
 }
 
@@ -141,8 +142,8 @@ public class AutomaticUpdateTests
     }
 
     [Theory]
-    [InlineData("3.9.5", "osx-x64", "QuantumOps-3.9.5-osx-x64.pkg")]
-    [InlineData("3.10.0", "win-x64", "QuantumOps-3.10.0-win-x64.msi")]
+    [InlineData("3.9.5", "osx-x64", "BuildFinch-3.9.5-osx-x64.pkg")]
+    [InlineData("3.10.0", "win-x64", "BuildFinch-3.10.0-win-x64.msi")]
     [InlineData("3.10.1", "win-x64", "BuildFinch-3.10.1-win-x64.msi")]
     [InlineData("3.11.0", "linux-x64", "BuildFinch-3.11.0-linux-x64.tar.gz")]
     public void PackageNamesFollowTheReleaseVersion(string version, string platform, string expected) =>
@@ -178,7 +179,7 @@ public class AutomaticUpdateTests
             case "unsigned": f.Omit = "updates.json.sig"; break;
             case "tampered": f.ChangeManifest = data => [..data, 32]; break;
             case "wrong-key": f.ChangeSignature = _ => new byte[64]; break;
-            case "legacy-name": f.BeforeSigning = a => a with { Name = a.Name.Replace("BuildFinch-", "QuantumOps-") }; break;
+            case "legacy-name": f.BeforeSigning = a => a with { Name = a.Name.Replace("BuildFinch-", "OtherApp-") }; break;
             case "path": f.BeforeSigning = a => a with { Name = "../pwn.exe" }; break;
             case "digest": f.BeforeSigning = a => a with { Sha256 = "bad" }; break;
             case "size": f.BeforeSigning = a => a with { Size = long.MaxValue }; break;
@@ -275,15 +276,15 @@ public class AutomaticUpdateTests
         launch = true;
         Assert.Equal(UpdateState.Installing, Run());
         Assert.Equal(new byte[] {4, 5, 6}, File.ReadAllBytes(exe));
-        var previous = Assert.Single(f.Dir.GetDirectories("QuantumOps.previous-*"));
-        Assert.Equal("previous", File.ReadAllText(Path.Combine(previous.FullName, "QuantumOps")));
+        var previous = Assert.Single(f.Dir.GetDirectories("BuildFinch.previous-*"));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(previous.FullName, "BuildFinch")));
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(exe)!, "mine"), "user data");
         Assert.Equal(UpdateState.InstallFailed, Run());
     }
 
     [Theory]
     [InlineData("../escape")]
-    [InlineData("QuantumOps")]
+    [InlineData("BuildFinch")]
     [InlineData("unknown")]
     public void LinuxArchiveRejectsUnsafeExtraOrDuplicateEntries(string entry)
     {

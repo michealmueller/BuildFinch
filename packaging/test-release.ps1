@@ -28,7 +28,7 @@ if ((git -C "$PSScriptRoot/.." status --porcelain) -or
 $auth = "protocol=https`nhost=github.com`n`n" | git credential fill
 $token = ($auth | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
 if (!$token) { throw 'GitHub credentials unavailable.' }
-$headers = @{ Authorization="Bearer $token"; 'User-Agent'='QuantumOps-Release' }
+$headers = @{ Authorization="Bearer $token"; 'User-Agent'='BuildFinch-Release' }
 $endpoint = "$api/releases/$DraftId"
 $draft = Invoke-RestMethod -Uri $endpoint -Headers $headers -MaximumRedirection 0
 Assert-ReleaseDraft $draft $version $folder $StorePackage $StoreSha256

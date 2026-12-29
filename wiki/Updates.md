@@ -1,6 +1,6 @@
 # Updates
 
-**Upgrading from standalone QuantumOps or BuildFinch 3.10.0?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older updaters cannot follow the repository move or recognize the new installer filenames. Your profile stays in place. For later releases, use **Updates**. Microsoft Store installations update through the Store.
+Install the first release after 3.10.1 manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). It starts with a new profile. Later standalone releases can update in the app. Store installations update through Microsoft Store.
 
 Microsoft Store installations use Store updates. For standalone installations, open **Updates** to review the installed version and available release.
 
@@ -17,4 +17,4 @@ See the [code signing policy](https://michealmueller.github.io/BuildFinch/signin
 
 ## Return to the previous version
 
-Check **Update history** before using **Roll back to a previous version**. Save your work first. Rollback closes BuildFinch and may require installer prompts. The previous release may lack fixes. After rollback, automatic checks skip the version you left. A manual check can offer it again.
+Rollback is available only when the previous release is newer than 3.10.1. Check **Update history** before using **Roll back to a previous version**. Save your work first. Rollback closes BuildFinch and may require installer prompts. The previous release may lack fixes. After rollback, automatic checks skip the version you left. A manual check can offer it again.

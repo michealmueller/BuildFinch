@@ -1,6 +1,6 @@
 # Desktop packaging
 
-Starting with 3.10.1, package filenames use BuildFinch. Earlier packages retain their QuantumOps filenames for rollback. BuildFinch retains the QuantumOps assembly, installation paths, update manifest product and Store identity for compatibility. Reserve the BuildFinch display name under the existing Partner Center product before submitting the rebranded MSIX.
+The first release after 3.10.1 starts a new installation and update chain. Keep the Store identity assigned by Partner Center. The standalone packages, app data, credential target and signed manifests use BuildFinch.
 
 ## Build on Windows
 
@@ -23,8 +23,8 @@ Linux x64 ships as a self-contained tar.gz with executable permissions. The dist
 ## MIT license
 
 Each 3.3.2 or later package includes a copy of the root `LICENSE` named
-`QuantumOps-LICENSE.txt` beside the executable on Windows and Linux and inside
-`QuantumOps.app/Contents/Resources` on macOS. Keep this file with the distribution.
+`BuildFinch-LICENSE.txt` beside the executable on Windows and Linux and inside
+`BuildFinch.app/Contents/Resources` on macOS. Keep this file with the distribution.
 Verification compares the packaged bytes with the source license.
 
 ## Signature setup
@@ -33,9 +33,9 @@ The Updates card, Windows progress dialog and macOS welcome page use the same [S
 
 ## Launch after installation
 
-The Windows MSI starts the installed executable on successful completion of a full interactive install or major upgrade. Its UI action runs once and lets setup finish without waiting for the app to close. Use `msiexec /i QuantumOps-3.3.2-win-x64.msi QOPS_NO_LAUNCH=1` to opt out. Reduced, basic and silent modes, repairs, patches and removals skip launch.
+The Windows MSI starts the installed executable on successful completion of a full interactive install or major upgrade. Its UI action runs once and lets setup finish without waiting for the app to close. Use `msiexec /i BuildFinch-X.Y.Z-win-x64.msi BUILDFINCH_NO_LAUNCH=1` to opt out. Reduced, basic and silent modes, repairs, patches and removals skip launch.
 
-Both Mac package workflows include `macos/postinstall`. The hook checks the target volume, command-line install flag, console owner and interactive Installer process. It opens QuantumOps in that user's session with the user's privileges. A blocked launch leaves the installation intact. Run `sh packaging/test-postinstall.sh` from the root to exercise the hook with simulated system commands. On Windows, use the shell included with Git for Windows.
+Both Mac package workflows include `macos/postinstall`. The hook checks the target volume, command-line install flag, console owner and interactive Installer process. It opens BuildFinch in that user's session with the user's privileges. A blocked launch leaves the installation intact. Run `sh packaging/test-postinstall.sh` from the root to exercise the hook with simulated system commands. On Windows, use the shell included with Git for Windows.
 
 Before distribution, test an interactive install and upgrade in a disposable user session on each installer platform. Confirm one window opens with the correct user profile. Confirm a silent install stays quiet. On Windows also test repair, removal and the opt-out property. The Linux archive has no install hook.
 
@@ -45,19 +45,19 @@ Run `./packaging/check-signing.ps1` on the Windows release machine after bootstr
 It checks the SDK, tools, original update key and publisher configuration without
 creating a key or submitting a package. Run the platform checks before signing.
 
-- On Windows, set `QUANTUMOPS_WINDOWS_THUMBPRINT` to the certificate thumbprint
+- On Windows, set `BUILDFINCH_WINDOWS_THUMBPRINT` to the certificate thumbprint
   and run `./packaging/check-signing.ps1 -Target Windows`. Build with
   `-SignWindows` for timestamped signatures on the EXE, DLL and MSI.
 - On the Mac, run `./packaging/check-signing.ps1 -Target Mac -ApplicationIdentity $applicationIdentity -InstallerIdentity $installerIdentity -KeychainProfile $profileName`.
   It checks both Developer ID identities and reads notarization history. Build
   the signed, notarized PKGs on that machine and copy them into staging.
-  Set `QUANTUMOPS_MAC_TEAM_ID` to the same ten-character team ID on the verifier.
+  Set `BUILDFINCH_MAC_TEAM_ID` to the same ten-character team ID on the verifier.
 
 The release scripts require publisher signatures by default. While publisher
 credentials are unavailable, explicitly pass `-AllowUnsignedInstallers` to
 the release readiness check, signed verification and every release check.
 This permits missing OS signatures only. The release still requires a valid
-QuantumOps signature. Disclose the unsigned installers in release notes.
+BuildFinch signature. Disclose the unsigned installers in release notes.
 Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
 ## Microsoft Store MSIX
@@ -87,12 +87,12 @@ The app version is followed by a zero fourth component in the MSIX manifest.
    Check its SHA-256 against the run summary with `Get-FileHash -Algorithm SHA256 <path>`.
    The Actions copy is also available for 30 days and may have an attempt
    suffix on reruns. The release filename stays the same.
-3. After approving the release, create a new submission under QuantumOps in
+3. After approving the release, create a new submission under the existing BuildFinch product in
    Partner Center. Upload the MSIX under **Packages** and review the submission
    before sending it for certification. The workflow never signs into Partner
    Center or submits the package.
 
-Explain the restricted `runFullTrust` capability during submission. QuantumOps
+Explain the restricted `runFullTrust` capability during submission. BuildFinch
 is a Win32 Avalonia desktop app that uses the Windows credential store,
 notification area and user-selected download folders. Test a Store flight
 before public rollout, including tray behavior, startup and updates.
@@ -108,7 +108,7 @@ from the repository root.
 
 ```powershell
 ./packaging/test-msix.ps1
-./packaging/build-msix.ps1 -IdentityName Example.QuantumOps -Publisher CN=Example -PublisherDisplayName 'Example & Co' -TestOnly
+./packaging/build-msix.ps1 -IdentityName Example.BuildFinch -Publisher CN=Example -PublisherDisplayName 'Example & Co' -TestOnly
 ```
 
 ## Signed GitHub updates
@@ -120,11 +120,11 @@ updates.json together for seven days. The artifact name identifies the commit
 and attempt. CI never reads Expo credentials. The interactive tray test stays local.
 
 When the project version increases from the first parent, the workflow checks
-the previous stable release and compares upgrade metadata. After 3.5.1 a fresh
+the previous stable release and compares upgrade metadata for compatible versions after 3.10.1. After 3.5.1 a fresh
 runner downloads the exact artifact ID, recomputes the manifest and checksums,
 checks the signing key against actions-public-key.txt and signs the original
 manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
-64 bytes. Only that signing step receives QUANTUMOPS_UPDATE_SIGNING_KEY from
+64 bytes. Only that signing step receives BUILDFINCH_UPDATE_SIGNING_KEY from
 the main-only update-signing environment. Never expose the key to PRs or build
 tools. Rotating or losing it requires a new trusted transition or manual updates.
 
@@ -156,7 +156,7 @@ Windows profile must sign the exact 3.5.1 artifact so 3.5.0 can verify it.
    Compare every original file with the artifact. Only the signature is new.
 3. Copy just the four 3.5.1 packages, checksums, manifest and signature to a
    fresh release directory. Run `./packaging/test-release.ps1 -Directory $out -AllowUnsignedInstallers`
-   and run the release tests with QUANTUMOPS_TEST_RELEASE pointing to that directory.
+   and run the release tests with BUILDFINCH_TEST_RELEASE pointing to that directory.
 4. With draft authorization, supply a release token via GH_TOKEN in the process
    environment and run `./packaging/new-draft.ps1 -Directory $out`. Clear the token
    afterwards. Keep this release available for users of the old verification key.
@@ -164,28 +164,28 @@ Windows profile must sign the exact 3.5.1 artifact so 3.5.0 can verify it.
 
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Run `./packaging/verify.ps1 -UpgradeFrom 3.10.0` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Once the previous stable release is newer than 3.10.1, run `./packaging/verify.ps1 -UpgradeFrom $previousVersion` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **Updates → Update settings → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
 For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.1-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
 
 ```json
-{"product":"QuantumOps","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}
+{"product":"BuildFinch","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}
 ```
 
 ## Upgrading from older installations
 
-Quit previous versions before upgrading. The application now uses the identifier
-`org.quantumops.desktop`. The Windows MSI retains its upgrade code. The macOS
-installer replaces the app in Applications under a new package identifier. An
-old receipt can remain. Recheck startup entries and the Windows tray placement.
+Releases through 3.10.1 use a different Windows upgrade code, macOS bundle
+identifier and local profile. Install the first release after 3.10.1 as a new
+app. Keep the new MSI upgrade code and `org.buildfinch.desktop` identifier
+stable for subsequent upgrades. Verify rollback only between compatible builds.
 
 For an existing vendor-specific deployment the maintainer can provide a private
 `upgrade-profile.json` containing only the prior two-part vendor prefix and
-original project ID. Place it beside `settings.json` on the device before the
-first 3.3 launch. Never commit it or include it in a release. For example, in
-a test profile use `{"Prefix":"org.example","Project":"11111111-2222-4333-8444-555555555555"}`.
+original project ID. Place it beside `settings.json` before first launch.
+Never commit it or include it in a release. For example, in a test profile use
+`{"Prefix":"org.example","Project":"11111111-2222-4333-8444-555555555555"}`.
 The app copies the old OS-stored token only when the new entry is empty and
 verifies the new entry before deleting the old one. The profile keeps earlier
 root-level filters and alerts associated with the original project. Only
@@ -208,13 +208,13 @@ outside the repository. Publishing a release requires a separate decision.
 
 Signed builds go to `dist/signed` only after the signing checks pass. Keep keys in the operating system's certificate store or keychain. Keep the evaluation packages separate. Recompute the checksums of the final signed artifacts before any distribution.
 
-**Windows** requires PowerShell 7.3+, the Windows SDK and a current-user code signing certificate with a private key. Supply its public thumbprint through `QUANTUMOPS_WINDOWS_THUMBPRINT` and run the following command.
+**Windows** requires PowerShell 7.3+, the Windows SDK and a current-user code signing certificate with a private key. Supply its public thumbprint through `BUILDFINCH_WINDOWS_THUMBPRINT` and run the following command.
 
 ```powershell
 ./packaging/build.ps1 -Targets win-x64 -SignWindows
 ```
 
-The build signs QuantumOps.dll and QuantumOps.exe before WiX runs, then signs the MSI. Each signature uses SHA-256 and an RFC 3161 timestamp. [SignTool](https://learn.microsoft.com/en-us/windows/desktop/SecCrypto/signtool) and PowerShell check trust, the timestamp and the selected signer.
+The build signs BuildFinch.dll and BuildFinch.exe before WiX runs, then signs the MSI. Each signature uses SHA-256 and an RFC 3161 timestamp. [SignTool](https://learn.microsoft.com/en-us/windows/desktop/SecCrypto/signtool) and PowerShell check trust, the timestamp and the selected signer.
 
 **macOS** requires a Mac, PowerShell 7.3+, .NET SDK, Xcode command line tools, matching Developer ID Application and Developer ID Installer identities, and a saved notarytool keychain profile. This command submits both packages to Apple. Run it only in the authorized release environment.
 
@@ -226,8 +226,8 @@ The release script signs nested code before the hardened app, enables the [.NET 
 
 ## Validation and release checklist
 
-- On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the Q in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
-- On each target OS, install 3.10.0 with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to 3.10.1 and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
+- On Windows, check the tray after installation. From 3.2 onward, preserve the executable path during upgrades to retain the tray identity. Choose the finch icon in Windows taskbar settings and verify the preference after relaunch. Run `dotnet run --project tests/TraySmoke` in an interactive Windows session for registration and recovery checks.
+- On each target OS, install the previous compatible build with a disposable test profile. Save a credential, star a build, finish a download and change settings. Quit from the tray, upgrade in place to the candidate build and check there is one app, the expected startup page, prior preferences, favorite, history, and a successful launch with the stored credential. Review any system keychain prompts. Confirm the Windows installer rejects a downgrade. On Linux, extract into a fresh directory and reuse the same OS account.
 
 - verify.ps1 extracts the embedded MSI cabinet with WiX and checks the application, runtime, shortcut, version and upgrade policy. It checks both PKG distributions and package payload checksums, file permissions, bundle metadata and Mach-O CPU type. It checks the Linux x64 ELF header, executable permissions, runtime and native libraries. It generates the SHA-256 list after all checks pass.
 - For Windows distribution, sign the executable and installer with the organization's code-signing credentials and test install, Start menu launch, upgrade and uninstall in a clean Windows environment.

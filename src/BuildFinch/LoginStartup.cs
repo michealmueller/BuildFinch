@@ -12,7 +12,7 @@ interface ILoginStartup
 sealed class LoginStartup : ILoginStartup
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Label = "org.quantumops.desktop";
+    const string Label = "org.buildfinch.desktop";
     internal const string Argument = "--login";
 
     static string EntryPath => OperatingSystem.IsMacOS()
@@ -22,7 +22,7 @@ sealed class LoginStartup : ILoginStartup
     internal static void Migrate(string prefix)
     {
         if (OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exe) return;
-        var oldLabel = prefix + ".quantumops";
+        var oldLabel = prefix + ".buildfinch";
         var previous = Path.Combine(Path.GetDirectoryName(EntryPath)!, oldLabel + Path.GetExtension(EntryPath));
         try { MigrateEntry(previous, EntryPath, oldLabel, exe, OperatingSystem.IsMacOS() ? "mac" : "linux"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { }
@@ -50,7 +50,7 @@ sealed class LoginStartup : ILoginStartup
         {
             if (!OperatingSystem.IsWindows()) return File.Exists(EntryPath);
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue("QuantumOps") != null;
+            return key?.GetValue("BuildFinch") != null;
         }
     }
 
@@ -86,8 +86,8 @@ sealed class LoginStartup : ILoginStartup
         if (OperatingSystem.IsWindows())
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (enabled) key.SetValue("QuantumOps", Entry(exe, "windows"), RegistryValueKind.String);
-            else key.DeleteValue("QuantumOps", false);
+            if (enabled) key.SetValue("BuildFinch", Entry(exe, "windows"), RegistryValueKind.String);
+            else key.DeleteValue("BuildFinch", false);
             return;
         }
         if (!enabled) { File.Delete(EntryPath); return; }

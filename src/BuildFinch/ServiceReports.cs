@@ -62,7 +62,7 @@ record AvailabilityRow(string Service, string Period, long Checks, long Successe
             page++;
             paint.Color = SKColor.Parse("#14273B");
             canvas.DrawRect(0, 0, 612, 100, paint);
-            Text("QUANTUMOPS     /     OPERATIONS", 42, 34, 11, "#79E4C7");
+            Text("BUILDFINCH     /     OPERATIONS", 42, 34, 11, "#79E4C7");
             Text(title, 42, 73, 23, "#FFFFFF");
             Text($"Generated {at:u}     /     Page {page}", 42, 763, 10, "#516578");
             y = 132;

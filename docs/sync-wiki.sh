@@ -15,7 +15,7 @@ git clone --quiet --no-checkout --depth 1 "$remote" "$work/wiki"
 head=$(git -C "$work/wiki" rev-parse HEAD)
 if [[ "$head" != "$initial" ]]; then
   last=$(git -C "$work/wiki" log -1 --format='%ae %s')
-  if [[ ! "$last" =~ ^41898282\+github-actions\[bot\]@users\.noreply\.github\.com\ Sync\ (QuantumOps|BuildFinch)\ guides\ [0-9a-f]{40}$ ]]; then
+  if [[ ! "$last" =~ ^41898282\+github-actions\[bot\]@users\.noreply\.github\.com\ Sync\ BuildFinch\ guides\ [0-9a-f]{40}$ ]]; then
     echo 'Wiki changed outside the sync workflow. Review it before publishing.' >&2
     exit 1
   fi

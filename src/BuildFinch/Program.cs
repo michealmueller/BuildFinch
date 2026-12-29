@@ -48,7 +48,7 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuantumOps");
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BuildFinch");
             if (PrivateSession.Requested(root)) PrivateSession.Start();
             var window = new MainWindow();
             if (Login) window.PrepareLogin();

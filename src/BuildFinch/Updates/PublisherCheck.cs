@@ -50,7 +50,7 @@ static class PublisherCheck
 
     const string WindowsProbe = """
         $ErrorActionPreference='Stop'
-        $s=Get-AuthenticodeSignature -LiteralPath $env:QOPS_PACKAGE
+        $s=Get-AuthenticodeSignature -LiteralPath $env:BUILDFINCH_PACKAGE
         if($s.Status -eq 'NotSigned' -and !$s.SignerCertificate){ 'unsigned' }
         elseif($s.Status -eq 'Valid' -and $s.SignerCertificate){
             $sha=[Security.Cryptography.SHA256]::Create()
@@ -91,7 +91,7 @@ static class PublisherCheck
     public static async Task<string> RunningApplication(CancellationToken ct)
     {
         var path = Environment.ProcessPath;
-        if (path == null || Path.GetFileNameWithoutExtension(path) != "QuantumOps") return "Development or test host";
+        if (path == null || Path.GetFileNameWithoutExtension(path) != "BuildFinch") return "Development or test host";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(25));
         try
@@ -99,7 +99,7 @@ static class PublisherCheck
             if (OperatingSystem.IsWindows())
             {
                 var start = PowerShell(WindowsProbe);
-                start.Environment["QOPS_PACKAGE"] = path;
+                start.Environment["BUILDFINCH_PACKAGE"] = path;
                 var probe = await Run(start, timeout.Token).ConfigureAwait(false);
                 if (probe.Code != 0) return "Check unavailable";
                 if (probe.Text == "unsigned") return "Unsigned";
@@ -133,7 +133,7 @@ static class PublisherCheck
             if (asset.Platform == "win-x64")
             {
                 var start = PowerShell(WindowsProbe);
-                start.Environment["QOPS_PACKAGE"] = path;
+                start.Environment["BUILDFINCH_PACKAGE"] = path;
                 var probe = await Run(start, timeout.Token).ConfigureAwait(false);
                 return probe.Code == 0 ? Evaluate(asset, probe.Text) : PublisherStatus.Unavailable;
             }

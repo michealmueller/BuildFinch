@@ -72,7 +72,7 @@ static class PrivacyStorage
             else
             {
                 var items = folder.Name == "favorites" ? folder.EnumerateFiles("*.json") :
-                    folder.EnumerateFiles("BuildFinch-*").Concat(folder.EnumerateFiles("QuantumOps-*"));
+                    folder.EnumerateFiles("BuildFinch-*");
                 foreach (var item in items)
                 {
                     Check(item);

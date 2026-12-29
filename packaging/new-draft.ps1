@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/Pipeline.ps1"
 if (!$env:GH_TOKEN) { throw 'A GitHub release token is required.' }
-$headers = @{Authorization="Bearer $env:GH_TOKEN"; 'User-Agent'='QuantumOps-Release'}
+$headers = @{Authorization="Bearer $env:GH_TOKEN"; 'User-Agent'='BuildFinch-Release'}
 $api = 'https://api.github.com/repos/michealmueller/BuildFinch'
 function Read-GitHub([string]$Path) {
     Invoke-RestMethod -Uri "$api/$Path" -Headers $headers -MaximumRedirection 0
@@ -51,9 +51,9 @@ $notes
 
 ## Installation
 
-Upgrading from standalone QuantumOps or BuildFinch 3.10.0? Quit the tray app and install the standalone package below manually once. Older updaters cannot follow the repository move or recognize the new BuildFinch filenames. Your existing profile stays in place. For later releases, use Updates → Check for updates.
+Standalone builds through 3.10.1 require a fresh installation. Their profiles and credentials remain separate.
 
-Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./QuantumOps/QuantumOps.
+Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./BuildFinch/BuildFinch.
 
 The unsigned MSIX is for Microsoft Store submission through Partner Center only. Store installations receive updates through Microsoft Store.
 

@@ -49,7 +49,7 @@ sealed class AlertPreferences
     public AlertPreferences(string? filename = null)
     {
         file = filename ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "QuantumOps", "notifications.json");
+            "BuildFinch", "notifications.json");
         if (PrivateSession.Enabled || !File.Exists(file)) return;
         try
         {

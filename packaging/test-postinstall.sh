@@ -16,7 +16,7 @@ check() {
     echo "Passed $name"
 }
 
-launch='asuser 501 /usr/bin/sudo -n -H -u #501 /usr/bin/open /Applications/QuantumOps.app'
+launch='asuser 501 /usr/bin/sudo -n -H -u #501 /usr/bin/open /Applications/BuildFinch.app'
 check interactive 501 yes '' / 0 "$launch"
 check launch-failure-is-nonfatal 501 yes '' / 1 "$launch"
 check unattended 501 yes 1 / 0 ''

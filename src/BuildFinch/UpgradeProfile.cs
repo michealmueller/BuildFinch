@@ -18,7 +18,7 @@ sealed record UpgradeProfile(string Prefix, string Project)
 
     public static ICredentialStore Vault()
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuantumOps");
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BuildFinch");
         var current = new CredentialStore();
         if (Read(folder) is not { } profile) return current;
         LoginStartup.Migrate(profile.Prefix);

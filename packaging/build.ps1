@@ -24,15 +24,15 @@ try {
     $work = (New-Item -ItemType Directory -Path (Join-Path $tools ([guid]::NewGuid().ToString('N')))).FullName
     foreach ($rid in $Targets) {
         $root = "$work/$rid"
-        $app = "$root/QuantumOps.app"
+        $app = "$root/BuildFinch.app"
         $publish = if ($rid -notlike 'osx-*') { "$root/publish" } else { "$app/Contents/MacOS" }
         $single = if ($rid -eq 'win-x64') { 'false' } else { 'true' }
         dotnet publish src/BuildFinch/BuildFinch.csproj -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
         if ($rid -eq 'win-x64') {
             $source = (Resolve-Path $publish).Path
             if ($SignWindows) {
-                Set-WindowsSignature "$source/QuantumOps.dll" $config
-                Set-WindowsSignature "$source/QuantumOps.exe" $config
+                Set-WindowsSignature "$source/BuildFinch.dll" $config
+                Set-WindowsSignature "$source/BuildFinch.exe" $config
             }
             $msi = "$work/$stem-win-x64.msi"
             $banner = "$work/Signature.bmp"
@@ -53,9 +53,9 @@ try {
             try {
                 foreach ($item in Get-ChildItem -LiteralPath $publish -File -Recurse) {
                     $name = [IO.Path]::GetRelativePath($publish, $item.FullName).Replace('\','/')
-                    $entry = [System.Formats.Tar.PaxTarEntry]::new([System.Formats.Tar.TarEntryType]::RegularFile, "QuantumOps/$name")
+                    $entry = [System.Formats.Tar.PaxTarEntry]::new([System.Formats.Tar.TarEntryType]::RegularFile, "BuildFinch/$name")
                     # Keep the Linux executable bit even when packaging on Windows.
-                    $entry.Mode = if ($name -in 'QuantumOps','createdump') { [IO.UnixFileMode]493 } else { [IO.UnixFileMode]420 }
+                    $entry.Mode = if ($name -in 'BuildFinch','createdump') { [IO.UnixFileMode]493 } else { [IO.UnixFileMode]420 }
                     $entry.DataStream = $item.OpenRead()
                     try { $writer.WriteEntry($entry) } finally { $entry.DataStream.Dispose() }
                 }
@@ -65,14 +65,14 @@ try {
         $arch = if ($rid -eq 'osx-arm64') { 'arm64' } else { 'x86_64' }
         New-Item -ItemType Directory -Force "$app/Contents/Resources" | Out-Null
         Copy-Item packaging/BuildFinch.icns "$app/Contents/Resources/"
-        Move-Item -LiteralPath "$publish/QuantumOps-LICENSE.txt" -Destination "$app/Contents/Resources/"
+        Move-Item -LiteralPath "$publish/BuildFinch-LICENSE.txt" -Destination "$app/Contents/Resources/"
         Move-Item -LiteralPath "$publish/DnsClient-LICENSE.txt" -Destination "$app/Contents/Resources/"
         (Get-Content packaging/Info.plist -Raw).Replace('@VERSION@',$version) | Set-Content "$app/Contents/Info.plist" -Encoding utf8NoBOM
         & $sign sign $app
-        $component = "$work/QuantumOps-$arch.pkg"
-        & $mac build $root $component --identifier org.quantumops.desktop --install-location /Applications --version $version --scripts "$PSScriptRoot/macos" --executable '/Contents/MacOS/(QuantumOps|createdump|[^/]+\.dylib)$'
+        $component = "$work/BuildFinch-$arch.pkg"
+        & $mac build $root $component --identifier org.buildfinch.desktop --install-location /Applications --version $version --scripts "$PSScriptRoot/macos" --executable '/Contents/MacOS/(BuildFinch|createdump|[^/]+\.dylib)$'
         $distribution = "$work/$arch.xml"
-        & $mac product $distribution --synthesize --package $component --title "BuildFinch $version" --version $version --identifier org.quantumops.desktop --min-os-version 15.0
+        & $mac product $distribution --synthesize --package $component --title "BuildFinch $version" --version $version --identifier org.buildfinch.desktop --min-os-version 15.0
         Set-MacPresentation $distribution $version $arch
         & $mac product "$out/$stem-$rid.pkg" --distribution $distribution --package-path $work --resources "$work/Resources"
     }

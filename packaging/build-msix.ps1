@@ -10,7 +10,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/PackageNames.ps1"
 . "$PSScriptRoot/StorePackage.ps1"
 if ([string]::IsNullOrWhiteSpace($IdentityName) -or [string]::IsNullOrWhiteSpace($PublisherDisplayName) -or
-    $Publisher -notmatch '^CN=\S' -or (!$TestOnly -and $IdentityName -eq 'Example.QuantumOps')) {
+    $Publisher -notmatch '^CN=\S' -or (!$TestOnly -and $IdentityName -eq 'Example.BuildFinch')) {
     throw 'Set all three Microsoft Store identity variables. Sample identities are for -TestOnly builds.'
 }
 $root = Split-Path $PSScriptRoot

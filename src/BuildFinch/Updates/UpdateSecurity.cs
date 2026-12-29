@@ -19,7 +19,7 @@ partial class MainWindow
         $"Size and SHA-256   {packageCheck}",
         $"Installer publisher   {PublisherCheck.Describe(publisher)}",
         $"Require signed installers   {(journal.Strict ? "On" : "Off")} (Windows and macOS)",
-        $"Recovery target   {UpdateClient.PreviousRelease}");
+        $"Recovery target   {(updates.CanRollBack ? UpdateClient.PreviousRelease : "None")}");
 
     void RecordUpdate(UpdateResult result)
     {
@@ -75,7 +75,7 @@ partial class MainWindow
         {
             report.Text = SecurityReport();
             strict.IsEnabled = !Updating;
-            rollback.IsEnabled = !Updating && downloads.Jobs.Count == 0 && !closing;
+            rollback.IsEnabled = updates.CanRollBack && !Updating && downloads.Jobs.Count == 0 && !closing;
             cancel.IsVisible = rollingBack && update.State != UpdateState.Installing;
             result.Text = rollbackStatus ?? (downloads.Jobs.Count > 0 ? "Finish build downloads before rollback." : "");
             result.IsVisible = result.Text.Length > 0;
@@ -99,12 +99,14 @@ partial class MainWindow
             SectionPanel("Update security", Stack(false, 9, report, strict,
                 Description("GitHub updates always require a signed BuildFinch manifest. Publisher checks apply to Windows and macOS installers."))),
             SectionPanel("Update history", new ScrollViewer { Content = history, MaxHeight = 240 }),
-            SectionPanel("Roll back to a previous version", Stack(false, 12, warning, rollback)), result, cancel);
+            SectionPanel("Roll back to a previous version", updates.CanRollBack
+                ? Stack(false, 12, warning, rollback)
+                : Description("No compatible previous release is available.")), result, cancel);
     }
 
     async Task RollBack()
     {
-        if (Updating || downloads.Jobs.Count != 0 || closing || lifetime.IsCancellationRequested) return;
+        if (!updates.CanRollBack || Updating || downloads.Jobs.Count != 0 || closing || lifetime.IsCancellationRequested) return;
         var target = UpdateClient.PreviousRelease;
         var previousHistory = updateHistory;
         var original = update;

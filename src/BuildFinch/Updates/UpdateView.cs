@@ -157,7 +157,7 @@ partial class MainWindow
 
     static readonly Lazy<Bitmap> Signature = new(() =>
     {
-        using var stream = AssetLoader.Open(new Uri("avares://QuantumOps/Updates/Signature.png"));
+        using var stream = AssetLoader.Open(new Uri("avares://BuildFinch/Updates/Signature.png"));
         return new Bitmap(stream);
     });
 

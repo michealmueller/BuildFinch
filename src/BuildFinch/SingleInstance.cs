@@ -29,9 +29,9 @@ sealed class SingleInstance : IDisposable
         {
             // Keep the Unix socket path short. Windows pipe names span logon sessions.
             var user = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Environment.UserName)), 0, 8);
-            if (!OperatingSystem.IsWindows()) return $"QuantumOps-{user}";
+            if (!OperatingSystem.IsWindows()) return $"BuildFinch-{user}";
             using var process = Process.GetCurrentProcess();
-            return $"QuantumOps-{user}-{process.SessionId}";
+            return $"BuildFinch-{user}-{process.SessionId}";
         }
     }
 

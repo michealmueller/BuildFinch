@@ -79,7 +79,7 @@ Run `./packaging/test-artifact.ps1` for the version, transition, signing and dra
 
 ## 3.5 security and recovery
 
-Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `QUANTUMOPS_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
+Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` and `./packaging/test-security.ps1`. The app fixtures exercise publisher policy, invalid pins, replacement after verification, notification deduplication, local history, diagnostics and rollback. PowerShell tests use an ephemeral test key, fake installer operations and a synthetic draft. They exercise tampering and cancellation without touching an installed app. Set `BUILDFINCH_TEST_RELEASE` to the absolute directory of the current signed assets to check the real host installer signature alongside the signed manifest.
 
 In disposable OS test environments, compare the installed app with Settings diagnostics. Try rollback with an unavailable package and then with both versions published. Confirm the older version opens once, preferences survive, and automatic checks skip the version just left. On Windows, cancel the older installer after uninstall and verify the fallback reinstalls the current version. Check strict mode with unsigned and publisher-signed packages separately.
 
@@ -89,8 +89,8 @@ The Signature tests render the Updates card in light and dark mode, check the br
 
 Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
 
-- To include an anonymous live metadata check, set `QUANTUMOPS_TEST_PUBLIC_UPDATES=1` on the test process.
-- To verify a local release with the embedded key, set `QUANTUMOPS_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.
+- To include an anonymous live metadata check, set `BUILDFINCH_TEST_PUBLIC_UPDATES=1` on the test process.
+- To verify a local release with the embedded key, set `BUILDFINCH_TEST_RELEASE` to a directory containing the four packages, `updates.json` and `updates.json.sig`. The test checks the four digests and rejects a changed signature.
 - Before shipping, test **Update & Restart** in disposable Windows, Mac and Linux installations. Confirm application exit, OS prompts, cancellation, retries, single-instance relaunch, saved preferences and download protection. Verify the Linux backup and recovery for unwritable or mixed-use directories.
 
 ## Previous releases
@@ -115,7 +115,7 @@ Release 2.7 tests cover native tray actions and rendered QR content, startup pre
 
 Release 2.6 tests cover simultaneous launches, restoring the existing window, relaunch after quit, tray lifecycle and sign-out, timer-driven refresh and pop-ups while hidden, muted and excluded events, comparison selectors and differing fields, format filters, Expo link validation and browser failure, rule matching and persistence, and About navigation. The QR regression test decodes rendered Avalonia windows across multiple builds.
 
-Release 2.5 tests cover direct Expo requests, archive isolation, token entry and restore, revoked credentials, storage failures, forget, diagnostics privacy and migration away from old server addresses. A native credential test uses a random temporary key and dummy values on Windows. Set QUANTUMOPS_TEST_VAULT=1 on a Mac or Linux desktop with an unlocked keyring to run it there.
+Release 2.5 tests cover direct Expo requests, archive isolation, token entry and restore, revoked credentials, storage failures, forget, diagnostics privacy and migration away from old server addresses. A native credential test uses a random temporary key and dummy values on Windows. Set BUILDFINCH_TEST_VAULT=1 on a Mac or Linux desktop with an unlocked keyring to run it there.
 
 Release 2.4 tests cover theme switching, persistence, startup navigation, diagnostic outcomes and clipboard privacy. Run packaging/verify.ps1 separately for installer checks.
 

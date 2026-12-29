@@ -233,7 +233,7 @@ public partial class WindowTests
     {
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
-        if (Environment.GetEnvironmentVariable("QOPS_PREVIEW") is { } target)
+        if (Environment.GetEnvironmentVariable("BUILDFINCH_PREVIEW") is { } target)
             frame.Save(Path.Combine(target, page + ".png"));
     }
 

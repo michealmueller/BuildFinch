@@ -16,6 +16,9 @@ sealed partial class UpdateClient
     internal static readonly string PreviousRelease = typeof(UpdateClient).Assembly
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == "PreviousRelease").Value!;
+    // Older packages use a different installation identity and signed manifest product.
+    internal Version LastIncompatibleRelease { get; init; } = new(3, 10, 1);
+    internal bool CanRollBack => Version.Parse(PreviousRelease) > LastIncompatibleRelease;
     const int MaxNotes = 4096;
     const long MaxPackage = 512L * 1024 * 1024;
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -75,7 +78,7 @@ sealed partial class UpdateClient
     internal async Task<UpdateResult> RecoveryPackage(bool fallback, CancellationToken ct)
     {
         var version = fallback ? AppPreferences.Version : PreviousRelease;
-        if (!Version.TryParse(PreviousRelease, out var previous) || previous.Build < 0 || previous.Revision >= 0 ||
+        if (!CanRollBack || !Version.TryParse(PreviousRelease, out var previous) || previous.Build < 0 || previous.Revision >= 0 ||
             previous.ToString() != PreviousRelease || previous >= Version.Parse(AppPreferences.Version))
             throw new InvalidDataException();
         var manifest = await ReadManifest(version, ct).ConfigureAwait(false);
@@ -90,7 +93,7 @@ sealed partial class UpdateClient
         if (signature.Length != 64 || !key.VerifyData(data, signature, HashAlgorithmName.SHA256))
             throw new CryptographicException();
         var manifest = JsonSerializer.Deserialize<SignedManifest>(data, Json);
-        if (manifest?.Product != "QuantumOps" || manifest.Version != version ||
+        if (manifest?.Product != "BuildFinch" || manifest.Version != version ||
             manifest.Targets is not { Length: > 0 } targets || manifest.Files == null ||
             targets.Distinct().Count() != targets.Length || manifest.Files.Length != targets.Length ||
             manifest.Files.Any(a => a == null) || manifest.Files.Select(a => a.Platform).Distinct().Count() != targets.Length)

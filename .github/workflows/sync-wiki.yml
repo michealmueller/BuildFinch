@@ -33,7 +33,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'michealmueller/BuildFinch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    concurrency: quantumops-wiki
+    concurrency: buildfinch-wiki
     permissions:
       contents: write
     steps:

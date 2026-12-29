@@ -31,18 +31,18 @@ BuildFinch connects directly to Expo over the internet. You can browse builds wi
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch 3.10.1
+## Install BuildFinch
 
-**Upgrading from standalone QuantumOps or BuildFinch 3.10.0?** Quit the tray app and [install BuildFinch manually](https://michealmueller.github.io/BuildFinch/downloads/) once. Older updaters cannot follow the repository move or recognize the new installer filenames. Your profile stays in place. For later releases, use **Updates**. Microsoft Store installations update through the Store.
+The paths below apply to versions after 3.10.1. Install the first such release as a new app. Earlier profiles and credentials remain separate. Replace `X.Y.Z` with the release version.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.1-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.1-linux-x64.tar.gz | Extract and run `./QuantumOps/QuantumOps` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.1-osx-arm64.pkg | /Applications/QuantumOps.app |
-| macOS 15+ on Intel | BuildFinch-3.10.1-osx-x64.pkg | /Applications/QuantumOps.app |
+| Windows x64 | BuildFinch-X.Y.Z-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-X.Y.Z-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-X.Y.Z-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-X.Y.Z-osx-x64.pkg | /Applications/BuildFinch.app |
 
 The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 

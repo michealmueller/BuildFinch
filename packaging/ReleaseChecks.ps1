@@ -9,7 +9,7 @@ function Get-WindowsPublisher([string]$Path, [switch]$AllowUnsignedInstallers) {
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -eq 'NotSigned' -and !$signature.SignerCertificate -and $AllowUnsignedInstallers) { return }
     if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
-        !$signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $env:QUANTUMOPS_WINDOWS_THUMBPRINT) {
+        !$signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $env:BUILDFINCH_WINDOWS_THUMBPRINT) {
         throw 'Missing, invalid, untimestamped or unexpected Windows publisher.'
     }
     return $signature.SignerCertificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
@@ -20,8 +20,8 @@ function Get-MacPublisher([string]$Path, [switch]$AllowUnsignedInstallers) {
     $info = (& $tool info $Path) -join [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect Mac package.' }
     if ($AllowUnsignedInstallers -and $info -match '(?m)^Signature:\s+none\s*$') { return }
-    $team = $env:QUANTUMOPS_MAC_TEAM_ID
-    if ($team -cnotmatch '^[A-Z0-9]{10}$') { throw 'Set QUANTUMOPS_MAC_TEAM_ID for signed Mac packages.' }
+    $team = $env:BUILDFINCH_MAC_TEAM_ID
+    if ($team -cnotmatch '^[A-Z0-9]{10}$') { throw 'Set BUILDFINCH_MAC_TEAM_ID for signed Mac packages.' }
     & $tool verify --team-id $team --require-developer-id --require-stapled --online $Path | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Mac package signature or notarization failed.' }
     return $team
@@ -62,7 +62,7 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
         }
     } finally { $key.Dispose() }
     $listing = [Text.Encoding]::UTF8.GetString($manifest) | ConvertFrom-Json
-    if ($listing.product -cne 'QuantumOps' -or $listing.version -cne $Version -or
+    if ($listing.product -cne 'BuildFinch' -or $listing.version -cne $Version -or
         $listing.targets.Count -ne 4 -or $listing.files.Count -ne 4) { throw 'Invalid release metadata.' }
     $lines = @(Get-Content -LiteralPath (Join-Path $Directory 'SHA256SUMS.txt'))
     if ($lines.Count -ne 4) { throw 'Incomplete checksum list.' }

@@ -43,12 +43,8 @@ sealed partial class UpdateClient(HttpMessageHandler? handler = null, byte[]? tr
         ["win-x64"] = "msi", ["linux-x64"] = "tar.gz", ["osx-x64"] = "pkg", ["osx-arm64"] = "pkg"
     };
 
-    // Signed releases through 3.10.0 keep their original filenames for rollback.
-    internal static string PackageName(string version, string platform)
-    {
-        var product = Version.Parse(version) <= new Version(3, 10, 0) ? "QuantumOps" : "BuildFinch";
-        return $"{product}-{version}-{platform}.{Extensions[platform]}";
-    }
+    internal static string PackageName(string version, string platform) =>
+        $"BuildFinch-{version}-{platform}.{Extensions[platform]}";
 
     // Deliberately independent of Expo's authenticated client.
     readonly HttpClient http = new(handler ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
@@ -93,7 +89,7 @@ sealed partial class UpdateClient(HttpMessageHandler? handler = null, byte[]? tr
                 Array.Resize(ref data, count);
             }
             var release = JsonSerializer.Deserialize<Release>(data, JsonSerializerOptions.Web);
-            if (release?.Product != "QuantumOps" || release.Targets == null ||
+            if (release?.Product != "BuildFinch" || release.Targets == null ||
                 !Version.TryParse(release.Version, out var latest) || latest.Build < 0 ||
                 latest.Revision >= 0 || latest.ToString() != release.Version) return new(UpdateState.Invalid);
             if (latest <= Version.Parse(AppPreferences.Version)) return new(UpdateState.Current);

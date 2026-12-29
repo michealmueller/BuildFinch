@@ -9,5 +9,5 @@ pgrep -x -u "$uid" Installer >/dev/null 2>&1 || exit 0
 
 # Enter the user's launch services session and drop root before opening the app.
 # Launch failure must never turn a completed installation into a failed upgrade.
-launchctl asuser "$uid" /usr/bin/sudo -n -H -u "#$uid" /usr/bin/open /Applications/QuantumOps.app || :
+launchctl asuser "$uid" /usr/bin/sudo -n -H -u "#$uid" /usr/bin/open /Applications/BuildFinch.app || :
 exit 0
