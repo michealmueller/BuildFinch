@@ -15,8 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="assets/q.svg">
-  <link rel="stylesheet" href="assets/site.css?v=desktop">
-  <script type="module" src="assets/site.js?v=expo-first"></script>
+  <link rel="stylesheet" href="assets/site.css?v=demo">
+  <script type="module" src="assets/site.js?v=demo"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,7 +35,7 @@
         <p>Watch up to five Expo projects, investigate failed EAS builds and download new builds automatically.</p>
         <div class="actions">
           <a class="button" id="primary" href="downloads/"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get QuantumOps</span></a>
-          <a href="#features">Take the tour</a>
+          <a href="#demo">Watch the 60-second demo</a>
         </div>
         <small>Free and open source · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a> · <a href="signing/">Installer signatures</a></small>
       </div>
@@ -48,6 +48,25 @@
         <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/qops/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
       </div>
       <p class="release"><a href="downloads/">All downloads</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/qops/releases">Release history</a></p>
+    </section>
+    <section class="wrap" id="demo" aria-label="QuantumOps video demo">
+      <button type="button" hidden>
+        <img src="assets/demo-poster.webp" width="1600" height="900" alt="Play the 60-second QuantumOps demo">
+      </button>
+      <video controls playsinline preload="none" width="1600" height="900"
+             aria-label="Manage Expo builds in QuantumOps in 60 seconds" aria-describedby="demo-description"
+             poster="assets/demo-poster.webp" src="assets/quantumops-demo.mp4">
+        <a href="assets/quantumops-demo.mp4">Watch the demo as an MP4</a>
+      </video>
+      <p id="demo-description">Silent demo with sample data · <a href="assets/quantumops-demo.mp4" download>Download MP4</a> · <a href="#features">Take the interactive tour</a></p>
+      <details>
+        <summary>Read the demo transcript</summary>
+        <p>In QuantumOps, open Dashboard to see available packages and recent failures. Choose Watch projects to follow up to five Expo projects for this session. In the demo, two projects appear together.</p>
+        <p>Android build 83 failed. In Builds, open Details + QR, then Build logs. Select Errors only. The compiler couldn’t find CartTotal in Checkout.kt. Compare build 83 with build 84, which finished successfully and has an APK ready to download.</p>
+        <p>In Downloads, choose a folder and open Automation. Enable automatic downloads, select Android and Preview, and save the rule. QuantumOps queues new matching builds when the project refreshes.</p>
+        <p>With Expo usage access, open Costs &amp; budgets to review estimated spending and retries. In Service Monitor, check whether the sample checkout service is online and review its response times.</p>
+        <p>QuantumOps is free and open source for Windows, macOS and Linux.</p>
+      </details>
     </section>
     <section class="wrap showcase" id="features" aria-label="Feature tour">
       <div class="tour-switch" id="monitoring" role="group" aria-label="Choose features">

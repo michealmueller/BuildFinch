@@ -161,7 +161,7 @@ test('the Expo introduction links to the tour and an existing dashboard preview'
   const hero = html.match(/<section class="hero wrap"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.match(hero, /<h1[^>]*>.*<span>Expo builds<\/span>/);
   assert.match(hero, /id="primary" href="downloads\/"/);
-  assert.match(hero, /href="#features"/);
+  assert.match(hero, /href="#demo"/);
   assert.match(hero, /href="signing\/"/);
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
   const base = 'https://michealmueller.github.io/qops/';
@@ -177,4 +177,24 @@ test('feedback links point to available GitHub issue forms', () => {
     assert.ok(existsSync(new URL('.github/ISSUE_TEMPLATE/' + form, root)));
   }
   assert.ok(html.includes(link + 'feedback.yml'));
+});
+
+test('the README and homepage point to the same on-demand demo', () => {
+  const readme = readFileSync(new URL('README.md', root), 'utf8');
+  const section = html.match(/<section [^>]*id="demo"[\s\S]*?<\/section>/)?.[0] ?? '';
+  const player = section.match(/<video\b[^>]*>/)?.[0] ?? '';
+  assert.match(player, /\bcontrols\b/);
+  assert.match(player, /\bplaysinline\b/);
+  assert.match(player, /preload="none"/);
+  assert.doesNotMatch(player, /\bautoplay\b/);
+  assert.match(section, /demo transcript/);
+  assert.match(section, /href="#features"/);
+  const poster = player.match(/poster="([^"]+)"/)?.[1];
+  const source = player.match(/src="([^"]+)"/)?.[1];
+  assert.match(poster, /^assets\/.+\.webp$/);
+  assert.match(source, /^assets\/.+\.mp4$/);
+  assert.ok(section.includes('<img src="' + poster + '"'));
+  assert.ok(existsSync(new URL(poster, home)));
+  assert.ok(existsSync(new URL(source, home)));
+  assert.ok(readme.includes('](pages/' + poster + ')](https://michealmueller.github.io/qops/#demo)'));
 });

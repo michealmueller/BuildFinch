@@ -6,9 +6,9 @@
 
 **Manage your Expo builds from your desktop.** QuantumOps is a free, open-source app for React Native developers using Expo Application Services (EAS) on Windows, macOS and Linux.
 
-**[Download QuantumOps](https://michealmueller.github.io/qops/downloads/)** · [Take the interactive tour](https://michealmueller.github.io/qops/#features) · [Installation and signing](https://michealmueller.github.io/qops/signing/) · [Privacy](https://michealmueller.github.io/qops/privacy/)
+**[Download QuantumOps](https://michealmueller.github.io/qops/downloads/)** · [Watch the 60-second demo](https://michealmueller.github.io/qops/#demo) · [Take the interactive tour](https://michealmueller.github.io/qops/#features) · [Installation and signing](https://michealmueller.github.io/qops/signing/) · [Privacy](https://michealmueller.github.io/qops/privacy/)
 
-![QuantumOps dashboard showing recent Expo builds, failed builds and available packages](wiki/images/Dashboard.png)
+[![Watch the 60-second QuantumOps demo showing the Expo build dashboard](pages/assets/demo-poster.webp)](https://michealmueller.github.io/qops/#demo)
 
 ## Why use QuantumOps?
 
