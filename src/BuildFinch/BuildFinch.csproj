@@ -16,7 +16,6 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="BuildFinch.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
     <None Include="../../LICENSE" Link="BuildFinch-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <None Include="../../docs/DnsClient-LICENSE.txt" Link="DnsClient-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"

@@ -161,10 +161,6 @@ See the [domain monitoring privacy review](Domain-monitoring-privacy.md).
 - Convert Unix timestamps offline without an Expo account.
 - Monitor HTTP health, response times and TLS certificate expiry with local history, background checks and optional desktop alerts.
 
-## Microsoft Store packaging
-
-Build and validate a Windows x64 MSIX before creating each release draft. Attach the unsigned MSIX to GitHub Releases for manual Partner Center submission. Store installations receive updates through Microsoft Store.
-
 ## GitHub Actions builds and signing
 
 Build and verify all four packages on main. Version bumps prepare a signed draft for approval.
@@ -281,10 +277,4 @@ See the [navigation guide](../wiki/Home.md) for shortcuts and responsive behavio
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 
-## Microsoft Store Submission Assistant
-
-Use GitHub Actions to prepare future Store updates when a stable GitHub release is published. Keep the workflow free to use, with no credit card, Entra tenant, or Partner Center credentials in GitHub. This workflow change needs no app version bump.
-
-- Reuse the exact [Windows x64 MSIX](../packaging/README.md#microsoft-store-msix) attached to the release. Verify its identity, version and SHA-256 against the Store job for the release commit. Stop on a mismatch. Skip drafts, prereleases and validation builds.
-- Generate copy-ready **What's new** text and a submission checklist in the Actions summary. Link directly to the verified MSIX and the BuildFinch page in Partner Center.
-- Keep submission manual. In Partner Center, select **Start update**, upload the verified MSIX, paste the release notes, review the submission and send it for certification.
+**Microsoft Store distribution** is deferred. Gather feedback from the team using the standalone installers before deciding whether to resume Store packaging.

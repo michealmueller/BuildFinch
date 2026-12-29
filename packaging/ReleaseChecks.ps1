@@ -78,22 +78,11 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
     }
 }
 
-function Get-VerifiedStorePackage([string]$Path, [string]$Version, [string]$Sha256) {
-    if (!$Path -or !(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Missing Store MSIX.' }
-    $file = Get-Item -LiteralPath $Path -Force
-    if ($file.LinkType -or $file.Name -cne "$(Get-PackageStem $Version)-win-x64.msix" -or $file.Length -le 0 -or
-        $Sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $Sha256) {
-        throw 'Unexpected Store MSIX name, size or SHA-256.'
-    }
-    return $file
-}
-
-function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory, [string]$StorePackage, [string]$StoreSha256) {
-    $store = Get-VerifiedStorePackage $StorePackage $Version $StoreSha256
-    $files = @(Get-ChildItem -Force -LiteralPath $Directory) + $store
+function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory) {
+    $files = @(Get-ChildItem -Force -LiteralPath $Directory)
     if ($Draft.draft -isnot [bool] -or !$Draft.draft -or $Draft.prerelease -isnot [bool] -or
-        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 8 -or $Draft.assets.Count -ne 8) {
-        throw 'Expected a matching stable draft with eight assets.'
+        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 7 -or $Draft.assets.Count -ne 7) {
+        throw 'Expected a matching stable draft with seven assets.'
     }
     foreach ($file in $files) {
         $assets = @($Draft.assets | Where-Object name -CEQ $file.Name)

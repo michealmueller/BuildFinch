@@ -44,7 +44,7 @@ Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/do
 | macOS 15+ on Apple silicon | BuildFinch-3.10.2-osx-arm64.pkg | /Applications/BuildFinch.app |
 | macOS 15+ on Intel | BuildFinch-3.10.2-osx-x64.pkg | /Applications/BuildFinch.app |
 
-The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
+Use the MSI for Windows. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
 ## Feedback and contributions
 

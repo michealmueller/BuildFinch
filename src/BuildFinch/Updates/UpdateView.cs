@@ -31,7 +31,6 @@ partial class MainWindow
 
     void RecoverUpdates()
     {
-        if (AppPreferences.StoreBuild) return;
         var state = updateHistory.Recovery(Version.Parse(AppPreferences.Version));
         if (state == UpdateState.Unconfigured) return;
         failedHandoff = state == UpdateState.InstallFailed;
@@ -52,7 +51,6 @@ partial class MainWindow
 
     void ScheduleUpdates(bool checkNow)
     {
-        if (AppPreferences.StoreBuild) return;
         updateTimer.Stop();
         reminderTimer.Stop();
         var interval = UpdateHistory.Interval(configuration.Value);
@@ -80,7 +78,7 @@ partial class MainWindow
 
     async Task CheckUpdates(bool manual = false)
     {
-        if (AppPreferences.StoreBuild || Updating || lifetime.IsCancellationRequested) return;
+        if (Updating || lifetime.IsCancellationRequested) return;
         SetUpdate(new(UpdateState.Checking));
         try
         {

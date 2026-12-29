@@ -20,7 +20,7 @@
     <p>BuildFinch signs the list of files used for in-app updates. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
 
     <h2>What’s signed in 3.10.2</h2>
-    <p><b>Windows</b> · The MSI has no Authenticode publisher signature. The unsigned MSIX on GitHub is for Microsoft Store submission. Choose the MSI for a standalone installation.</p>
+    <p><b>Windows</b> · The MSI has no Authenticode publisher signature. Use the x64 MSI to install BuildFinch on Windows.</p>
     <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
     <p><b>Linux</b> · The signed update manifest includes the size and SHA-256 checksum of the x64 archive.</p>
     <p>For other versions, check the <a href="https://github.com/michealmueller/BuildFinch/releases">release notes</a>. If you need a verified publisher, wait for a release that meets that requirement.</p>
@@ -35,7 +35,7 @@
 
     <h2>How the app checks updates</h2>
     <p>For standalone GitHub updates, BuildFinch verifies the signature in <code>updates.json.sig</code> against the manifest in <code>updates.json</code>. It then checks the downloaded package’s size and SHA-256 checksum against the signed values. You can review the results in <b>Updates → Update security</b>.</p>
-    <p>On Windows and macOS, turn on <b>Require a trusted publisher</b> to block unsigned installers, including rollbacks. This setting is off by default. It applies only to in-app installations. Microsoft Store installations receive updates through the Store.</p>
+    <p>On Windows and macOS, turn on <b>Require a trusted publisher</b> to block unsigned installers, including rollbacks. This setting is off by default. It applies only to in-app installations.</p>
   </main>
   <footer><div class="wrap">
     <a href="../" class="brand"><img alt="" src="../assets/finch.svg"><span>Build<i>Finch</i></span></a>
