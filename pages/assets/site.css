@@ -41,12 +41,15 @@ header a:hover, footer a:hover { color: var(--mint) }
 /* Contain the rotated orbit outlines at narrow widths. */
 #main { overflow-x: clip }
 .hero { display: grid; grid-template-columns: 49% 51%; align-items: center; padding: 28px 0 20px }
-.hero h1 { font-size: clamp(3rem, 7.25vw, 95px); letter-spacing: -.052em; font-weight: 800; line-height: .99 }
-.hero h1 span, .tour button span, .kicker { color: var(--mint) }
-.hero p { max-width: 19em; text-wrap: balance; font-size: clamp(18px, 2vw, 26px); line-height: 1.38; margin: 1em 0 1.45em; letter-spacing: -.02em }
+.hero h1 { font-size: clamp(3rem, 6.55vw, 86px); letter-spacing: -.052em; font-weight: 800; line-height: 1.07 }
+.hero h1 .ending { display: block; margin-top: .12em; font-size: .72em; letter-spacing: -.045em }
+.hero h1 span:first-of-type, .tour button span, .kicker { color: var(--mint) }
+.hero p { max-width: 24em; text-wrap: balance; font-size: clamp(17px, 1.7vw, 22px); line-height: 1.38; margin: 1em 0 1.45em; letter-spacing: -.02em }
 .button { width: fit-content; padding: .85em 1.35em; border-radius: 10px; background: var(--mint); color: #041210; font-weight: 740; font-size: clamp(16px, 1.6vw, 21px); gap: .65em }
 .button:hover { background: #91f3e1; color: #041210; box-shadow: 0 4px 35px #64e1cf30 }
-.hero small { display: block; margin-top: 12px }
+.hero .actions { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; font-weight: 650 }
+.hero small { display: block; margin-top: 12px; text-wrap: balance }
+.hero small a { white-space: nowrap }
 .glass { position: relative; background: radial-gradient(ellipse at 50% 68%, #0b4137, transparent 51%) }
 .glass img { display: block; width: 100%; mix-blend-mode: screen }
 .glass::before, .glass::after { content: ""; position: absolute; inset: 12% 1%; border: 1px solid #64e1cf35; border-radius: 50%; transform: rotate(-26deg) }
@@ -111,6 +114,7 @@ td:last-child, .share, .toast svg { color: var(--mint) }
 .chart i { flex: 1; background: linear-gradient(var(--mint),#113c34); border-radius: 4px }
 progress { accent-color: var(--mint); max-width: 45% }
 details { border-block: 1px solid var(--line); padding: 22px 0 }
+#access { border-top: none }
 summary { cursor: pointer; font-weight: 650 }
 details p, .policy p, li p { margin-top: .8em }
 .block, .policy { padding-block: 64px }
@@ -149,6 +153,7 @@ footer .wrap { padding-block: 36px; flex-wrap: wrap }
   .interactive .window { position: absolute; top: 50%; transform: translateY(-50%); right: 0; width: 62%; padding: 0 2.5% 4%; margin: 0 }
 }
 @media (prefers-reduced-motion: no-preference) {
+  :root { scroll-behavior: smooth }
   .glass img { animation: float 6s ease-in-out infinite alternate }
   .tour.in-view .window:not([hidden]) { animation: reveal .35s ease-out }
   @keyframes float { to { translate: 0 -12px } }
@@ -165,7 +170,8 @@ footer .wrap { padding-block: 36px; flex-wrap: wrap }
   .bar:has(#menu[aria-expanded=false]:not([hidden])) nav { display: none }
   .hero { grid-template-columns: 1fr; text-align: center; padding-top: 48px }
   .hero h1 { font-size: clamp(42px, 12vw, 74px) }
-  .hero p, .button { margin-inline: auto }
+  .hero p { margin-inline: auto }
+  .hero .actions { justify-content: center }
   .glass { width: min(100%, 420px); margin: 12px auto 0 }
   .packages, ol { grid-template-columns: 1fr; padding: 0 }
   .packages article { justify-content: start; padding: 16px 6% }

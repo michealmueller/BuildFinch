@@ -4,23 +4,32 @@
 [![Build Installers](https://github.com/michealmueller/qops/actions/workflows/installers.yml/badge.svg?branch=main)](https://github.com/michealmueller/qops/actions/workflows/installers.yml)
 [![MIT License](https://img.shields.io/github/license/michealmueller/qops)](https://github.com/michealmueller/qops/blob/main/LICENSE)
 
-[Website](https://michealmueller.github.io/qops/) · [Downloads](https://michealmueller.github.io/qops/downloads/) · [Privacy policy](https://michealmueller.github.io/qops/privacy/) · [Code signing policy](https://michealmueller.github.io/qops/signing/)
+**Manage your Expo builds from your desktop.** QuantumOps is a free, open-source app for React Native developers using Expo Application Services (EAS) on Windows, macOS and Linux.
 
-QuantumOps is a desktop toolbox with local utilities and direct access to your Expo projects on Windows, macOS and Linux. Connect with a personal Expo token to find the projects you can access. Browsing builds requires no separate QuantumOps server, Docker, Expo CLI or local project checkout. First connection and project switching require internet access and permission to read the chosen project.
+**[Download QuantumOps](https://michealmueller.github.io/qops/downloads/)** · [Take the interactive tour](https://michealmueller.github.io/qops/#features) · [Installation and signing](https://michealmueller.github.io/qops/signing/) · [Privacy](https://michealmueller.github.io/qops/privacy/)
 
-## Start here
+![QuantumOps dashboard showing recent Expo builds, failed builds and available packages](wiki/images/Dashboard.png)
 
-[User guide](wiki/Home.md) · [GitHub Wiki](https://github.com/michealmueller/qops/wiki) · [Troubleshooting](wiki/Troubleshooting.md) · [Release history](CHANGELOG.md)
+## Why use QuantumOps?
 
-- [Connect to Expo](wiki/Getting-Started.md) to compare builds, share QR codes, track downloads and review costs.
-- [Track Expo builds](wiki/Expo-Build-Manager.md) from Dashboard, watch multiple projects, inspect logs and diagnose failures. Cancel and retry use Expo permissions.
-- [Set up automatic downloads](wiki/Downloads.md) for a project, platform and environment in Downloads.
-- [Inspect domain health](wiki/Domain-Health.md) with nested SPF analysis, inherited DMARC policies, DKIM key checks, TLS and optional IP reputation checks.
-- [Check a connection](wiki/Network-Diagnostics.md) using DNS, proxy and HTTPS results.
-- [Monitor services](wiki/Service-Monitor.md) to check response times, outages and certificate expiry.
-- [Convert Unix timestamps](wiki/Developer-Tools.md) locally without an account.
+- **Follow up to five projects.** Watch for new Android and iOS builds and get desktop notifications.
+- **Investigate failures.** Filter build logs for errors and compare a failed build with a successful one.
+- **Save builds for testing.** [Download new builds automatically](wiki/Downloads.md) by platform and environment, or share an installable build with a QR code.
+- **Track EAS costs.** [Review estimates and budgets](wiki/Insights.md) when your Expo account has usage access.
 
-![QuantumOps Home with Expo, Service Monitor, Network Diagnostics and Timestamp converter](wiki/images/Home.png)
+## Find your first build
+
+1. [Install QuantumOps](wiki/Installation.md) and open **Expo** from Home.
+2. Choose **Get a token** to create a personal access token in Expo. Paste it into the app and select **Connect to Expo**.
+3. Choose a project you can read. Open **Builds** to download an available package or select **Details + QR → Build logs** to investigate a failure.
+
+QuantumOps connects directly to Expo over the internet. You can browse builds without a local checkout, Expo CLI, Docker or a separate server. Treat your token like a password. The app uses your operating system’s credential store when available. To keep the token in memory, enable [session-only mode](wiki/Privacy-and-Security.md#session-mode-and-retention) and restart before connecting. Automatic downloads are disabled in this mode.
+
+[Connection guide](wiki/Getting-Started.md) · [Expo build manager](wiki/Expo-Build-Manager.md) · [Troubleshooting](wiki/Troubleshooting.md) · [All guides](wiki/Home.md) · [Release history](CHANGELOG.md)
+
+## Other tools
+
+You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
 ## Install QuantumOps 3.9.5
 
@@ -35,7 +44,11 @@ Choose a package from [Downloads](https://michealmueller.github.io/qops/download
 
 The unsigned MSIX is for Partner Center submission. Microsoft Store installations receive Store updates. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
-## Contributing to the guides
+## Feedback and contributions
+
+[Share your first experience](https://github.com/michealmueller/qops/issues/new?template=feedback.yml), [report a bug](https://github.com/michealmueller/qops/issues/new?template=bug.yml) or [request a feature](https://github.com/michealmueller/qops/issues/new?template=feature.yml). Issues are public. Leave out tokens, private project details, download links and raw logs.
+
+See [Contributing](CONTRIBUTING.md) for code and documentation changes.
 
 Edit [wiki/](wiki/) and submit a pull request. The [documentation workflow](docs/WIKI.md) publishes reviewed guides to GitHub Wiki and GitHub Pages.
 

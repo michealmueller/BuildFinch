@@ -1,0 +1,28 @@
+name: Share your first experience
+description: Tell us what worked or got in your way when trying QuantumOps.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out tokens, project details, private URLs, personal information and raw logs.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Browsed the website or README
+        - Downloaded the app
+        - Installed and opened the app
+        - Tried connecting to Expo
+        - Worked with an Expo build
+        - Tried monitoring or another tool
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked well or got in your way?
+      description: A sentence about what you wanted to do and how it went is enough.
+    validations:
+      required: true

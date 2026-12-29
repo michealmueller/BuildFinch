@@ -1,0 +1,35 @@
+name: Report a bug
+description: Tell us how to reproduce a problem in QuantumOps.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use fictional examples. Leave out tokens, project names and IDs, private URLs, personal information and raw logs.
+  - type: input
+    id: version
+    attributes:
+      label: QuantumOps version
+      description: Find the version in About.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and installation method
+      placeholder: Windows 11, MSI
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What steps led to the problem?
+      description: Include the screen and controls you used.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: Describe any error in your own words.
+    validations:
+      required: true

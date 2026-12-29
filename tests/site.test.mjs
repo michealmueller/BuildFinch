@@ -156,3 +156,25 @@ test('both tours have unique previews and one initial selection each', () => {
   assert.equal(html.match(/aria-expanded="true"/g).length, 2);
   for (const view of views) assert.ok(html.includes('id="' + view + '"'));
 });
+
+test('the Expo introduction links to the tour and an existing dashboard preview', () => {
+  const hero = html.match(/<section class="hero wrap"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(hero, /<h1[^>]*>.*<span>Expo builds<\/span>/);
+  assert.match(hero, /id="primary" href="downloads\/"/);
+  assert.match(hero, /href="#features"/);
+  assert.match(hero, /href="signing\/"/);
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  const base = 'https://michealmueller.github.io/qops/';
+  assert.ok(image?.startsWith(base));
+  assert.ok(existsSync(new URL(image.slice(base.length), home)));
+});
+
+test('feedback links point to available GitHub issue forms', () => {
+  const readme = readFileSync(new URL('README.md', root), 'utf8');
+  const link = 'https://github.com/michealmueller/qops/issues/new?template=';
+  for (const form of ['bug.yml', 'feature.yml', 'feedback.yml']) {
+    assert.ok(readme.includes(link + form));
+    assert.ok(existsSync(new URL('.github/ISSUE_TEMPLATE/' + form, root)));
+  }
+  assert.ok(html.includes(link + 'feedback.yml'));
+});
