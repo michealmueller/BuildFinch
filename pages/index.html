@@ -3,11 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QuantumOps · Expo builds, domain health and service monitoring</title>
-  <meta name="description" content="Manage Expo builds, monitor domains and services, and review incidents in one free, open-source desktop app for Windows, macOS and Linux.">
+  <title>QuantumOps · Desktop manager for Expo and EAS builds</title>
+  <meta name="description" content="Track Expo EAS builds, inspect failed builds, automate downloads and review costs on Windows, macOS and Linux. Free and open source.">
+  <link rel="canonical" href="https://michealmueller.github.io/qops/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://michealmueller.github.io/qops/">
+  <meta property="og:title" content="QuantumOps · Manage your Expo builds from your desktop">
+  <meta property="og:description" content="Watch up to five Expo projects, investigate failed EAS builds and download new packages automatically. Free for Windows, macOS and Linux.">
+  <meta property="og:image" content="https://michealmueller.github.io/qops/docs/images/Dashboard.png">
+  <meta property="og:image:alt" content="QuantumOps dashboard showing recent Expo builds and available packages">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="assets/q.svg">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/site.css?v=desktop">
   <script type="module" src="assets/site.js?v=expo-first"></script>
 </head>
 <body>
@@ -23,10 +31,13 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="title">
       <div>
-        <h1 id="title"><span>Expo builds</span> <br>and service <br>health.</h1>
-        <p>Manage Expo builds, monitor domains and track outages from your desktop.</p>
-        <a class="button" id="primary" href="downloads/"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get QuantumOps</span></a>
-        <small>Free and open source · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a></small>
+        <h1 id="title">Manage your <br><span>Expo builds</span> <span class="ending">from your desktop.</span></h1>
+        <p>Watch up to five Expo projects, investigate failed EAS builds and download new builds automatically.</p>
+        <div class="actions">
+          <a class="button" id="primary" href="downloads/"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> <span>Get QuantumOps</span></a>
+          <a href="#features">Take the tour</a>
+        </div>
+        <small>Free and open source · <a href="https://github.com/michealmueller/qops/releases/latest" data-version>Latest release</a> · <a href="signing/">Installer signatures</a></small>
       </div>
       <div class="glass" aria-hidden="true"><img src="assets/glass.png" fetchpriority="high" alt=""></div>
     </section>
@@ -46,7 +57,7 @@
       <div class="tour" id="builds" role="group" aria-label="Expo builds">
       <article>
         <button aria-controls="view-0" aria-expanded="true"><span>01</span>Track builds</button>
-        <p>Filter by platform, environment or file type. Star builds you want to find again.</p>
+        <p>See which Android and iOS builds are ready. Open a failed build to search its logs for errors.</p>
         <div class="window" id="view-0" aria-label="Example Recent builds" role="group">
           <h3>Recent builds</h3>
           <table>
@@ -93,7 +104,7 @@
       </article>
       <article>
         <button aria-controls="view-3" aria-expanded="false"><span>04</span>Manage downloads</button>
-        <p>Queue, pause or retry transfers. Verify saved files against their original checksums.</p>
+        <p>Save new builds automatically by platform and environment. Pause, retry or verify a download.</p>
         <div class="window" id="view-3" aria-label="Example Downloads" role="group">
           <h3>Downloads</h3>
           <table>
@@ -248,22 +259,26 @@
       <details id="signing" open><summary>Installer signatures</summary>
         <p>QuantumOps verifies a signed manifest for in-app updates. Windows and macOS installers lack publisher signatures, so your operating system may block installation. Read the <a href="signing/">code signing policy</a> to learn how to check your download.</p>
       </details>
+      <details id="access"><summary>How does QuantumOps use my Expo token?</summary>
+        <p>QuantumOps connects directly to Expo with your account permissions. Treat your token like a password. You can revoke it in <a href="https://expo.dev/settings/access-tokens">Expo account settings</a>.</p>
+        <p>QuantumOps uses your operating system’s credential store when available. To keep the token in memory, turn on <a href="docs/Privacy-and-Security.html#session-mode-and-retention">session-only mode</a> in Settings → Privacy Center, quit completely and restart before connecting. Automatic downloads are disabled in this mode.</p>
+      </details>
     </section>
     <section class="wrap block" id="guide">
       <p class="kicker">Quick start</p>
       <h2>Connect your first project</h2>
       <ol>
         <li><h3>Install QuantumOps</h3><p>Quit any running copy, then open the installer for your platform. On Linux, extract the archive and run <code>./QuantumOps/QuantumOps</code>.</p></li>
-        <li><h3>Connect to Expo</h3><p>Create a personal token in <a href="https://expo.dev/settings/access-tokens">Expo account settings</a>. Paste it into the desktop app and choose <b>Connect to Expo</b>. Outside session-only mode, QuantumOps saves it in your operating system’s credential store when available.</p></li>
-        <li><h3>Choose a project</h3><p>Pick a project your account can access. If you have only one, it opens automatically. Open <b>Builds</b> to download a file or select <b>Details + QR</b> to share.</p></li>
+        <li><h3>Connect to Expo</h3><p>Open <b>Expo</b> from Home. Choose <b>Get a token</b> to create a personal access token in Expo. Paste it into QuantumOps and select <b>Connect to Expo</b>.</p></li>
+        <li><h3>Choose a project</h3><p>Open <b>Builds</b> in a project you can access. Download a finished build or choose <b>Details + QR → Build logs</b> to investigate a failure.</p></li>
       </ol>
-      <a href="docs/">Read the full guide</a> · <a href="https://github.com/michealmueller/qops/wiki">GitHub Wiki</a>
+      <a href="docs/">Read the full guide</a> · <a href="docs/Troubleshooting.html">Troubleshooting</a> · <a href="https://github.com/michealmueller/qops/issues/new?template=feedback.yml">Share your first experience</a>
     </section>
   </main>
   <footer><div class="wrap">
     <a href="./" class="brand"><img alt="" src="assets/q.svg">QuantumOps</a>
     <a href="privacy/">Privacy policy</a><a href="signing/">Code signing policy</a>
-    <a href="https://github.com/michealmueller/qops/issues">Support</a><a href="https://github.com/michealmueller/qops/blob/main/LICENSE">MIT License</a>
+    <a href="https://github.com/michealmueller/qops/issues/new/choose">Get help or give feedback</a><a href="https://github.com/michealmueller/qops/blob/main/LICENSE">MIT License</a>
   </div></footer>
 </body>
 </html>
