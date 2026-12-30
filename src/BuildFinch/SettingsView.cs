@@ -265,7 +265,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.3  ·  Workbench", ReleaseHighlights),
+            Note("3.10.4  ·  Frameless window", ReleaseHighlights),
+            Note("3.10.3  ·  Workbench", "Choose Workbench in Settings under Builds layout to inspect logs, errors and artifacts beside your build list. Classic remains the default."),
             Note("3.10.2  ·  Fresh installation", "BuildFinch now uses its own installation folder and profile. Earlier settings and credentials stay separate."));
         var features = Box(history, "White", new(24), 12);
         var help = ActionButton("Help and documentation");

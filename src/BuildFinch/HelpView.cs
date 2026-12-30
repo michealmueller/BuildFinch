@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Choose Workbench in Settings under Builds layout to inspect logs, errors and artifacts beside your build list. Classic remains the default.";
+    const string ReleaseHighlights = "Classic and Workbench now use a frameless window with Quick search in the title bar. Choose System under Settings > Window style to restore the desktop frame.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
