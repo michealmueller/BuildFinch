@@ -25,6 +25,7 @@ partial class MainWindow
         };
         Palette.Apply(ActualThemeVariant);
         ApplyWindowStyle();
+        ApplyWorkspacePreferences();
     }
 
     string Report(bool includePermissions = false)
@@ -78,19 +79,66 @@ partial class MainWindow
         Avalonia.Automation.AutomationProperties.SetName(layout, "Builds layout");
         var start = Filter(164, AppPreferences.Pages.Where(page => page != "Home").ToArray());
         start.SelectedItem = ExpoStartPage;
+        var scale = Filter(164, AppPreferences.Scales.Select(n => $"{n}%").ToArray());
+        var density = Filter(164, "Compact", "Comfortable");
+        Avalonia.Automation.AutomationProperties.SetName(scale, "Interface scale");
+        Avalonia.Automation.AutomationProperties.SetName(density, "Interface density");
+        var home = new CheckBox { Content = "Show Home page" };
+        var reset = ActionButton("Reset appearance");
+        var syncing = false;
+        syncAppearance = () =>
+        {
+            syncing = true;
+            try
+            {
+                var options = configuration.Value;
+                theme.SelectedItem = options.Theme;
+                frame.SelectedIndex = options.Frameless ? 0 : 1;
+                layout.SelectedIndex = options.Workbench ? 1 : 0;
+                scale.SelectedIndex = Array.IndexOf(AppPreferences.Scales, options.InterfaceScale);
+                density.SelectedIndex = options.CompactDensity ? 0 : 1;
+                home.IsChecked = options.ShowHome;
+            }
+            finally { syncing = false; }
+        };
+        syncAppearance();
         var appSettings = Stack(false, 14, Label("Preferences", 19, Ink, true),
             LineUp("*,Auto", Label("Appearance"), theme),
             LineUp("*,Auto", Label("Window style"), frame),
             LineUp("*,Auto", Label("Builds layout"), layout),
-            LineUp("*,Auto", Label("Open with Expo"), start));
+            LineUp("*,Auto", Label("Interface scale"), scale),
+            LineUp("*,Auto", Label("Interface density"), density),
+            reset, LineUp("*,Auto", Label("Open with Expo"), start), home,
+            Tip("Show Home at startup instead of opening Expo. When hidden, use Tools for standalone utilities."));
         void Store(AppOptions next, string message)
         {
-            if (restoring) return;
+            if (restoring || syncing) return;
             configuration.Save(next);
             ApplyAppearance();
             preferencesStatus.Text = configuration.Warning ?? message;
             UpdateDiagnostics();
         }
+        scale.SelectionChanged += (_, _) =>
+        {
+            if (scale.SelectedIndex >= 0)
+                Store(configuration.Value with { InterfaceScale = AppPreferences.Scales[scale.SelectedIndex] }, "Interface scale updated.");
+        };
+        density.SelectionChanged += (_, _) =>
+        {
+            if (density.SelectedIndex >= 0)
+                Store(configuration.Value with { CompactDensity = density.SelectedIndex == 0 }, "Interface density updated.");
+        };
+        home.IsCheckedChanged += (_, _) =>
+            Store(configuration.Value with { ShowHome = home.IsChecked == true }, "Startup preference updated.");
+        reset.Click += (_, _) =>
+        {
+            Store(configuration.Value with
+            {
+                Theme = "System", Frameless = true, Workbench = false, InterfaceScale = 90,
+                CompactDensity = true, SidebarCollapsed = false
+            }, "Appearance reset to defaults.");
+            LayoutSidebar();
+        };
         theme.SelectionChanged += (_, _) =>
         {
             if (theme.SelectedItem is string value) Store(configuration.Value with { Theme = value }, "Appearance updated.");
@@ -132,9 +180,7 @@ partial class MainWindow
         };
         var backup = BackupPanel(() =>
         {
-            theme.SelectedItem = configuration.Value.Theme;
-            frame.SelectedIndex = configuration.Value.Frameless ? 0 : 1;
-            layout.SelectedIndex = configuration.Value.Workbench ? 1 : 0;
+            syncAppearance();
             start.SelectedItem = ExpoStartPage;
             background.IsChecked = configuration.Value.CloseToTray;
             SyncBackground();
@@ -245,7 +291,8 @@ partial class MainWindow
         right.VerticalAlignment = VerticalAlignment.Top;
         var shortcuts = Box(Stack(false, 10, Label("Keyboard shortcuts", 17, Ink, true),
             Tip($"{ModKey}+U   Updates"),
-            Tip($"{ModKey}+0   Home     ·     {ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
+            Tip($"{ModKey}+Shift+0   Tools or Home     ·     {ModKey}+K   Quick search     ·     {ModKey}+B   Toggle sidebar"),
+            Tip($"{ModKey} + plus, minus or wheel   Zoom     ·     {ModKey}+0   Reset to 90%"),
             Tip($"{ModKey}+F   Find builds     ·     {ModKey}+R or F5   Refresh"),
             Tip($"{ModKey}+D   Downloads     ·     {ModKey}+,   Settings"),
             Tip($"{ModKey}+1–5   Dashboard, Builds, Downloads, Notifications, Settings"),

@@ -2,7 +2,11 @@
 
 ## Personalize the workspace
 
-Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a bright workspace or System to follow the desktop. **Open with Expo** controls the page that appears when you open Expo. Home remains the default toolbox on a normal launch.
+Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a bright workspace or System to follow the desktop. **Open with Expo** controls the page that appears when you open Expo. Expo opens automatically on launch. Enable **Show Home page** to open the toolbox before connecting.
+
+**Interface scale** defaults to 90% for both Classic and Workbench. Choose a size from 75% to 125%. The window controls keep their normal size. Choose **Compact** (default) or **Comfortable** under **Interface density** to adjust spacing.
+
+**Reset appearance** restores System theme, Frameless, Classic, 90% scale, Compact density and an expanded sidebar where space allows. Your startup choices stay unchanged. Window size, position and maximized state are saved locally outside settings backups.
 
 **Window style** defaults to **Frameless** in both Classic and Workbench. Drag the empty space in the title bar to move the window, or double-click it to maximize or restore. The close button follows your background activity preference. Choose **System** to restore the desktop’s standard window frame immediately. Changing the window style leaves your theme and Builds layout unchanged.
 

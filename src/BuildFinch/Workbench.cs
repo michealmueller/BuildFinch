@@ -57,7 +57,7 @@ partial class MainWindow
                 LineUp("*,Auto", Label(title, 15, Ink, true), Label(b.StatusName, 12, tone, true)),
                 LineUp("*,Auto", Label($"{b.AppVersion}  ·  {b.BuildProfile}", 12, Muted),
                     Label(b.CreatedAt.ToLocalTime().ToString("MMM d HH:mm"), 11, Muted)));
-            var tile = Box(summary, "Transparent", new(10, 12));
+            var tile = Box(summary, "Transparent", new(10, configuration.Value.CompactDensity ? 7 : 12));
             tile.BorderThickness = new(3, 0, 0, 0);
             var row = new ListBoxItem { Tag = b, Content = tile, Padding = new(0),
                 HorizontalContentAlignment = HorizontalAlignment.Stretch };

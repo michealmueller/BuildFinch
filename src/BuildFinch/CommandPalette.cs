@@ -34,7 +34,7 @@ partial class MainWindow
     IEnumerable<Command> Commands()
     {
         foreach (var d in Destinations.Where(d => (inExpo || !ExpoPage(d.Page)) && Allowed(d.Page)))
-            yield return new(d.Title, d.Shortcut, d.Icon, d.Group + " page " + d.Page, () => navigate(d.Page));
+            yield return new(DestinationTitle(d), d.Shortcut, d.Icon, d.Group + " page " + DestinationTitle(d), () => navigate(d.Page));
         foreach (var tool in Tools(openExpo, openLocalTool))
             yield return new(tool.Name, "Tool", tool.Icon, tool.Summary, tool.Open);
         yield return new("Toggle sidebar", $"{ModKey}+B", PanelIcon, "collapse expand navigation", ToggleSidebar);

@@ -11,7 +11,7 @@ partial class MainWindow
     {
         localGuide = "Domain-Health";
         var engine = domainChecks ?? DomainHealth.Create();
-        var back = ActionButton("Back to Home");
+        var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
         TextBox Field(string hint, int length)
         {
@@ -68,7 +68,7 @@ partial class MainWindow
             if (endpoint == null) return;
             var name = endpoint.IdnHost;
             var error = monitor.Add(name[..Math.Min(name.Length, 48)], endpoint.AbsoluteUri);
-            feedback.Text = error ?? monitor.Warning ?? "Added to Service Monitor. Open it from Home to edit or pause.";
+            feedback.Text = error ?? monitor.Warning ?? "Added to Service Monitor. Open Service Monitor to edit or pause.";
             if (error == null) handoff.IsVisible = false;
         };
         var summary = Stack(false, 8);

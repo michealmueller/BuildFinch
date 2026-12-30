@@ -48,7 +48,6 @@ public partial class WindowTests
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),
             vault: new Vault { Value = Secret }, trayHost: host, browser: browser);
         w.Show();
-        Press(w, "Open Expo");
         await Until(() => Has(w, "Latest available builds"));
         return w;
     }
@@ -231,7 +230,7 @@ public partial class WindowTests
             Press(w, "Settings");
             var target = Find<ComboBox>(w).Single(c => c.Items.Contains(OperatingSystem.IsMacOS() ? "Dock" : "Taskbar"));
             Assert.False(target.IsEnabled);
-            Assert.Single(Find<CheckBox>(w)).IsChecked = true;
+            Find<CheckBox>(w).Single(c => Equals(c.Content, "Keep running when I close the window")).IsChecked = true;
             Assert.True(target.IsEnabled);
             target.SelectedIndex = 1;
             Assert.True(LocalSettings(dir).Value.MinimizeToTaskbar);
@@ -287,7 +286,7 @@ public partial class WindowTests
         {
             w.PrepareLogin();
             w.Show();
-            await Until(() => w.RefreshTimer.IsEnabled && Buttons(w, "Open Expo").Length == 1);
+            await Until(() => w.RefreshTimer.IsEnabled && Buttons(w, "Dashboard").Length == 1);
             Assert.True(w.IsVisible);
             Assert.Equal(WindowState.Minimized, w.WindowState);
             Assert.Equal(chooseTaskbar, w.TrayAvailable);

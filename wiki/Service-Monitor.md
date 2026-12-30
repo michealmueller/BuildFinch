@@ -1,6 +1,6 @@
 # Service Monitor
 
-Use **Home → Service Monitor** to check a service you manage. Checks run directly from this computer. A failed check can reflect a local network problem.
+Use **Tools → Service Monitor** to check a service you manage. Checks run directly from this computer. A failed check can reflect a local network problem.
 
 ![Service Monitor with a sample outage and a response time chart](images/Monitor.png)
 

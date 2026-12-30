@@ -1,6 +1,6 @@
 # Domain Health
 
-Open **Home → Domain Health** or use Quick search. No Expo sign-in or API key is required.
+Open **Tools → Domain Health** or use Quick search. No Expo sign-in or API key is required.
 
 ![Domain Health with separate DNS and reputation checks](images/Domain.png)
 
@@ -40,7 +40,7 @@ The default **Device** resolver may filter blocklist responses. BuildFinch verif
 
 Expand **Preview redacted JSON**. **Copy report** and **Export JSON** use only check names and statuses. One-off reports stay in memory. Clipboard history and saved files can remain after you leave.
 
-Select **Add to Service Monitor** after a scan to save the HTTPS root locally and start recurring checks. Only the endpoint and its name are copied. Use **Home → Service Monitor** to edit or pause the service.
+Select **Add to Service Monitor** after a scan to save the HTTPS root locally and start recurring checks. Only the endpoint and its name are copied. Use **Tools → Service Monitor** to edit or pause the service.
 
 ## Mail delivery and domain lookups
 
@@ -52,7 +52,7 @@ Expand **Optional domain lookups** and select individual services before running
 - **Registration** downloads the IANA directory and queries the listed HTTPS RDAP registry for the exact name. Try the registered domain if a subdomain has no match. Expiration dates within 30 days are flagged. Confirm billing and renewal with your registrar.
 - **MTA-STS** fetches the published policy from the mta-sts host over HTTPS when there is a valid DNS identifier. Review its mode, cache lifetime and MX coverage. The app does not follow redirects or attempt SMTP delivery.
 
-Successful registration checks share the domain and expiration date with the Home dashboard until the app exits.
+Successful registration checks share the domain and expiration date with the Tools dashboard until the app exits.
 
 ## Scheduled domain monitoring
 

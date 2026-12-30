@@ -38,7 +38,6 @@ public partial class WindowTests
                 settings: new AlertPreferences(Path.Combine(dir.FullName, "alerts.json")));
             if (signIn) win.PrepareLogin();
             win.Show();
-            if (!signIn) Press(win, "Open Expo");
             return win;
         }
         var w = Start(false);
@@ -107,7 +106,6 @@ public partial class WindowTests
             }), vault: vault, historyFile: Path.Combine(dir.FullName, "history.json"),
                 store: new Favorites(dir.FullName), settings: new AlertPreferences(Path.Combine(dir.FullName, "alerts.json")));
             w.Show();
-            Press(w, "Open Expo");
             if (denied)
             {
                 await Until(() => Has(w, "Check your token"));

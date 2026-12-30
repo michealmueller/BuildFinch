@@ -34,10 +34,10 @@ public partial class WindowTests
             Guide("/Expo-Build-Manager");
             Press(w, "Downloads");
             Guide("/Downloads");
-            Press(w, "Home");
+            Press(w, "Tools");
             Press(w, "Open Service Monitor");
             Guide("/Service-Monitor");
-            Press(w, "Back to Home");
+            Press(w, "Back to Tools");
             Guide("");
             Press(w, "Open Timestamp converter");
             Guide("/Developer-Tools");
@@ -74,9 +74,10 @@ public partial class WindowTests
         finally { w.Quit(); }
     }
 
-    static void NavKey(Window w, Key key, bool modifier = true)
+    static void NavKey(Window w, Key key, bool modifier = true, bool shift = false)
     {
         var mod = !modifier ? RawInputModifiers.None : OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+        if (shift) mod |= RawInputModifiers.Shift;
         w.KeyPress(key, mod, PhysicalKey.None, null);
         w.KeyRelease(key, mod, PhysicalKey.None, null);
     }
@@ -98,13 +99,15 @@ public partial class WindowTests
             {
                 w.UpdateLayout();
                 var top = 0d;
+                var bottom = 0d;
                 foreach (var name in new[] { "Notifications", "Updates", "Settings", "About" })
                 {
                     var button = Assert.Single(Buttons(w, name));
                     Assert.True(button.IsEffectivelyVisible);
                     var y = button.TranslatePoint(default, w)!.Value.Y;
                     if (top == 0) top = y;
-                    else Assert.True(y >= top + button.Bounds.Height);
+                    else Assert.True(y >= bottom - 0.01);
+                    bottom = button.TranslatePoint(new Point(0, button.Bounds.Height), w)!.Value.Y;
                 }
                 return top;
             }
@@ -161,7 +164,7 @@ public partial class WindowTests
             Assert.Single(Find<TextBox>(w)).Text = Secret;
             Press(w, "Updates");
             Assert.Single(Buttons(w, "Save & check"));
-            Press(w, "Home");
+            Press(w, "Tools");
             Press(w, "Open Expo");
             await Until(() => Has(w, "Use a personal token"));
             Assert.Empty(Assert.Single(Find<TextBox>(w)).Text ?? "");
@@ -500,7 +503,7 @@ public partial class WindowTests
             NavKey(w,Key.Up,false);
             Assert.Equal("Startup & offline",AutomationProperties.GetHelpText(input));
             NavKey(w,Key.Down,false);
-            Assert.Equal("Home",AutomationProperties.GetHelpText(input));
+            Assert.Equal("Tools",AutomationProperties.GetHelpText(input));
             input.Text="nonexistent";
             await Until(()=>Has(w,"No matching commands"));
             NavKey(w,Key.Enter,false);
@@ -596,7 +599,6 @@ public partial class WindowTests
         try
         {
             w.Show();
-            Press(w, "Open Expo");
             await Until(()=>Connection(w)=="Connected to Expo");
             Press(w,"About");
             fail=true;

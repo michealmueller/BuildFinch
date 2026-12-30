@@ -91,7 +91,7 @@ partial class MainWindow
     Control NetworkDiagnostics(Action home)
     {
         localGuide = "Network-Diagnostics";
-        var back = ActionButton("Back to Home");
+        var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
         var target = new TextBox { Text = "github.com", Watermark = "Hostname or HTTPS address", MaxLength = 512 };
         AutomationProperties.SetName(target, "Site to check");

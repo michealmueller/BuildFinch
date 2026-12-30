@@ -117,7 +117,7 @@ public partial class WindowTests
             await Until(() => Buttons(w, "Open Service Monitor").Length == 1);
             NavKey(w, Key.Enter, false);
             await Until(() => Has(w, "No services yet"));
-            NavKey(w, Key.D0);
+            NavKey(w, Key.D0, shift: true);
             Assert.Single(Buttons(w, "Open Expo"));
             Assert.Single(Buttons(w, "Updates"));
             Assert.Empty(Buttons(w, "Builds"));
@@ -247,9 +247,9 @@ public partial class WindowTests
         try
         {
             await Until(() => Has(w, "1 of 1 loaded"));
-            NavKey(w, Key.D0);
+            NavKey(w, Key.D0, shift: true);
             Assert.Single(Buttons(w, "Updates"));
-            Assert.Empty(Buttons(w, "Builds"));
+            Assert.Single(Buttons(w, "Builds"));
             Press(w, "Open Expo");
             Assert.Equal("Current page", NavHelp(w, "Dashboard"));
             NavKey(w, Key.K);
@@ -257,7 +257,7 @@ public partial class WindowTests
             await Until(() => Buttons(w, "Run Timestamp converter").Length == 1);
             NavKey(w, Key.Enter, false);
             await Until(() => Buttons(w, "Use current time").Length == 1);
-            Press(w, "Back to Home");
+            Press(w, "Back to Tools");
             Assert.Single(Buttons(w, "Open Expo"));
             Assert.True(w.RefreshTimer.IsEnabled);
         }

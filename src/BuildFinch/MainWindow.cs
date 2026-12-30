@@ -175,6 +175,7 @@ partial class MainWindow : Window
         Width = screen == null ? 1280 : Math.Clamp(screen.WorkingArea.Width / screen.Scaling - 24, MinWidth, 1280);
         Height = screen == null ? 800 : Math.Clamp(screen.WorkingArea.Height / screen.Scaling - 48, MinHeight, 800);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        RestoreWindowPlacement();
         Background = Color("#F4F7FB");
         savedFilters.Click += (_, _) => ShowFilters(savedFilters);
         var heading = LineUp("*,Auto,Auto,Auto,Auto", Label("Builds", 29, Ink, true), updated, savedFilters, compare, refresh);
@@ -200,10 +201,11 @@ partial class MainWindow : Window
         {
             masthead.IsVisible = UsingWorkbench && !configuration.Value.Frameless;
             center.Child = UsingWorkbench ? workbench : card;
-            main.Margin = UsingWorkbench ? new(14, 0) : new(30, 0);
-            top.Margin = UsingWorkbench ? new(0, 10) : new(0, 21, 0, 16);
-            top.Spacing = UsingWorkbench ? 8 : 17;
-            bottom.Height = UsingWorkbench ? 42 : 64;
+            bool tight = configuration.Value.CompactDensity;
+            main.Margin = UsingWorkbench ? new(14, 0) : new(tight ? 18 : 30, 0);
+            top.Margin = UsingWorkbench || tight ? new(0, 10) : new(0, 21, 0, 16);
+            top.Spacing = UsingWorkbench || tight ? 8 : 17;
+            bottom.Height = UsingWorkbench || tight ? 42 : 64;
         }
         main.AttachedToVisualTree += (_, _) => ApplyLayout();
         var layout = SetupNavigation(main);
@@ -216,8 +218,7 @@ partial class MainWindow : Window
         {
             if (e.Property == IsVisibleProperty) content.IsEnabled = !closePrompt.IsVisible;
         };
-        // Keep the normal layout on large displays. On scaled desktops let the
-        // user reach the entire workspace without shrinking text or controls.
+        // Use the available space after interface scaling. Scroll below the minimum layout size.
         void FitWorkspace(double width, double height)
         {
             // Frameless moves Quick search out of the sidebar and into the fixed caption.
@@ -232,9 +233,18 @@ partial class MainWindow : Window
         {
             FitWorkspace(args.NewSize.Width, args.NewSize.Height);
             FitSidebar(args.NewSize.Height);
+            bool compact = args.NewSize.Width < CompactAt;
+            if (narrow != compact && args.NewSize.Width > 0)
+            {
+                narrow = compact;
+                drawer = false;
+                LayoutSidebar();
+            }
         };
-        Content = SetupWindowFrame(workspace);
-        navigate(Section.Home);
+        scaledWorkspace.Child = workspace;
+        Content = SetupWindowFrame(scaledWorkspace);
+        if (configuration.Value.ShowHome) navigate(Section.Home);
+        AddHandler(PointerWheelChangedEvent, ZoomWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         overlay.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty) shell.IsEnabled = !overlay.IsVisible;
@@ -266,7 +276,11 @@ partial class MainWindow : Window
                 ScheduleServices();
                 _ = monitor.CheckAll();
             }
-            if (hideOnLogin && !workspaceReady) openExpo();
+            if (!startupOpened)
+            {
+                startupOpened = true;
+                if (!configuration.Value.ShowHome || hideOnLogin) openExpo();
+            }
         };
         Closing += (_, e) =>
         {
@@ -555,7 +569,7 @@ partial class MainWindow : Window
         var time = Stack(false, 4, Label(date.ToString("MMM d, yyyy"), 13), Label(date.ToString("t"), 12, Muted));
         var actions = BuildActions(b, profile);
         var star = FavoriteButton(b);
-        var row = Box(LineUp(Columns, LineUp("Auto,*", star, version), profile, badge, time, actions), "White", new(19, 14));
+        var row = Box(LineUp(Columns, LineUp("Auto,*", star, version), profile, badge, time, actions), "White", new(19, configuration.Value.CompactDensity ? 7 : 14));
         row.BorderThickness = new(0, 1, 0, 0); row.BorderBrush = Color(Line);
         return row;
     }

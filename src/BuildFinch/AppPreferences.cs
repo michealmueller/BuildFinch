@@ -45,11 +45,13 @@ record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool 
     bool StartHidden = false, bool CacheBuilds = false, bool SidebarCollapsed = false, bool AutoUpdates = true,
     bool MinimizeToTaskbar = false, bool TrayTipDismissed = false, bool BackgroundConfirmed = false,
     bool WeeklyUpdates = false, bool DownloadUpdates = true, string[]? PinnedTools = null,
-    string? DismissedRelease = null, bool Workbench = false, bool Frameless = true);
+    string? DismissedRelease = null, bool Workbench = false, bool Frameless = true,
+    int InterfaceScale = 90, bool CompactDensity = true, bool ShowHome = false);
 
 sealed class AppPreferences
 {
     public static readonly string Version = typeof(AppPreferences).Assembly.GetName().Version!.ToString(3);
+    internal static readonly int[] Scales = [75, 80, 85, 90, 95, 100, 110, 125];
     public static readonly string[] Themes = ["System", "Light", "Dark"];
     public static readonly string[] Pages = ["Home", "Builds", "Dashboard", "Downloads", "Notifications", "Settings", "Analytics", "Costs", "Favorites", "About"];
     readonly string file;
@@ -58,7 +60,7 @@ sealed class AppPreferences
     public string? Warning { get; private set; }
 
     static bool Valid(AppOptions? options) => options != null && Themes.Contains(options.Theme) &&
-        Pages.Contains(options.StartPage);
+        Pages.Contains(options.StartPage) && Scales.Contains(options.InterfaceScale);
 
     public AppPreferences(string? filename = null)
     {

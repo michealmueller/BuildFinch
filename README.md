@@ -21,11 +21,13 @@
 
 ## Find your first build
 
-1. [Install BuildFinch](wiki/Installation.md) and open **Expo** from Home.
+1. [Install BuildFinch](wiki/Installation.md) and launch the app. Expo opens automatically.
 2. Choose **Get a token** to create a personal access token in Expo. Paste it into the app and select **Connect to Expo**.
 3. Choose a project you can read. Open **Builds** to download an available package or select **Details + QR → Build logs** to investigate a failure.
 
 BuildFinch connects directly to Expo over the internet. You can browse builds without a local checkout, Expo CLI, Docker or a separate server. Treat your token like a password. The app uses your operating system’s credential store when available. To keep the token in memory, enable [session-only mode](wiki/Privacy-and-Security.md#session-mode-and-retention) and restart before connecting. Automatic downloads are disabled in this mode.
+
+Classic and Workbench start at **90%** scale with **Compact** density. Adjust both in [Settings](wiki/Settings.md). Use **Tools** for standalone utilities, or enable **Show Home page** to start there instead.
 
 [Connection guide](wiki/Getting-Started.md) · [Expo build manager](wiki/Expo-Build-Manager.md) · [Troubleshooting](wiki/Troubleshooting.md) · [All guides](wiki/Home.md) · [Release history](CHANGELOG.md)
 

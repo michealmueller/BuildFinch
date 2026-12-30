@@ -58,7 +58,9 @@ partial class MainWindow
             ("Downloads in Expo", $"{ModKey}+D"),
             ("Settings", $"{ModKey}+,"),
             ("Close a dialog or drawer", "Escape"),
-            .. Destinations.Select(d => (d.Title + (ExpoPage(d.Page) ? " in Expo" : ""), d.Shortcut))
+            ("Zoom in or out", $"{ModKey}++ / {ModKey}+- or {ModKey}+wheel"),
+            ("Reset zoom to 90%", $"{ModKey}+0"),
+            .. Destinations.Select(d => (DestinationTitle(d) + (ExpoPage(d.Page) ? " in Expo" : ""), d.Shortcut))
         ];
         void Draw()
         {

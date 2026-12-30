@@ -1,6 +1,6 @@
 # Network Diagnostics
 
-Choose **Home → Network Diagnostics** to check a connection without signing in to Expo.
+Choose **Tools → Network Diagnostics** to check a connection without signing in to Expo.
 
 ![Network Diagnostics before running a check](images/Network.png)
 

@@ -31,7 +31,7 @@ public partial class WindowTests
             Click(Assert.Single(Buttons(window, "Settings")));
             if (state == "tray")
             {
-                Assert.Single(Find<CheckBox>(window)).IsChecked = true;
+                Find<CheckBox>(window).Single(c => Equals(c.Content, "Keep running when I close the window")).IsChecked = true;
                 window.Close();
                 Press(window, "Keep running");
                 Assert.True(!window.IsVisible || window.WindowState == WindowState.Minimized);
