@@ -18,6 +18,8 @@ Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a br
 
 Open **Settings → Logs & Diagnostics**. Search by message, version or date, choose a severity, and use **Refresh logs** for new events. **Copy logs** and **Export logs** include all matching events across pages. The viewer shows up to 4,096 recent events in UTC. Select **Privacy Center → Clear diagnostic logs** to remove local events and installer traces.
 
+Routine automatic build refreshes stay out of the log. You can still see manual loads, failures and the first successful load after a connection problem.
+
 [Diagnostic sharing](Privacy-and-Security.md) is on by default in builds configured for Better Stack. Choose **Turn off sharing** in the startup notice or uncheck **Settings → Share diagnostics with BuildFinch**. This stops uploads and keeps local logs available.
 
 On Windows, **Open log folder** opens the private files for troubleshooting. Verbose installer traces can include local paths and account names. Never attach them to a public issue.

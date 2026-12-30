@@ -31,6 +31,7 @@ public sealed class DiagnosticLogTests : IDisposable
         Assert.DoesNotContain("private", text);
         Assert.DoesNotContain("fictional-token", text);
         File.AppendAllText(file.FullName, $"{DateTimeOffset.UtcNow:O} private-version Startup\n" +
+            $"{DateTimeOffset.UtcNow:O} 3.10.7 Refresh\n" +
             $"{DateTimeOffset.UtcNow:O} 3.10.7 private-event\nmalformed\n");
         var restored = new DiagnosticLog(root.FullName).Snapshot();
         Assert.Equal([DiagnosticCode.UpdateIntegrityFailure, DiagnosticCode.DownloadFailed, DiagnosticCode.ConnectionFailed],
@@ -54,7 +55,7 @@ public sealed class DiagnosticLogTests : IDisposable
         for (int i = 0; i < 7; i++)
         {
             clock.Now = clock.Now.AddDays(1);
-            log.Record(DiagnosticCode.Refresh);
+            log.Record(DiagnosticCode.BuildsLoaded);
         }
         Assert.False(File.Exists(first.FullName));
         Assert.Equal(7, log.Snapshot().Length);

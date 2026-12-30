@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.10.7</Version>
-    <PreviousRelease>3.10.6</PreviousRelease>
+    <Version>3.10.8</Version>
+    <PreviousRelease>3.10.7</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <AssemblyName>BuildFinch</AssemblyName>
     <RootNamespace>BuildFinch</RootNamespace>

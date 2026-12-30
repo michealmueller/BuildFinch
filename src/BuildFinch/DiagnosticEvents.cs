@@ -6,7 +6,7 @@ enum LogSeverity { Info, Warning, Error }
 enum DiagnosticCode
 {
     Startup, Shutdown, Crash, BackgroundException, StorageException, NetworkException,
-    ServiceCheck, DomainCheck, Refresh, BuildsLoaded, OfflineCatalog, AccessDenied, Timeout,
+    ServiceCheck, DomainCheck, BuildsLoaded, OfflineCatalog, AccessDenied, Timeout,
     InvalidResponse, ConnectionFailed, DestinationUnavailable, Verified, Canceled, IntegrityFailure,
     ArchiveUnavailable, TransferTimeout, FolderDenied, TransferInterrupted, DownloadFailed,
     CheckUpdates, UpdateAvailable, Current, UpdateUnavailable, UpdateTimeout, ReleaseRejected,
@@ -36,7 +36,6 @@ record LogMessage(string Area, string Text, LogSeverity Severity = LogSeverity.I
         DiagnosticCode.NetworkException => new("Background", "Network exception", LogSeverity.Error),
         DiagnosticCode.ServiceCheck => new("Service Monitor", "Service check completed"),
         DiagnosticCode.DomainCheck => new("Domain Health", "Check completed"),
-        DiagnosticCode.Refresh => new("Background", "Automatic refresh completed"),
         DiagnosticCode.BuildsLoaded => new("Expo", "Build list loaded"),
         DiagnosticCode.OfflineCatalog => new("Expo", "offline catalog", LogSeverity.Warning),
         DiagnosticCode.AccessDenied => new("Expo", "access denied", LogSeverity.Error),

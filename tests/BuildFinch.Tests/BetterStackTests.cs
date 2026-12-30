@@ -71,6 +71,7 @@ public sealed class BetterStackTests : IDisposable
         Assert.True(sender.ShowNotice);
         var log = new DiagnosticLog(root.FullName, sharing: sender);
         log.Record(DiagnosticCode.Startup);
+        sender.CountRefresh();
         clock.Seconds = 120;
         await sender.FlushAsync();
         sender.FlushOnExit();
@@ -84,6 +85,8 @@ public sealed class BetterStackTests : IDisposable
         Assert.True(await sender.FlushAsync());
         var body = Assert.Single(capture.Bodies);
         Assert.Contains("Startup", body);
+        using var doc = JsonDocument.Parse(body);
+        Assert.Equal(1, doc.RootElement[0].GetProperty("refresh_count").GetInt32());
         Assert.DoesNotContain("OfflineCatalog", body);
         Assert.Equal(2, log.Snapshot().Length);
     }
@@ -181,7 +184,7 @@ public sealed class BetterStackTests : IDisposable
         using (var original = Create(new())) original.DismissNotice();
         using var sender = Create(capture);
         var log = new DiagnosticLog(root.FullName, sharing: sender);
-        log.Record(DiagnosticCode.Refresh);
+        log.Record(DiagnosticCode.BuildsLoaded);
         var request = sender.FlushAsync();
         await capture.HoldRequest.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         Assert.True(sender.SetEnabled(false));
@@ -199,7 +202,7 @@ public sealed class BetterStackTests : IDisposable
         using var sender = Create(capture);
         Assert.True(sender.SetEnabled(true));
         var log = new DiagnosticLog(root.FullName, sharing: sender);
-        for (int i = 0; i < 80; i++) log.Record(DiagnosticCode.Refresh);
+        for (int i = 0; i < 80; i++) log.Record(DiagnosticCode.BuildsLoaded);
         Assert.False(await sender.FlushAsync());
         using var doc = JsonDocument.Parse(Assert.Single(capture.Bodies));
         Assert.Equal(64, doc.RootElement.GetArrayLength());
@@ -210,10 +213,98 @@ public sealed class BetterStackTests : IDisposable
         Assert.Equal(2, capture.Bodies.Count);
         Assert.Equal(81, log.Snapshot().Length);
     }
+
+    [Fact]
+    public async Task RefreshCountsWaitForRegularEventsAndAreAttachedOnlyOnce()
+    {
+        var capture = new CaptureIngestion();
+        using var sender = Create(capture);
+        Assert.True(sender.SetEnabled(true));
+        var log = new DiagnosticLog(root.FullName, sharing: sender);
+        for (int i = 0; i < 80; i++) sender.CountRefresh();
+        await sender.FlushAsync();
+        Assert.Empty(capture.Bodies);
+        Assert.True(await sender.TestAsync());
+        Assert.DoesNotContain("refresh_count", Assert.Single(capture.Bodies));
+        log.Record(DiagnosticCode.DashboardOpened);
+        log.Record(DiagnosticCode.ConnectionFailed);
+        Assert.True(await sender.FlushAsync());
+        using var doc = JsonDocument.Parse(capture.Bodies[1]);
+        var events = doc.RootElement.EnumerateArray().ToArray();
+        Assert.Equal(["DashboardOpened", "ConnectionFailed"], events.Select(e => e.GetProperty("code").GetString()));
+        Assert.Equal(80, Assert.Single(events, e => e.TryGetProperty("refresh_count", out _))
+            .GetProperty("refresh_count").GetInt32());
+        log.Record(DiagnosticCode.BuildsLoaded);
+        Assert.True(await sender.FlushAsync());
+        Assert.DoesNotContain("refresh_count", capture.Bodies[2]);
+    }
+
+    [Fact]
+    public void ClearingOrDisablingSharingDiscardsRefreshCountsBeforeShutdown()
+    {
+        var capture = new CaptureIngestion();
+        using var sender = Create(capture);
+        Assert.True(sender.SetEnabled(true));
+        var log = new DiagnosticLog(root.FullName, sharing: sender);
+        sender.CountRefresh();
+        Assert.True(sender.SetEnabled(false));
+        sender.CountRefresh();
+        Assert.True(sender.SetEnabled(true));
+        log.Record(DiagnosticCode.HomeOpened);
+        sender.FlushOnExit();
+        Assert.DoesNotContain("refresh_count", Assert.Single(capture.Bodies));
+        sender.CountRefresh();
+        log.Clear();
+        sender.CountRefresh();
+        log.Record(DiagnosticCode.Shutdown);
+        sender.FlushOnExit();
+        using var doc = JsonDocument.Parse(capture.Bodies[1]);
+        var shutdown = Assert.Single(doc.RootElement.EnumerateArray());
+        Assert.Equal("Shutdown", shutdown.GetProperty("code").GetString());
+        Assert.Equal(1, shutdown.GetProperty("refresh_count").GetInt32());
+    }
 }
 
 public partial class WindowTests
 {
+    [AvaloniaFact]
+    public async Task RoutineAutoRefreshStaysOutOfLogsButFailuresAndRecoveryAreRecorded()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var capture = new CaptureIngestion();
+        using var sender = BetterStack.Create(dir.FullName, CaptureIngestion.Host, CaptureIngestion.Token, capture)!;
+        Assert.True(sender.SetEnabled(true));
+        var log = new DiagnosticLog(dir.FullName, sharing: sender);
+        bool fail = false;
+        var w = new MainWindow(new FixtureClient(_ => fail ? throw new HttpRequestException() : new("expo", "mobile", [Item()])),
+            store: new Favorites(dir.FullName), historyFile: Path.Combine(dir.FullName, "downloads.json"),
+            settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")), log: log);
+        try
+        {
+            w.Show();
+            await Until(() => log.Snapshot().Any(e => e.Code == DiagnosticCode.BuildsLoaded));
+            log.Clear();
+            await w.AutoRefresh();
+            await w.AutoRefresh();
+            await sender.FlushAsync();
+            Assert.Empty(capture.Bodies);
+            Assert.Empty(log.Snapshot());
+            Assert.Empty(DiagnosticLog.Files(dir.FullName));
+            fail = true;
+            await w.AutoRefresh();
+            fail = false;
+            await w.AutoRefresh();
+            Assert.Equal([DiagnosticCode.BuildsLoaded, DiagnosticCode.ConnectionFailed], log.Snapshot().Select(e => e.Code));
+            Assert.True(await sender.FlushAsync());
+            using var doc = JsonDocument.Parse(Assert.Single(capture.Bodies));
+            var events = doc.RootElement.EnumerateArray().ToArray();
+            Assert.Equal(["ConnectionFailed", "BuildsLoaded"], events.Select(e => e.GetProperty("code").GetString()));
+            Assert.Equal("error", events[0].GetProperty("level").GetString());
+            Assert.Equal(2, events[1].GetProperty("refresh_count").GetInt32());
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

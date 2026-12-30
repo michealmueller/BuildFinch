@@ -199,6 +199,7 @@ public partial class WindowTests
                 Assert.Equal(Pages[i],Assert.Single(Pages,name=>NavHelp(w,name)?.StartsWith("Current page")==true));
             }
             Assert.True(Has(w,"What’s new in 3.10"));
+            Assert.True(Has(w,"Routine automatic refreshes no longer fill your logs."));
             Press(w,"Back to settings");
             Assert.Equal("Current page",NavHelp(w,"Settings"));
         }

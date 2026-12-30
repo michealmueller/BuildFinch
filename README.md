@@ -39,18 +39,18 @@ You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health
 
 Use [Settings → Logs & Diagnostics](wiki/Settings.md#review-activity-and-errors) to search, filter or export recent activity and errors. Builds configured for Better Stack [share new activity and error events by default](wiki/Privacy-and-Security.md#diagnostic-sharing). Choose **Turn off sharing** in the startup notice or uncheck **Share diagnostics with BuildFinch** in Settings. Raw Windows installer traces stay local.
 
-## Install BuildFinch 3.10.7
+## Install BuildFinch 3.10.8
 
-**Updating from 3.10.2 through 3.10.6?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
+**Updating from 3.10.2 through 3.10.7?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.7-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.7-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.7-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.7-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.8-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.8-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.8-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.8-osx-x64.pkg | /Applications/BuildFinch.app |
 
 Use the MSI for standalone Windows installations. The unsigned MSIX is for Partner Center submission. Microsoft Store manages updates for the Store edition. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
