@@ -2,6 +2,10 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.6 About BuildFinch
+
+- The About page explains how BuildFinch helps you manage Expo builds and links directly to the source code on GitHub. Buttons wrap to fit narrower windows.
+
 ## 3.10.5 Expo-first workspace
 
 - Expo opens automatically and uses your saved connection when available. Standalone utilities remain available under **Tools**. Enable **Show Home page** in Settings to start with the toolbox.

@@ -35,18 +35,18 @@ Classic and Workbench start at **90%** scale with **Compact** density. Adjust bo
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch 3.10.5
+## Install BuildFinch 3.10.6
 
-**Updating from 3.10.2, 3.10.3 or 3.10.4?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
+**Updating from 3.10.2 through 3.10.5?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.5-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.5-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.5-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.5-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.6-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.6-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.6-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.6-osx-x64.pkg | /Applications/BuildFinch.app |
 
 Use the MSI for standalone Windows installations. The unsigned MSIX is for Partner Center submission. Microsoft Store manages updates for the Store edition. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 
