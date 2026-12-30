@@ -239,7 +239,9 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.7/);
+  const project = readFileSync(new URL('src/BuildFinch/BuildFinch.csproj', root), 'utf8');
+  const version = project.match(/<Version>(\d+\.\d+\.\d+)<\/Version>/)[1];
+  assert.ok(readFileSync(signing, 'utf8').includes('What’s signed in ' + version + '</h2>'));
 });
 
 test('both tours have unique previews and one initial selection each', () => {

@@ -2,6 +2,11 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.8 Quieter refresh logs
+
+- Routine automatic build refreshes no longer add a line to Logs & Diagnostics or exported logs. Manual loads, failures and recoveries remain visible.
+- When sharing is on, BuildFinch includes a count of successful automatic refreshes with the next regular batch of events. Clearing diagnostic logs or turning off sharing discards the unsent count.
+
 ## 3.10.7 Windows installer dialogs and diagnostics
 
 - Windows Setup now includes the standard error and files-in-use dialogs to address error 2803 during upgrades.

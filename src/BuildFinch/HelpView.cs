@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Windows Setup now includes error and files-in-use dialogs. Search and export recent events under Logs & Diagnostics. Configured builds share activity and errors with Better Stack by default. Turn sharing off in Settings.";
+    const string ReleaseHighlights = "Routine automatic refreshes no longer fill your logs. Failures and recoveries stay visible. When diagnostic sharing is on, BuildFinch sends a refresh count with the next batch of events.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

@@ -415,7 +415,7 @@ partial class MainWindow : Window
             }
             else notice.Text = "Offline · Browsing saved builds. Refresh to reconnect.";
             if (!automatic || recovering) sessionLog.Connection(cached: offline);
-            else sessionLog.History.Record(DiagnosticCode.Refresh);
+            else sessionLog.History.Sharing?.CountRefresh();
             Publish(batch);
             if (UsingWorkbench && !append && !automatic && inlineLog != null) reloadInspector = true;
             Render(append || automatic);

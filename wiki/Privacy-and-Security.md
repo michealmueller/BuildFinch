@@ -28,6 +28,8 @@ Sharing is on by default in builds configured for Better Stack. Choose **Turn of
 
 While sharing is on, new screen visits, feature activity and error categories go directly to Better Stack over HTTPS for the maintainers to review. The service receives your IP address. Events include a UTC time, category, code, fixed message, severity, app version and OS family. BuildFinch excludes project and device IDs, credentials, private addresses, raw logs and exception text. No saved history is uploaded. **Send test event** sends a synthetic message immediately.
 
+While sharing is on, BuildFinch counts successful routine build refreshes in memory. It includes the total once with the next regular batch of events, which may be when you quit. Clearing diagnostic logs or turning off sharing discards the unsent count.
+
 Turning sharing off stops new submissions and discards queued events. BuildFinch remembers your choice across restarts and upgrades in the same profile. Settings backups exclude the choice. Clearing local logs keeps your preference and leaves previously submitted events unchanged. Session-only mode disables sharing and disk logging. See the [privacy policy](https://michealmueller.github.io/BuildFinch/privacy/) for storage and retention.
 
 Cleanup keeps credentials, service definitions, preferences, favorites, projects, budgets, update files, downloads and exports. Some categories retain a settings file even after history is cleared. Storage totals exclude system credential storage and files outside the app profile.

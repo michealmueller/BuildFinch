@@ -1,6 +1,8 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace BuildFinch;
@@ -10,11 +12,16 @@ namespace BuildFinch;
 sealed class BetterStack : IDisposable
 {
     sealed record Preference(string Host, DateTimeOffset Since, bool Enabled, bool ShowNotice);
+    static readonly JsonSerializerOptions PayloadOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
     readonly LocalFile<Preference> choice;
     readonly TimeProvider clock;
     readonly HttpClient http;
     readonly Uri endpoint;
     readonly Queue<DiagnosticEntry> pending = new();
+    int refreshCount;
     readonly Timer timer;
     CancellationTokenSource? enabled;
     DateTimeOffset since;
@@ -92,7 +99,7 @@ sealed class BetterStack : IDisposable
     void Stop()
     {
         timer.Change(Timeout.Infinite, Timeout.Infinite);
-        pending.Clear();
+        DiscardPending();
         enabled?.Cancel();
         enabled?.Dispose();
         enabled = null;
@@ -121,7 +128,22 @@ sealed class BetterStack : IDisposable
         }
     }
 
-    public void DiscardPending() { lock (pending) pending.Clear(); }
+    // A successful background poll never creates a log row or triggers an upload.
+    // Carry the total on one event in the next ordinary batch, including shutdown.
+    public void CountRefresh()
+    {
+        lock (pending)
+            if (enabled != null) refreshCount++;
+    }
+
+    public void DiscardPending()
+    {
+        lock (pending)
+        {
+            pending.Clear();
+            refreshCount = 0;
+        }
+    }
 
     public void FlushOnExit()
     {
@@ -144,8 +166,9 @@ sealed class BetterStack : IDisposable
                 waitingForNotice = false;
             }
             var batch = pending.ToArray();
-            pending.Clear();
-            return sending = PostAsync(batch, enabled.Token);
+            var refreshes = refreshCount;
+            DiscardPending();
+            return sending = PostAsync(batch, enabled.Token, refreshes);
         }
     }
 
@@ -158,20 +181,22 @@ sealed class BetterStack : IDisposable
         }
     }
 
-    async Task<bool> PostAsync(DiagnosticEntry[] batch, CancellationToken token)
+    async Task<bool> PostAsync(DiagnosticEntry[] batch, CancellationToken token, int refreshes = 0)
     {
         try
         {
             var platform = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux";
             object payload = batch.Length == 0
                 ? new { message = "BuildFinch test event", level = "info", version = AppPreferences.Version, platform }
-                : batch.Select(item => new
+                : batch.Select((item, index) => new
                 {
                     dt = item.Time.UtcDateTime, message = item.Message.Text, area = item.Message.Area,
                     level = item.Message.Severity.ToString().ToLowerInvariant(),
-                    code = item.Code.ToString(), version = AppPreferences.Version, platform
+                    code = item.Code.ToString(), version = AppPreferences.Version, platform,
+                    refresh_count = index == batch.Length - 1 && refreshes > 0 ? refreshes : (int?)null
                 }).ToArray();
-            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = JsonContent.Create(payload) };
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+                { Content = JsonContent.Create(payload, options: PayloadOptions) };
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
             return response.IsSuccessStatusCode;
