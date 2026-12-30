@@ -62,6 +62,14 @@ See [Contributing](CONTRIBUTING.md) for code and documentation changes.
 
 Edit [wiki/](wiki/) and submit a pull request. The [documentation workflow](docs/WIKI.md) publishes reviewed guides to GitHub Wiki and GitHub Pages.
 
+## Support BuildFinch
+
+BuildFinch is free and open source. If it saves you time, you can
+[leave a tip on Cash App](https://cash.app/$MichealMueller420) or scan the code below.
+Check that the recipient is **`$MichealMueller420`** before sending.
+
+<a href="https://cash.app/$MichealMueller420"><img src="docs/cash-app.png" width="185" height="185" alt="Scan to tip $MichealMueller420 on Cash App"></a>
+
 ## Working with the source
 
 Open [BuildFinch.slnx](BuildFinch.slnx) or run `dotnet build` at the repository root. Start the app with `dotnet run --project src/BuildFinch`. Use the .NET 10 SDK or see [SDK compatibility](docs/TESTING.md).
