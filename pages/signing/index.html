@@ -17,9 +17,9 @@
   <main class="policy wrap">
     <p class="kicker">BuildFinch</p>
     <h1>Code signing policy</h1>
-    <p>BuildFinch signs the list of files used for in-app updates. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
+    <p>BuildFinch signs the update manifest and, starting with 3.10.11, the checksum list for manual downloads. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
 
-    <h2>What’s signed in 3.10.10</h2>
+    <h2>What’s signed in 3.10.11</h2>
     <p><b>Windows</b> · The MSI has no Authenticode publisher signature. Use the x64 MSI for standalone Windows installations. Any unsigned MSIX on GitHub is for Partner Center submission only.</p>
     <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
     <p><b>Linux</b> · The signed update manifest includes the size and SHA-256 checksum of the x64 archive.</p>
@@ -27,6 +27,15 @@
 
     <h2>How to check a manual download</h2>
     <p>Open the <a href="https://github.com/michealmueller/BuildFinch/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The checksum list covers the MSI, both macOS packages and the Linux archive.</p>
+    <h3>1. Verify the checksum list</h3>
+    <p>Starting with 3.10.11, also download <code>SHA256SUMS.txt.sig</code> from that release. Save the <a href="buildfinch.pem" download>BuildFinch public key</a> as <code>buildfinch.pem</code> in the same folder. Keep the original file names and line endings. For earlier releases, skip to step 2. Those releases have no separate checksum signature.</p>
+    <p>On Windows, macOS or Linux with OpenSSL installed, run each command separately. Compare the SHA-256 fingerprint of the DER public key with a trusted copy, such as one you recorded from a trusted source checkout. A fingerprint from the same download site alone cannot protect against that site being compromised.</p>
+    <p><code>openssl pkey -pubin -in buildfinch.pem -outform DER -out buildfinch.der</code><br>
+    <code>openssl dgst -sha256 buildfinch.der</code></p>
+    <p>Expected SHA-256 fingerprint<br><code style="overflow-wrap:anywhere">29B44CB143ACD04C9579E705DE6FE23F2329EB198DC5BC792A50F6F08F3F1B3D</code></p>
+    <p>After confirming the fingerprint, run <code>openssl dgst -sha256 -verify buildfinch.pem -signature SHA256SUMS.txt.sig SHA256SUMS.txt</code></p>
+    <p>Continue only if OpenSSL reports <b>Verified OK</b>. Stop if the key, signature or verification result is missing or unexpected.</p>
+    <h3>2. Check your package</h3>
     <p>In the download folder, replace <code>FILE</code> with the package filename in the command for your system.</p>
     <p><b>Windows PowerShell</b> · <code>Get-FileHash -Algorithm SHA256 "FILE"</code><br>
       <b>macOS Terminal</b> · <code>shasum -a 256 "FILE"</code><br>

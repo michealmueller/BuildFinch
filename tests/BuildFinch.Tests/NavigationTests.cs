@@ -199,6 +199,7 @@ public partial class WindowTests
                 Assert.Equal(Pages[i],Assert.Single(Pages,name=>NavHelp(w,name)?.StartsWith("Current page")==true));
             }
             Assert.True(Has(w,"What’s new in 3.10"));
+            Assert.True(Has(w,"BuildFinch now signs SHA256SUMS.txt for manual downloads."));
             Assert.True(Has(w,"Details + QR now shows build settings beside the QR code."));
             Assert.True(Has(w,"BuildFinch now builds all four desktop packages in parallel."));
             Assert.True(Has(w,"Routine automatic refreshes no longer fill your logs."));

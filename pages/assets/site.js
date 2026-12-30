@@ -8,7 +8,12 @@ export function releaseLinks(release, targets) {
   const prefix = 'BuildFinch-';
   const files = targets.map(target => prefix + tag + '-' + target);
   const names = release.assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name);
-  if (![...files, 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'].every(file => names.includes(file))) return;
+  const required = [...files, 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
+  const [major, minor, patch] = tag.split('.').map(Number);
+  if (major > 3 || (major === 3 && (minor > 10 || (minor === 10 && patch >= 11)))) {
+    required.push('SHA256SUMS.txt.sig');
+  }
+  if (!required.every(file => names.includes(file))) return;
   return files.map(file => releases + '/download/' + tag + '/' + file);
 }
 

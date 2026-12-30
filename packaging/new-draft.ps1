@@ -57,7 +57,7 @@ Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, 
 
 The unsigned MSIX is for Microsoft Store submission through Partner Center only. Store installations receive updates through Microsoft Store.
 
-The update manifest is signed. The Windows MSI and macOS PKGs lack OS publisher signatures. The Mac apps are ad hoc signed and the installers are unnotarized. Strict publisher mode blocks these installers.
+The update manifest and SHA256SUMS.txt are signed. See the [manual verification guide](https://michealmueller.github.io/BuildFinch/signing/) before installing. The Windows MSI and macOS PKGs lack OS publisher signatures. The Mac apps are ad hoc signed and the installers are unnotarized. Strict publisher mode blocks these installers.
 "@
     $draft = Add-GitHub 'releases' @{tag_name=$version;target_commitish=$sha;name="BuildFinch $version";body=$body;draft=$true;prerelease=$false}
 }
@@ -76,4 +76,4 @@ foreach ($file in (@(Get-ChildItem -LiteralPath $Directory -File) + $store)) {
     if ($asset.digest -ne "sha256:$((Get-FileHash -LiteralPath $file.FullName).Hash)") { throw "Draft mismatch for $($file.Name)." }
 }
 Assert-ReleaseDraft (Read-GitHub "releases/$id") $version $Directory $store.FullName $StoreSha256
-Write-Output "Verified eight files for draft $version. Review and publish at https://github.com/michealmueller/BuildFinch/releases"
+Write-Output "Verified nine files for draft $version. Review and publish at https://github.com/michealmueller/BuildFinch/releases"

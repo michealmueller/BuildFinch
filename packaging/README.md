@@ -1,6 +1,6 @@
 # Desktop packaging
 
-Version 3.10.10 pins 3.10.9 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+Version 3.10.11 pins 3.10.10 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
 
 ## Optional Better Stack ingestion
 
@@ -76,8 +76,8 @@ creating a key or submitting a package. Run the platform checks before signing.
 The release scripts require publisher signatures by default. While publisher
 credentials are unavailable, explicitly pass `-AllowUnsignedInstallers` to
 the release readiness check, signed verification and every release check.
-This permits missing OS signatures only. The release still requires a valid
-BuildFinch signature. Disclose the unsigned installers in release notes.
+This permits missing OS signatures only. The release still requires valid
+BuildFinch signatures on both the manifest and the checksum list. Disclose the unsigned installers in release notes.
 Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
 ## Microsoft Store MSIX
@@ -150,18 +150,23 @@ and attempt. CI never reads Expo credentials. The interactive tray test stays lo
 When the project version increases from the first parent, the workflow checks
 the previous stable release and compares upgrade metadata for compatible versions starting with 3.10.2. A fresh
 runner downloads the exact artifact ID, recomputes the manifest and checksums,
-checks the signing key against actions-public-key.txt and signs the original
-manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
-64 bytes. Only that signing step receives BUILDFINCH_UPDATE_SIGNING_KEY from
+compares both files byte for byte and checks the signing key against
+`actions-public-key.txt`. It signs both files with ECDSA P-256 and SHA-256.
+The updater still uses the 64-byte P1363 signature in `updates.json.sig`.
+Starting with 3.10.11, `SHA256SUMS.txt.sig` uses DER encoding for OpenSSL.
+Preserve the ASCII checksum list with LF line endings exactly as downloaded.
+The [verification guide](https://michealmueller.github.io/BuildFinch/signing/)
+provides the public key and its SHA-256 fingerprint over the DER SubjectPublicKeyInfo.
+Only that signing step receives BUILDFINCH_UPDATE_SIGNING_KEY from
 the main-only update-signing environment. Never expose the key to PRs or build
 tools. Rotating or losing it requires a new trusted transition or manual updates.
 
 The draft job has release write access and no signing key. It verifies the
-seven standalone files and successful main Secret scan, downloads the raw MSIX
+eight standalone files and successful main Secret scan, downloads the raw MSIX
 by the Store job's artifact ID and checks its SHA-256 before creating a tag.
-It labels the MSIX for Partner Center and compares all eight uploaded digests.
+It labels the MSIX for Partner Center and compares all nine uploaded digests.
 Use that result for routine releases. If independent verification is needed,
-pass the seven standalone files in
+pass the eight standalone files in
 `-Directory`, the separate MSIX path in `-StorePackage` and the Store job's
 SHA-256 in `-StoreSha256` to `test-release.ps1` with `-DraftId`. The user reviews
 and publishes in GitHub Releases. A draft alone does not trigger app updates.
@@ -175,7 +180,7 @@ Run `./packaging/test-signing.ps1` to test the signing command sequence, timesta
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **Updates → Update settings → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
-For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.10-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
+For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.11-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
 
 ```json
 {"product":"BuildFinch","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}

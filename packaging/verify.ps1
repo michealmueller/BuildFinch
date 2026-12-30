@@ -214,9 +214,6 @@ try {
     }
     Write-Output "Linux x64 $version archive verified."
     Write-Output 'Verified the BuildFinch license in all four packages.'
-    Get-FileHash "$base-win-x64.msi","$base-osx-arm64.pkg","$base-osx-x64.pkg",$linux |
-        ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
-        Set-Content -LiteralPath "$out/SHA256SUMS.txt" -Encoding ascii
     $pins = $null
     if ($SignUpdates -or $CheckPublishers) {
         $previous = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup.PreviousRelease

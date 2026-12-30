@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Details + QR now shows build settings beside the QR code. Select the code to enlarge it, then press Escape to return. Expand Timing or Source & build ID for more information.";
+    const string ReleaseHighlights = "BuildFinch now signs SHA256SUMS.txt for manual downloads. Follow the signing guide to verify the signature before comparing your installer’s checksum. In-app updates continue to verify the signed update manifest automatically.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

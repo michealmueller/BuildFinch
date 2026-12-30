@@ -1,7 +1,7 @@
 // Requires Node.js 22.7+ and PowerShell 7. Run node --test tests/site.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -21,7 +21,7 @@ const downloads = new URL('downloads/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
 const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
-const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
+const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig', 'SHA256SUMS.txt.sig'];
 const assets = names.map(name => ({ name, size: 123, state: 'uploaded', browser_download_url: 'https://example.org' }));
 const release = { tag_name: '4.0.1', assets };
 
@@ -29,6 +29,19 @@ test('four desktop downloads follow the stable release on the project origin', (
   assert.deepEqual(files, expected);
   assert.deepEqual(releaseLinks(release, files), expected.map(file =>
     'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/BuildFinch-4.0.1-' + file));
+});
+
+test('require the uploaded checksum signature starting with 3.10.11', () => {
+  for (const tag of ['3.10.10', '3.10.11', '3.11.0', '4.0.0']) {
+    const filesForTag = assets.map(a => ({ ...a, name: a.name.replace('4.0.1', tag) }));
+    const links = list => releaseLinks({ tag_name: tag, assets: list }, files);
+    assert.equal(links(filesForTag).length, 4);
+    assert.equal(Boolean(links(filesForTag.slice(0, -1))), tag === '3.10.10');
+    if (tag !== '3.10.10') {
+      filesForTag.at(-1).size = 0;
+      assert.equal(links(filesForTag), undefined);
+    }
+  }
 });
 
 test('download links reject another product with the same version', () => {
@@ -49,7 +62,7 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
 test('downloads page offers the same four packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
-  assert.match(page, /src="\.\.\/assets\/site\.js\?v=3101"/);
+  assert.match(page, /src="\.\.\/assets\/site\.js\?v=31011"/);
   assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), expected);
   for (const content of [html, page, readFileSync(signing, 'utf8')]) {
     assert.match(content, /(?:lack|no)(?: Authenticode)? publisher signature/);
@@ -237,6 +250,16 @@ test('monitoring previews link to guides and release links stay current', () => 
     assert.doesNotMatch(content, /whats-new|releases\/tag\/|3\.7\.4/);
     assert.ok(content.includes('releases/latest" data-version'));
   }
+});
+
+test('manual verification uses the updater public key and its SHA-256 fingerprint', () => {
+  const pem = readFileSync(new URL('buildfinch.pem', signing));
+  const der = createPublicKey(pem).export({ type: 'spki', format: 'der' });
+  const pin = readFileSync(new URL('src/BuildFinch/Updates/actions-public-key.txt', root), 'utf8').trim();
+  assert.equal(der.toString('base64'), pin);
+  const guide = readFileSync(signing, 'utf8');
+  assert.ok(guide.includes(createHash('sha256').update(der).digest('hex').toUpperCase()));
+  assert.ok(guide.includes('openssl dgst -sha256 -verify buildfinch.pem -signature SHA256SUMS.txt.sig SHA256SUMS.txt'));
 });
 
 test('signing guidance identifies the release it covers', () => {

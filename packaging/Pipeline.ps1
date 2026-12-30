@@ -79,26 +79,27 @@ function Get-PreviousPackages([string]$Directory, [string]$Previous) {
     }
 }
 
-function Assert-BuildArtifact([string]$Directory, [string]$Version) {
+function Assert-BuildArtifact([string]$Directory, [string]$Version, [switch]$PassThru) {
     $names = Get-PackageNames $Version
     $files = @(Get-ChildItem -Force -LiteralPath $Directory)
     $expected = $names + @('SHA256SUMS.txt','updates.json')
     if ($files.Count -ne 6 -or ($files | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
         throw 'Expected exactly six regular build files.'
     }
-    $checks = @(Get-Content -LiteralPath "$Directory/SHA256SUMS.txt")
-    foreach ($name in $names) {
-        $hash = (Get-FileHash -LiteralPath "$Directory/$name").Hash
-        if ($checks.Count -ne 4 -or "$hash  $name" -cnotin $checks) { throw "Build checksum mismatch for $name." }
-    }
-    # Only sign the canonical manifest regenerated from the exact downloaded bytes.
+    # Regenerate both signing inputs from the four downloaded packages.
     . "$PSScriptRoot/UpdateManifest.ps1"
     $expectedBytes = New-ManifestBytes -Directory $Directory -Version $Version
+    $checks = New-ChecksumBytes $expectedBytes
+    if (![Linq.Enumerable]::SequenceEqual($checks, [IO.File]::ReadAllBytes("$Directory/SHA256SUMS.txt"))) {
+        throw 'Build checksum mismatch.'
+    }
     $actual = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json'))
     if (![Linq.Enumerable]::SequenceEqual([byte[]]$expectedBytes, $actual)) { throw 'Build manifest mismatch.' }
+    if ($PassThru) { return @{ Manifest = $expectedBytes; Checksums = $checks } }
 }
 
-function New-PipelineSignature([byte[]]$Bytes, [string]$PublicKey, [string]$Secret) {
+function New-PipelineSignature([byte[]]$Bytes, [string]$PublicKey, [string]$Secret,
+    [Security.Cryptography.DSASignatureFormat]$Format = 'IeeeP1363FixedFieldConcatenation') {
     $key = [Security.Cryptography.ECDsa]::Create()
     try {
         $private = [Convert]::FromBase64String($Secret)
@@ -110,9 +111,9 @@ function New-PipelineSignature([byte[]]$Bytes, [string]$PublicKey, [string]$Secr
                 throw 'The signing secret does not match the application.'
             }
         } finally { [Security.Cryptography.CryptographicOperations]::ZeroMemory($private) }
-        $signature = $key.SignData($Bytes, [Security.Cryptography.HashAlgorithmName]::SHA256)
-        if ($signature.Length -ne 64 -or !$key.VerifyData($Bytes, $signature, [Security.Cryptography.HashAlgorithmName]::SHA256)) {
-            throw 'Invalid manifest signature.'
+        $signature = $key.SignData($Bytes, [Security.Cryptography.HashAlgorithmName]::SHA256, $Format)
+        if (!$key.VerifyData($Bytes, $signature, [Security.Cryptography.HashAlgorithmName]::SHA256, $Format)) {
+            throw 'Invalid release signature.'
         }
         return ,$signature
     } finally { $key.Dispose() }

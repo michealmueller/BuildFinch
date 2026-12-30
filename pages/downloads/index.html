@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="../assets/finch.svg">
   <link rel="stylesheet" href="../assets/site.css">
-  <script type="module" src="../assets/site.js?v=3101"></script>
+  <script type="module" src="../assets/site.js?v=31011"></script>
 </head>
 <body>
   <header><div class="bar wrap">
@@ -34,7 +34,7 @@
     <section class="policy wrap">
       <h2>Code signing policy</h2>
       <p>The current Windows MSI has no publisher signature. The macOS installers lack Developer ID signatures and Apple notarization.</p>
-      <p>Before installing, compare your file’s SHA-256 checksum with the entry in <code>SHA256SUMS.txt</code> from the same release. Our <a href="../signing/">code signing policy</a> includes commands for each platform and explains how BuildFinch verifies in-app updates.</p>
+      <p>For 3.10.11 and later, verify <code>SHA256SUMS.txt.sig</code> before comparing your file’s SHA-256 checksum with the entry in <code>SHA256SUMS.txt</code> from the same release. Our <a href="../signing/">code signing policy</a> includes commands for each platform and explains how BuildFinch verifies in-app updates.</p>
       <h2>Installation</h2>
       <p>Quit any running copy of BuildFinch, including the tray app. On Windows, run the MSI. On macOS, choose the package for your Mac’s processor and open the PKG. On Linux, extract the archive and run <code>./BuildFinch/BuildFinch</code>.</p>
       <p><a href="../#guide">Connect your first Expo project</a></p>

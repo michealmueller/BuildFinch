@@ -154,18 +154,20 @@ jobs:
         with:
           artifact-ids: ${{ needs.installers.outputs.packages }}
           path: dist/artifact
-      - name: Verify the pinned key and sign the release manifest
+      - name: Verify the pinned key and sign the manifest and checksums
         shell: pwsh
         env:
           BUILDFINCH_UPDATE_SIGNING_KEY: ${{ secrets.QUANTUMOPS_UPDATE_SIGNING_KEY }}
         run: ./packaging/sign-artifact.ps1 -Directory (Resolve-Path dist/artifact).Path
-      - name: Save detached signature
+      - name: Save detached signatures
         if: needs.installers.outputs.mode == 'draft'
         id: signature
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signature-${{ github.sha }}-${{ github.run_attempt }}
-          path: dist/artifact/updates.json.sig
+          path: |
+            dist/artifact/updates.json.sig
+            dist/artifact/SHA256SUMS.txt.sig
           if-no-files-found: error
           retention-days: 7
 

@@ -35,7 +35,12 @@ try {
         [IO.File]::WriteAllText("$dir/$name",$rid)
         @{ platform=$rid; name=$name; size=$rid.Length; sha256=(Get-FileHash "$dir/$name").Hash }
     }
-    $files | ForEach-Object { "$($_.sha256)  $($_.name)" } | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
+    $lines = $files | ForEach-Object { "$($_.sha256)  $($_.name)" }
+    $checks = [Text.Encoding]::ASCII.GetBytes(($lines -join "`n") + "`n")
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt",$checks)
+    $checksumSignature = $testSigner.SignData($checks, [Security.Cryptography.HashAlgorithmName]::SHA256,
+        [Security.Cryptography.DSASignatureFormat]::Rfc3279DerSequence)
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$checksumSignature)
     $listing = @{product='BuildFinch'; version=$version; files=$files; targets=$files.platform} | ConvertTo-Json -Depth 5
     [IO.File]::WriteAllText("$dir/updates.json",$listing)
     $signature = $testSigner.SignData([Text.Encoding]::UTF8.GetBytes($listing),[Security.Cryptography.HashAlgorithmName]::SHA256)
@@ -51,7 +56,7 @@ try {
     $msix=@{name=(Split-Path $store -Leaf); state='uploaded'; size=5; digest="sha256:$storeHash"}
     $draft = @{ draft=$true; prerelease=$false; tag_name=$version; assets=$assets }
     function Test-Draft { Assert-ReleaseDraft $draft $version $dir $store $storeHash }
-    Assert-Refused { Test-Draft } 'eight assets'
+    Assert-Refused { Test-Draft } 'nine assets'
     $draft.assets=$assets + $msix
     Test-Draft
     Assert-Refused { Get-VerifiedStorePackage $store '8.0.0' $storeHash } 'Unexpected Store MSIX'
@@ -60,7 +65,7 @@ try {
     Assert-Refused { Test-Draft } 'Draft does not match'
     $msix.state='uploaded'
     $draft.assets=$assets + $msix + $msix
-    Assert-Refused { Test-Draft } 'eight assets'
+    Assert-Refused { Test-Draft } 'nine assets'
     $draft.assets=$assets + $msix
     Write-Output 'Passed complete signed release and matching draft'
     $draft.assets[0].digest = 'sha256:wrong'
@@ -83,10 +88,25 @@ try {
     [IO.File]::WriteAllText("$dir/$($files[0].name)",'tamper!')
     Assert-Refused { Test-Bundle } 'Invalid release file'
     [IO.File]::WriteAllText("$dir/$($files[0].name)",$files[0].platform)
-    [IO.File]::WriteAllText("$dir/SHA256SUMS.txt",'bad')
-    Assert-Refused { Test-Bundle } 'Incomplete checksum list'
+    # Even a valid signature cannot authorize checksums that disagree with the packages.
+    $wrong = [Text.Encoding]::ASCII.GetBytes([Text.Encoding]::ASCII.GetString($checks).Replace($files[0].sha256, ('0' * 64)))
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt",$wrong)
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig", $testSigner.SignData($wrong,
+        [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.DSASignatureFormat]::Rfc3279DerSequence))
+    Assert-Refused { Test-Bundle } 'Invalid release file'
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$checksumSignature)
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt",$checks)
+    [IO.File]::AppendAllText("$dir/SHA256SUMS.txt","`n")
+    Assert-Refused { Test-Bundle } 'Invalid checksum signature'
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt",$checks)
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$signature)
+    Assert-Refused { Test-Bundle } 'Invalid checksum signature'
+    [IO.File]::Delete("$dir/SHA256SUMS.txt.sig")
+    Assert-Refused { Test-Bundle } 'eight regular release files'
+    [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$checksumSignature)
+    Test-Bundle
     [IO.File]::Delete("$dir/updates.json.sig")
-    Assert-Refused { Test-Bundle } 'seven regular release files'
+    Assert-Refused { Test-Bundle } 'eight regular release files'
 
     function Get-AuthenticodeSignature { return $fakeSignature }
     $fakeSignature = @{Status='NotSigned'}

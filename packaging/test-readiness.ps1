@@ -78,6 +78,8 @@ try {
     }
     Confirm-ReleaseCheck ($jobs.tests -notmatch 'secrets\.|dotnet test .*--filter') 'unfiltered test suite without release secrets'
     $sign = $jobs.sign -split '\r?\n'
+    Confirm-ReleaseCheck ($sign -contains '            dist/artifact/updates.json.sig' -and
+        $sign -contains '            dist/artifact/SHA256SUMS.txt.sig') 'both detached signatures are uploaded'
     $draft = $jobs.draft -split '\r?\n'
     Confirm-ReleaseCheck ($sign -contains '    needs: [tests, installers, store]' -and
         $sign -contains "    if: success() && (needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition')" -and
