@@ -2,6 +2,12 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.7 Windows installer dialogs and diagnostics
+
+- Windows Setup now includes the standard error and files-in-use dialogs to address error 2803 during upgrades.
+- Search and export recent events in **Settings → Logs & Diagnostics** or remove them in Privacy Center. App-launched Windows upgrades and rollbacks keep separate private installer traces.
+- Builds configured for Better Stack share new, predefined activity and error events by default. Choose **Turn off sharing** in the startup notice or uncheck **Share diagnostics with BuildFinch** in Settings. Session-only mode disables sharing and disk logging.
+
 ## 3.10.6 About BuildFinch
 
 - The About page explains how BuildFinch helps you manage Expo builds and links directly to the source code on GitHub. Buttons wrap to fit narrower windows.

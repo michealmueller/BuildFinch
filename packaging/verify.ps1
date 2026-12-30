@@ -19,6 +19,7 @@ try {
     $licenseHash = (Get-FileHash -LiteralPath LICENSE -Algorithm SHA256).Hash
     $out = (Resolve-Path -LiteralPath $OutputDirectory).Path
     $base = "$out/$(Get-PackageStem $version)"
+    & "$PSScriptRoot/test-installer-dialogs.ps1" -Path "$base-win-x64.msi"
     & "$tools/wix.exe" msi decompile "$base-win-x64.msi" -x "$work/windows" -o "$work/installer.wxs"
     $installer = [xml](Get-Content "$work/installer.wxs" -Raw)
     $files = $installer.SelectNodes("//*[local-name()='File']")

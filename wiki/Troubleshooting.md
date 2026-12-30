@@ -20,6 +20,8 @@ Check your network and VPN, then run **Check** on the affected service. Review i
 
 Check [package signing and checksums](https://michealmueller.github.io/BuildFinch/signing/) and **Updates → Update security**. Stop on a failed signature or checksum. On a managed device, ask your administrator about publisher requirements.
 
+Open **Settings → Logs & Diagnostics** and search for **Windows Setup** or **Updates**. Select **Refresh logs** after setup finishes. Starting with 3.10.7, the standalone Windows updater requests verbose logs for upgrades and rollbacks it launches. Older updaters and manually launched installers may have no trace here. Share the filtered events only. Raw MSI traces can contain private details.
+
 ## Report a problem
 
 Open **Settings → Run diagnostics**, then choose **Copy report**. Review it before sharing. Include the app version, operating system, steps and expected outcome in a [GitHub issue](https://github.com/michealmueller/BuildFinch/issues). Issues are public. Remove credentials, private URLs, project details and personal information.

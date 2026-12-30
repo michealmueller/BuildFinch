@@ -5,7 +5,7 @@ using System.IO.Compression;
 namespace BuildFinch;
 
 sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string? linuxExecutable = null,
-    Func<UpdateAsset, string, CancellationToken, Task<PublisherStatus>>? inspect = null)
+    Func<UpdateAsset, string, CancellationToken, Task<PublisherStatus>>? inspect = null, DiagnosticLog? log = null)
 {
     public PublisherStatus LastPublisher { get; private set; }
 
@@ -17,7 +17,7 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
     }
 
     // OS installers present their own consent UI and relaunch via the package hooks.
-    internal static ProcessStartInfo NativeInstaller(string platform, string path)
+    internal static ProcessStartInfo NativeInstaller(string platform, string path, DiagnosticLog? log = null)
     {
         if (!Path.IsPathFullyQualified(path)) throw new InvalidDataException();
         var start = new ProcessStartInfo { UseShellExecute = false };
@@ -28,6 +28,11 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
                 start.ArgumentList.Add("/i");
                 start.ArgumentList.Add(path);
                 start.ArgumentList.Add("/norestart");
+                if (log?.MsiPath("upgrade") is { } trace)
+                {
+                    start.ArgumentList.Add("/L*V");
+                    start.ArgumentList.Add(trace);
+                }
                 break;
             case "osx-arm64" or "osx-x64" when path.EndsWith(".pkg", StringComparison.Ordinal):
                 start.FileName = "/usr/bin/open";
@@ -67,11 +72,11 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
                 if (await CheckPublisher(reinstall, folder, strict, ct).ConfigureAwait(false) != UpdateState.Ready)
                     return UpdateState.PublisherBlocked;
                 ct.ThrowIfCancellationRequested();
-                return Start(WindowsRecovery(asset, reinstall, folder)) ? UpdateState.Installing : UpdateState.InstallFailed;
+                return Start(WindowsRecovery(asset, reinstall, folder, log)) ? UpdateState.Installing : UpdateState.InstallFailed;
             }
             if (OperatingSystem.IsLinux())
                 return await Task.Run(() => ReplaceLinux(file, linuxExecutable ?? Environment.ProcessPath!, ct), ct).ConfigureAwait(false);
-            return Start(NativeInstaller(asset.Platform, path)) ? UpdateState.Installing : UpdateState.InstallFailed;
+            return Start(NativeInstaller(asset.Platform, path, log)) ? UpdateState.Installing : UpdateState.InstallFailed;
         }
         catch (OperationCanceledException) { return UpdateState.Canceled; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
@@ -79,7 +84,7 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         { return UpdateState.InstallFailed; }
     }
 
-    internal static ProcessStartInfo WindowsRecovery(UpdateAsset previous, UpdateAsset current, string folder)
+    internal static ProcessStartInfo WindowsRecovery(UpdateAsset previous, UpdateAsset current, string folder, DiagnosticLog? log = null)
     {
         using var reader = new StreamReader(typeof(UpdateInstaller).Assembly.GetManifestResourceStream("WindowsRollback")!);
         var start = PublisherCheck.PowerShell(reader.ReadToEnd());
@@ -90,6 +95,8 @@ sealed class UpdateInstaller(Func<ProcessStartInfo, bool>? launch = null, string
         start.Environment["BUILDFINCH_CURRENT"] = UpdateClient.PackagePath(folder, current);
         start.Environment["BUILDFINCH_CURRENT_HASH"] = current.Sha256;
         start.Environment["BUILDFINCH_VERSION"] = AppPreferences.Version;
+        foreach (var operation in new[] { "remove", "restore", "fallback" })
+            start.Environment["BUILDFINCH_LOG_" + operation.ToUpperInvariant()] = log?.MsiPath(operation);
         return start;
     }
 

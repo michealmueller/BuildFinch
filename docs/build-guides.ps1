@@ -1,6 +1,7 @@
 # Render the same Markdown into a Pages site and a GitHub Wiki checkout.
-param([Parameter(Mandatory)][string]$OutputDirectory)
+param([Parameter(Mandatory)][string]$OutputDirectory, [string]$BrowserTag)
 $ErrorActionPreference = 'Stop'
+if ($BrowserTag -and $BrowserTag -cnotmatch '\A[A-Za-z0-9_-]+\z') { throw 'Invalid Better Stack browser tag.' }
 $root = Split-Path $PSScriptRoot
 $source = Join-Path $root 'wiki'
 $site = Join-Path $OutputDirectory 'site'
@@ -77,4 +78,14 @@ foreach ($page in $pages) {
 </body>
 </html>
 "@ | Set-Content -LiteralPath "$guides/$file" -Encoding utf8
+}
+
+# Only the Pages build supplies a public browser tag. Keep previews and Wiki exports untouched.
+if ($BrowserTag) {
+    foreach ($file in Get-ChildItem $site -Recurse -File -Filter '*.html') {
+        $path = [IO.Path]::GetRelativePath($file.DirectoryName, "$site/assets/monitoring.js").Replace('\', '/')
+        $script = "  <script defer src=""$path"" data-tag=""$BrowserTag""></script>"
+        $html = Get-Content -LiteralPath $file.FullName -Raw
+        $html.Replace('</head>', "$script`n</head>") | Set-Content -LiteralPath $file.FullName -Encoding utf8 -NoNewline
+    }
 }

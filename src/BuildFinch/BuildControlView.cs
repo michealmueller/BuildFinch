@@ -8,7 +8,7 @@ partial class MainWindow
     bool CanChangeBuild => !offline && !ProjectDenied && !changingBuild &&
         access.State == ProjectState.Online && access.Account?.Role is "Owner" or "Admin" or "Developer" or "Release Manager" or "Runner";
 
-    void ConfirmBuild(Button from, string title, string description, Func<CancellationToken, Task> send)
+    void ConfirmBuild(Button from, string title, string description, bool cancel, Func<CancellationToken, Task> send)
     {
         var projectPath = path;
         var close = ActionButton("Close");
@@ -28,11 +28,20 @@ partial class MainWindow
             try
             {
                 await send(lifetime.Token);
+                sessionLog.History.Record(cancel ? DiagnosticCode.BuildCanceled : DiagnosticCode.BuildRetried);
                 feedback.Text = "Request accepted. Check Expo for the current build status.";
                 if (projectPath == path && !lifetime.IsCancellationRequested) await Load(false);
             }
-            catch (UnauthorizedAccessException) { feedback.Text = "Expo denied the action. Check project permissions."; }
-            catch (Exception) { feedback.Text = "Could not confirm the result. Check Expo before trying again."; }
+            catch (UnauthorizedAccessException)
+            {
+                sessionLog.History.Record(DiagnosticCode.AccessDenied);
+                feedback.Text = "Expo denied the action. Check project permissions.";
+            }
+            catch (Exception)
+            {
+                if (!lifetime.IsCancellationRequested) sessionLog.History.Record(DiagnosticCode.BuildActionFailed);
+                feedback.Text = "Could not confirm the result. Check Expo before trying again.";
+            }
             finally
             {
                 changingBuild = false;
@@ -60,7 +69,7 @@ partial class MainWindow
             ConfirmBuild(from, title, $"{build.PlatformName} · {build.BuildProfile} · {build.Id}\n" +
                 (cancel ? "Stop this build on Expo? This cannot be undone." :
                 "Retry the original build on Expo? This can consume credits or incur charges."),
-                ct => expo.ChangeBuild(scope, build, ct));
+                cancel, ct => expo.ChangeBuild(scope, build, ct));
         };
         side.Children.Add(button);
     }

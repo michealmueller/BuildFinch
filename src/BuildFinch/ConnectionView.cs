@@ -78,6 +78,7 @@ partial class MainWindow
                 try { value = await Task.Run(vault.Read); }
                 catch
                 {
+                    sessionLog.History.Record(DiagnosticCode.CredentialReadFailed);
                     Prompt($"Could not open {VaultName}. Unlock it or enter your token for this session.", true);
                     savedActions.IsVisible = true;
                     return;
@@ -155,6 +156,7 @@ partial class MainWindow
                 try { await Task.Run(() => vault.Save(value)); }
                 catch
                 {
+                    sessionLog.History.Record(DiagnosticCode.CredentialSaveFailed);
                     credentialInfo.Text = $"Connected for this session only. Unable to save the new token in {VaultName}.";
                     sessionOnly = true;
                 }

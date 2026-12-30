@@ -10,6 +10,10 @@ For a persistent preview, run `./docs/build-guides.ps1 -OutputDirectory dist/gui
 
 ## Publication
 
+The Pages workflow reads the public Better Stack JavaScript tag from the GitHub Actions repository variable `BETTERSTACK_JS_TAG_TOKEN`. Leave it empty to publish without monitoring. Never use a desktop ingestion token or API key here. The browser loads Better Stack only on the production site after the visitor opts in.
+
+Keep only **Record website analytics** and **Record web vitals** enabled in the BuildFinch frontend settings. The dashboard controls collection remotely. Review the website privacy policy and consent text before changing these settings. To verify a deployment, allow analytics on the live site, navigate to a guide and check for page views in Better Stack. Choose **Turn off analytics** in the footer and check that the reloaded page makes no Better Stack requests.
+
 The source of truth is the reviewed main branch. The Pages workflow builds the website with the guides at [Documentation](https://michealmueller.github.io/BuildFinch/docs/). Sync Wiki publishes the same guides to the [GitHub Wiki](https://github.com/michealmueller/BuildFinch/wiki) using the job's temporary token. The Wiki is a complete mirror. Rename or remove pages through pull requests. Direct edits to the Wiki are not imported.
 
 Use **Actions → Sync Wiki → Run workflow** on main to retry. The first sync replaces the initial Home page. Later runs stop if the Wiki was edited outside the workflow. Review those changes and reconcile them into the source before updating the trusted starting commit in the workflow through review. Never force-push. If the Wiki is missing, check that Wikis are enabled and that GitHub has an initial Home page. For permission errors, check repository and organization Actions permissions for contents write access.

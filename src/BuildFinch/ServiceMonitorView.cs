@@ -97,6 +97,7 @@ partial class MainWindow
     Control ServiceMonitorView(Action home)
     {
         localGuide = "Service-Monitor";
+        sessionLog.History.Record(DiagnosticCode.MonitorOpened);
         var countdown = Label("", 13, Muted);
         ToolTip.SetTip(countdown, "Time until the next scheduled check of all active services.");
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

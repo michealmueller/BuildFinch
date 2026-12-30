@@ -3,7 +3,7 @@ using Avalonia.Controls;
 
 namespace BuildFinch;
 
-enum LocalCategory { Catalogs, Notifications, Downloads, Monitoring, Preferences, Updates }
+enum LocalCategory { Catalogs, Notifications, Downloads, Monitoring, Preferences, Updates, Logs }
 
 static class PrivacyStorage
 {
@@ -37,13 +37,14 @@ static class PrivacyStorage
             }
         }
         foreach (var item in Project(home)) yield return item;
+        foreach (var file in DiagnosticLog.Files(root)) yield return (file, LocalCategory.Logs);
         foreach (var item in home.EnumerateFiles())
         {
             LocalCategory? category = item.Name switch
             {
                 "downloads.json" => LocalCategory.Downloads,
                 "service-monitor.json" or "domain-watches.json" => LocalCategory.Monitoring,
-                "dashboard.json" or "session-mode.json" => LocalCategory.Preferences,
+                "dashboard.json" or "session-mode.json" or "diagnostic-sharing.json" => LocalCategory.Preferences,
                 "settings.json" or "projects.json" or "default-project.json" or "legacy-project.json" or
                     "budgets.json" or "notifications.json" => LocalCategory.Preferences,
                 "update-policy.json" or "update-journal.json" or "update-history.json" or
@@ -87,6 +88,7 @@ static class PrivacyStorage
 
     public static string[] Breakdown(string root) => Files(root)
         .GroupBy(x => x.Category == LocalCategory.Updates ? "Update files" :
+            x.Category == LocalCategory.Logs ? "Diagnostic logs" :
             x.File.Directory?.Name == "favorites" ? "Favorites" : x.File.Name)
         .OrderByDescending(g => g.Sum(f => f.File.Length))
         .Select(g => $"{g.Key} · {g.Count()} files · {TransferProgress.Size(g.Sum(x => x.File.Length))}").ToArray();
@@ -124,6 +126,7 @@ partial class MainWindow
             (LocalCategory.Notifications, "Notification history", "Saved alerts across projects. Notification rules stay in place."),
             (LocalCategory.Downloads, "Download history", "Paths and checksums across projects. Keep files and folder preferences."),
             (LocalCategory.Monitoring, "Service readings", "Clear samples, incidents and domain history. Keep monitored targets and schedules."),
+            (LocalCategory.Logs, "Diagnostic logs", "Clear recent app events and private installer traces. Update history and exported files stay in place."),
             (LocalCategory.Preferences, "Settings and projects", "Preferences, projects, favorites, filters, release reviews and budgets."),
             (LocalCategory.Updates, "Software updates", "Update settings, history and cached installers.")
         ];
@@ -136,7 +139,7 @@ partial class MainWindow
             message.Foreground = Color("#98362D");
             message.Text = PrivateSession.Enabled ? "Clear the selected session records? The saved profile stays unchanged." : selection.Length == 1
                 ? $"Clear {rows.Single(r => r.Category == selection[0]).Title.ToLowerInvariant()} across this device’s BuildFinch profile? This cannot be undone."
-                : "Clear offline catalogs, notifications, download history and service readings across all projects? This cannot be undone.";
+                : "Clear offline catalogs, notifications, download history, service readings and diagnostic logs across all projects? This cannot be undone.";
             confirmation.IsVisible = true;
             list.IsEnabled = clearAll.IsVisible = false;
             cancel.Focus();
@@ -180,7 +183,7 @@ partial class MainWindow
             }
         }
         clearAll.Click += (_, _) => Ask([LocalCategory.Catalogs, LocalCategory.Notifications,
-            LocalCategory.Downloads, LocalCategory.Monitoring]);
+            LocalCategory.Downloads, LocalCategory.Monitoring, LocalCategory.Logs]);
         cancel.Click += (_, _) => { message.Text = ""; Draw(); clearAll.Focus(); };
         confirm.Click += (_, _) =>
         {
@@ -199,6 +202,10 @@ partial class MainWindow
                 {
                     switch (category)
                     {
+                        case LocalCategory.Logs:
+                            sessionLog.Clear();
+                            UpdateDiagnostics();
+                            break;
                         case LocalCategory.Catalogs:
                             PrivacyStorage.Clear(root, category);
                             break;

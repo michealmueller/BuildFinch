@@ -20,7 +20,15 @@ Open **Settings → Privacy Center** to see approximate on-disk sizes for app fi
 
 ![Privacy Center showing storage categories](images/Privacy.png)
 
-Use **Clear** for an individual category or **Clear histories and cache** for all four. Review the scope and select **Confirm cleanup**. This removes offline catalogs, notification history, download records and checksums, or service readings and incidents across projects. Clearing records cannot be undone. New activity and subsequent refreshes can save new data. Open views can retain data until you quit.
+Use **Clear** for an individual category or **Clear histories and cache** for all five. Review the scope and select **Confirm cleanup**. This removes offline catalogs, notification history, download records and checksums, service readings and incidents, or diagnostic logs across projects. Clearing records cannot be undone. New activity and subsequent refreshes can save new data. Open views can retain data until you quit.
+
+## Diagnostic sharing
+
+Sharing is on by default in builds configured for Better Stack. Choose **Turn off sharing** in the startup notice or uncheck **Settings → Share diagnostics with BuildFinch** at any time. When the notice appears, automatic uploads wait at least 30 seconds. Dismissing the notice keeps sharing on and hides it on future launches.
+
+While sharing is on, new screen visits, feature activity and error categories go directly to Better Stack over HTTPS for the maintainers to review. The service receives your IP address. Events include a UTC time, category, code, fixed message, severity, app version and OS family. BuildFinch excludes project and device IDs, credentials, private addresses, raw logs and exception text. No saved history is uploaded. **Send test event** sends a synthetic message immediately.
+
+Turning sharing off stops new submissions and discards queued events. BuildFinch remembers your choice across restarts and upgrades in the same profile. Settings backups exclude the choice. Clearing local logs keeps your preference and leaves previously submitted events unchanged. Session-only mode disables sharing and disk logging. See the [privacy policy](https://michealmueller.github.io/BuildFinch/privacy/) for storage and retention.
 
 Cleanup keeps credentials, service definitions, preferences, favorites, projects, budgets, update files, downloads and exports. Some categories retain a settings file even after history is cleared. Storage totals exclude system credential storage and files outside the app profile.
 

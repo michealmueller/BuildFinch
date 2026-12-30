@@ -27,7 +27,11 @@ jobs:
           node-version: '24'
       - run: node --test tests/site.test.mjs
       - shell: pwsh
-        run: ./docs/build-guides.ps1 -OutputDirectory dist/guides
+        env:
+          BETTERSTACK_JS_TAG_TOKEN: ${{ vars.BETTERSTACK_JS_TAG_TOKEN }}
+        run: |
+          if (!$env:BETTERSTACK_JS_TAG_TOKEN) { Write-Warning 'Website monitoring is disabled. No browser tag configured.' }
+          ./docs/build-guides.ps1 -OutputDirectory dist/guides -BrowserTag $env:BETTERSTACK_JS_TAG_TOKEN
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/guides/site

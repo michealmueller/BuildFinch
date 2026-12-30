@@ -1,8 +1,17 @@
 # Embedded in the desktop client. This worker runs as the original user after the app exits.
 $ErrorActionPreference = 'Stop'
-function Invoke-BuildFinchMsi([string]$Action, [string]$Path) {
+function Get-BuildFinchMsiArguments([string]$Action, [string]$Path) {
     $arguments = @($Action, ('"' + $Path + '"'), '/norestart')
     if ($Action -eq '/x') { $arguments += '/passive' }
+    $trace = if ($Action -eq '/x') { $env:BUILDFINCH_LOG_REMOVE }
+        elseif ($Path -eq $env:BUILDFINCH_OLD) { $env:BUILDFINCH_LOG_RESTORE }
+        else { $env:BUILDFINCH_LOG_FALLBACK }
+    if ($trace) { $arguments += @('/L*V', ('"' + $trace + '"')) }
+    return $arguments
+}
+
+function Invoke-BuildFinchMsi([string]$Action, [string]$Path) {
+    $arguments = Get-BuildFinchMsiArguments $Action $Path
     $msi = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
     return (Start-Process -FilePath $msi -ArgumentList $arguments -PassThru -Wait).ExitCode
 }

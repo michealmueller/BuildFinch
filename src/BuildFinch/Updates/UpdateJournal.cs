@@ -33,8 +33,10 @@ sealed class UpdateJournal
     static bool Valid(string? text) => Version.TryParse(text, out var version) &&
         version.Build >= 0 && version.Revision < 0 && version.ToString() == text;
 
-    public UpdateJournal(string folder)
+    readonly DiagnosticLog? log;
+    public UpdateJournal(string folder, DiagnosticLog? log = null)
     {
+        this.log = log;
         file = new(folder, "update-journal.json");
         policy = new(folder, "update-policy.json");
         Strict = policy.Read()?.RequirePublisher ?? (policy.Warning != null || File.Exists(Path.Combine(folder, "update-policy.json")));
@@ -81,6 +83,13 @@ sealed class UpdateJournal
         var notify = kind == UpdateEvent.Ready && version != data.Notified;
         if (!notify && data.Entries.FirstOrDefault() is { } last && last.Version == version && last.Event == kind) return false;
         var entry = new UpdateEntry(version!, kind, DateTimeOffset.UtcNow);
+        switch (kind)
+        {
+            case UpdateEvent.RollbackStarted: log?.Record(DiagnosticCode.RollbackStarted); break;
+            case UpdateEvent.RollbackFailed: log?.Record(DiagnosticCode.RollbackFailed); break;
+            case UpdateEvent.Restored: log?.Record(DiagnosticCode.RollbackRestored); break;
+            case UpdateEvent.Reinstalled: log?.Record(DiagnosticCode.Reinstalled); break;
+        }
         data = data with { Entries = [entry, .. data.Entries.Take(Limit - 1)], Notified = notify ? version : data.Notified };
         file.Save(data);
         return notify;

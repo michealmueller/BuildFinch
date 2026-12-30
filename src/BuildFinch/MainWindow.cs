@@ -86,8 +86,8 @@ partial class MainWindow : Window
         { ItemsSource = values, SelectedIndex = 0, Width = width, CornerRadius = new(7) };
 
     const string Columns = "1.4*,1.15*,1*,1.05*,352";
-    public MainWindow() : this(new ExpoClient(), vault: PrivateSession.Enabled ? new MemoryVault() : UpgradeProfile.Vault(),
-        enableTray: true, updateClient: new UpdateClient()) { }
+    public MainWindow(DiagnosticLog log) : this(new ExpoClient(), vault: PrivateSession.Enabled ? new MemoryVault() : UpgradeProfile.Vault(),
+        enableTray: true, updateClient: new UpdateClient(), log: log) { }
 
     readonly DomainHealth? domainChecks;
     internal MainWindow(BuildsClient client, Func<FilePickerSaveOptions, Task<string?>>? picker = null,
@@ -96,7 +96,7 @@ partial class MainWindow : Window
         Func<Uri, Task<bool>>? browser = null, bool enableTray = false, ILoginStartup? login = null,
         Func<Task<string?>>? backupPicker = null, ITrayHost? trayHost = null, UpdateClient? updateClient = null,
         UpdateInstaller? installer = null, Func<Uri, CancellationToken, Task<ServiceReading>>? serviceProbe = null,
-        DomainHealth? domainChecks = null)
+        DomainHealth? domainChecks = null, DiagnosticLog? log = null)
     {
         api = client;
         this.domainChecks = domainChecks;
@@ -104,14 +104,15 @@ partial class MainWindow : Window
         this.vault = vault;
         configuration = appSettings ?? new AppPreferences(historyFile == null ? null :
             Path.Combine(Path.GetDirectoryName(historyFile)!, "settings.json"));
+        sessionLog = new(log);
         sourceFile = new(configuration.Folder, "update-source.json");
         updates = updateClient ?? new UpdateClient();
-        updateInstaller = installer ?? new UpdateInstaller();
+        updateInstaller = installer ?? new UpdateInstaller(log: log);
         // Production supplies a GitHub client. Isolated window fixtures never contact a live service.
         updateSource = sourceFile.Read() ?? (updateClient != null ? UpdateClient.GitHub : "");
         updateHistoryFile = new(configuration.Folder, "update-history.json");
         updateHistory = updateHistoryFile.Read() ?? new();
-        journal = new(configuration.Folder);
+        journal = new(configuration.Folder, log);
         journal.Observe(AppPreferences.Version, updateHistory, configuration.Folder);
         RecoverUpdates();
         openBackup = backupPicker ?? SelectBackup;
@@ -130,6 +131,7 @@ partial class MainWindow : Window
         showPopup = popup ?? ShowPopup;
         monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
         monitor.Alert += TryPopup;
+        monitor.CheckCompleted += up => sessionLog.History.Record(up ? DiagnosticCode.ServiceCheck : DiagnosticCode.ServiceCheckFailed);
         var pruneTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         pruneTimer.Tick += (_, _) => monitor.Prune();
         void SchedulePrune()
@@ -139,6 +141,7 @@ partial class MainWindow : Window
         }
         monitor.Changed += SchedulePrune;
         watches = new(configuration.Folder, domainChecks ?? DomainHealth.Create(), lifetime.Token);
+        watches.CheckCompleted += ok => sessionLog.History.Record(ok ? DiagnosticCode.DomainCheck : DiagnosticCode.DomainCheckFailed);
         watches.Notify += item => { if (!monitor.Muted) TryPopup(item); };
         watchTimer.Tick += async (_, _) =>
         {
@@ -163,6 +166,7 @@ partial class MainWindow : Window
             await monitor.CheckAll();
         };
         downloads = new DownloadManager(client, historyFile);
+        downloads.Started += () => sessionLog.History.Record(DiagnosticCode.DownloadStarted);
         downloads.Changed += () => displayUpdate?.Invoke();
         favorites = store ?? new Favorites();
         pickFile = picker ?? PickLocalFile;
@@ -208,9 +212,11 @@ partial class MainWindow : Window
             bottom.Height = UsingWorkbench || tight ? 42 : 64;
         }
         main.AttachedToVisualTree += (_, _) => ApplyLayout();
+        (sharingPanel, var sharingNotice) = DiagnosticSharing();
         var layout = SetupNavigation(main);
         DockPanel.SetDock(sessionWarning, Dock.Top);
-        var shell = new DockPanel { Children = { TrayTip(), sessionWarning, layout } };
+        DockPanel.SetDock(sharingNotice, Dock.Top);
+        var shell = new DockPanel { Children = { sharingNotice, TrayTip(), sessionWarning, layout } };
         var viewport = new ScrollViewer { Content = shell, Name = "WorkspaceViewport" };
         var content = new Grid { Children = { viewport, overlay } };
         var workspace = new Grid { Children = { content, closePrompt } };
@@ -409,6 +415,7 @@ partial class MainWindow : Window
             }
             else notice.Text = "Offline · Browsing saved builds. Refresh to reconnect.";
             if (!automatic || recovering) sessionLog.Connection(cached: offline);
+            else sessionLog.History.Record(DiagnosticCode.Refresh);
             Publish(batch);
             if (UsingWorkbench && !append && !automatic && inlineLog != null) reloadInspector = true;
             Render(append || automatic);

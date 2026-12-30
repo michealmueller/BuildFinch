@@ -52,6 +52,7 @@ sealed class DownloadManager
     public int Limit => log.Limit;
     public string? Folder => log.Folder;
     public event Action? Changed;
+    public event Action? Started;
     public event Action<DownloadJob>? Advanced;
     public event Action<DownloadRecord>? Finished;
 
@@ -197,6 +198,7 @@ sealed class DownloadManager
             jobs.FirstOrDefault(j => j.State == DownloadState.Queued) is { } next)
         {
             next.State = DownloadState.Downloading;
+            Started?.Invoke();
             _ = Run(next);
         }
         Changed?.Invoke();

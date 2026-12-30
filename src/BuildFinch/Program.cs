@@ -50,7 +50,34 @@ public class App : Application
         {
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BuildFinch");
             if (PrivateSession.Requested(root)) PrivateSession.Start();
-            var window = new MainWindow();
+            var sharing = BetterStack.FromBuild(root);
+            var log = new DiagnosticLog(root, sharing: sharing);
+            AppDomain.CurrentDomain.UnhandledException += (_, _) =>
+            {
+                log.Record(DiagnosticCode.Crash);
+                sharing?.FlushOnExit();
+            };
+            TaskScheduler.UnobservedTaskException += (_, e) => log.Record(e.Exception.GetBaseException() switch
+            {
+                IOException or UnauthorizedAccessException => DiagnosticCode.StorageException,
+                HttpRequestException => DiagnosticCode.NetworkException,
+                _ => DiagnosticCode.BackgroundException
+            });
+            log.Record(DiagnosticCode.Startup);
+            desktop.Exit += (_, _) =>
+            {
+                log.Record(DiagnosticCode.Shutdown);
+                if (sharing == null) return;
+                sharing.FlushOnExit();
+                sharing.Dispose();
+            };
+            if (OperatingSystem.IsWindows() && !PrivateSession.Enabled && !AppPreferences.StoreBuild)
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5));
+                    log.ReadInstallerResults();
+                });
+            var window = new MainWindow(log);
             if (Login) window.PrepareLogin();
             desktop.MainWindow = window;
             Instance?.Listen(window.RequestActivation);

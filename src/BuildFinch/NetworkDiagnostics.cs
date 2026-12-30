@@ -91,6 +91,7 @@ partial class MainWindow
     Control NetworkDiagnostics(Action home)
     {
         localGuide = "Network-Diagnostics";
+        sessionLog.History.Record(DiagnosticCode.NetworkOpened);
         var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
         var target = new TextBox { Text = "github.com", Watermark = "Hostname or HTTPS address", MaxLength = 512 };
@@ -152,11 +153,16 @@ partial class MainWindow
                 var data = await NetworkProbe.Run(uri, stop.Token);
                 stop.Token.ThrowIfCancellationRequested();
                 Display(data);
+                sessionLog.History.Record(data.Response.Up ? DiagnosticCode.NetworkCheck : DiagnosticCode.NetworkCheckFailed);
                 feedback.Foreground = Color(data.Response.Up ? "#087253" : "#98362D");
                 feedback.Text = data.Advice;
             }
             catch (OperationCanceledException) { feedback.Text = "Checks canceled."; }
-            catch (Exception) { feedback.Text = "Checks could not finish. Check the address and try again."; }
+            catch (Exception)
+            {
+                sessionLog.History.Record(DiagnosticCode.NetworkCheckFailed);
+                feedback.Text = "Checks could not finish. Check the address and try again.";
+            }
             finally
             {
                 active = null;

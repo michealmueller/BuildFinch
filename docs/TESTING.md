@@ -57,6 +57,12 @@ Use this map to choose focused tests during development. Run the whole solution 
 
 For native trials, use a disposable profile on each target OS. Verify credential storage across restart, login registration and removal, file pickers, desktop alerts and tray or taskbar restoration. Check the platform upgrade scenarios in the [packaging guide](../packaging/README.md). Headless fixtures and simulated installers cannot establish these results. Live Expo downloads require the explicit opt-in described below.
 
+## Diagnostic logging
+
+Run `dotnet test BuildFinch.slnx --filter "FullyQualifiedName~Diagnostic|FullyQualifiedName~BetterStack"`. These tests use fictional credentials and an in-memory HTTP handler. They cover event redaction, retention, cleanup, MSI summaries, search and export, first-run timing, persistent opt-out, navigation, errors and failed batches. Run `./packaging/test-security.ps1` to check rollback logging arguments without starting an installer.
+
+In a disposable profile with a dedicated test source, verify sharing starts on. Choose **Turn off sharing** in the notice within 30 seconds of activating the window. Verify no events arrived and sharing stays off after restarting. Check that a session-only restart uses memory and leaves the saved logs unchanged. In normal mode, re-enable sharing and use **Send test event**. Confirm the sample arrives in Live tail, then open About and check for `AboutOpened`. Uncheck sharing in Settings and verify subsequent activity produces local events only. Builds without a source should show sharing as unavailable.
+
 ## Service Monitor
 
 Run `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~ServiceMonitor`. Headless tests exercise the group and status filters, search, single checks, paused rows and settings validation at the minimum window width. A loopback server accepts a request without responding to verify the configured timeout.
@@ -86,6 +92,10 @@ In disposable OS test environments, compare the installed app with Settings diag
 ## Update checks
 
 The Signature tests render the Updates card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
+
+For Windows error 2803, run `./packaging/test-installer-dialogs.ps1 -Path dist/BuildFinch-3.10.7-win-x64.msi`. Package verification also runs this check. It reads the compiled MSI tables without installing anything. The published 3.10.6 MSI should fail the check because it lacks the ErrorDialog property.
+
+In a disposable Windows VM, upgrade from 3.10.6 with full installer UI and verbose logging (`msiexec /i BuildFinch-3.10.7-win-x64.msi /norestart /L*V upgrade.log`). Test once with BuildFinch closed and again from the same VM snapshot with BuildFinch running. When prompted, confirm the list identifies the running app. Test cancellation and confirm 3.10.6 still opens. Repeat the upgrade, close the app when requested and verify 3.10.7 launches once. Check for error 2803 in both the log and Windows Application events, even if the upgrade succeeded.
 
 Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
 

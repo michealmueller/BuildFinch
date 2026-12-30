@@ -8,7 +8,13 @@
     <Property Id="ARPPRODUCTICON" Value="BuildFinch.ico" />
     <Binary Id="SignatureBanner" SourceFile="$(var.Banner)" />
     <Property Id="DefaultUIFont" Value="SetupBody" />
+    <UIRef Id="WixUI_Common" />
     <UI>
+      <!-- Windows Installer requests these by name while ExecuteAction runs. -->
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
       <TextStyle Id="SetupBody" FaceName="Segoe UI" Size="9" />
       <TextStyle Id="SetupHeading" FaceName="Segoe UI" Size="13" Bold="yes" Red="21" Green="35" Blue="59" />
       <Dialog Id="SignatureProgress" Width="350" Height="198" Title="BuildFinch Setup" Modeless="yes">

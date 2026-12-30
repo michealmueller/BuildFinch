@@ -26,7 +26,7 @@ sealed class LocalFile<T>(string folder, string name) where T : class
         }
     }
 
-    public bool Save(T? value)
+    public bool Save(T? value, bool overwrite = true)
     {
         try
         {
@@ -43,7 +43,7 @@ sealed class LocalFile<T>(string folder, string name) where T : class
                 try
                 {
                     File.WriteAllText(temp, JsonSerializer.Serialize(value, Options));
-                    File.Move(temp, file, true);
+                    File.Move(temp, file, overwrite);
                 }
                 finally { File.Delete(temp); }
             }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { desktopPlatform, releaseLinks } from '../pages/assets/site.js';
@@ -57,6 +58,65 @@ test('downloads page offers the same four packages and explains installer signat
 
 const guides = new URL('docs/', home);
 const articles = readdirSync(guides).filter(name => name.endsWith('.html')).map(name => new URL(name, guides));
+test('only configured Pages builds include the browser tag on every page and guide', () => {
+  const output = join(preview, 'configured');
+  execFileSync('pwsh', ['-NoProfile', '-File', 'docs/build-guides.ps1',
+    '-OutputDirectory', output, '-BrowserTag', 'fictional-tag'], { cwd: root });
+  const site = pathToFileURL(join(output, 'site', 'index.html'));
+  for (const page of [home, privacy, signing, downloads, ...articles]) {
+    assert.doesNotMatch(readFileSync(page, 'utf8'), /monitoring\.js/);
+    const built = new URL(page.href.slice(new URL('./', home).href.length), site);
+    const markup = readFileSync(built, 'utf8');
+    const tags = [...markup.matchAll(/<script defer src="([^"]+)" data-tag="fictional-tag"><\/script>/g)];
+    assert.equal(tags.length, 1, built.href);
+    assert.ok(tags[0].index < markup.indexOf('</head>'));
+    assert.equal(new URL(tags[0][1], built).href, new URL('assets/monitoring.js', site).href);
+    assert.match(markup, /<header>/);
+    assert.match(markup, /<footer><div class="wrap">/);
+  }
+});
+
+test('analytics require consent and stop on withdrawal', () => {
+  const code = readFileSync(new URL('assets/monitoring.js', home), 'utf8');
+  const scripts = [];
+  const listeners = {};
+  const allow = { focus() {} }, decline = {}, settings = {};
+  const notice = { setAttribute() {}, querySelectorAll: () => [allow, decline], querySelector: () => ({}) };
+  const document = {
+    currentScript: { dataset: { tag: 'fictional-tag' } },
+    createElement: type => ({ section: notice, button: settings }[type] ?? {}),
+    querySelector: () => ({ append() {}, after() {} }),
+    head: { append: script => scripts.push(script) }
+  };
+  const window = { addEventListener: (name, handler) => { listeners[name] = handler; } };
+  let choice = null, reloads = 0;
+  const localStorage = { getItem: () => choice, setItem: (_, value) => { choice = value; } };
+  const location = { origin: 'https://michealmueller.github.io', pathname: '/BuildFinch/docs/', reload: () => reloads++ };
+  const visit = () => runInNewContext(code, { window, document, localStorage, location });
+  visit();
+  assert.equal(notice.hidden, false);
+  decline.onclick();
+  visit();
+  assert.equal(notice.hidden, true);
+  assert.equal(scripts.length, 0);
+  settings.onclick();
+  assert.equal(notice.hidden, false);
+  allow.onclick();
+  listeners.pageshow({ persisted: true });
+  assert.deepEqual(scripts.map(s => s.src), ['https://betterstack.net/b.js?t=fictional-tag']);
+  assert.equal(window.betterstack.q[0][0], 'init');
+  visit();
+  assert.equal(scripts.length, 2);
+  settings.onclick();
+  assert.equal(reloads, 1);
+  visit();
+  assert.equal(scripts.length, 2);
+  choice = 'yes';
+  location.origin = 'http://localhost';
+  visit();
+  assert.equal(scripts.length, 2);
+});
+
 test('every guide has a sidebar entry, a Wiki page and working screenshot references', () => {
   assert.match(html, /href="docs\/">Documentation/);
   const pages = readdirSync(new URL('wiki/', root)).filter(file => file.endsWith('.md'));
@@ -116,6 +176,14 @@ test('repository documentation links resolve', () => {
   }
 });
 
+test('privacy policy explains default sharing and both ways to turn it off', () => {
+  const policy = readFileSync(privacy, 'utf8');
+  assert.match(policy, /diagnostic sharing is on by default/i);
+  assert.match(policy, /Turn off sharing/);
+  assert.match(policy, /Settings → Share diagnostics with BuildFinch/);
+  assert.match(policy, /Session-only mode disables sharing/);
+});
+
 test('public routes, fragments and assets resolve under the GitHub project path', () => {
   assert.match(html, /href="privacy\/">Privacy policy/);
   assert.match(readFileSync(privacy, 'utf8'), /<h1>Privacy policy<\/h1>/);
@@ -171,7 +239,7 @@ test('monitoring previews link to guides and release links stay current', () => 
 });
 
 test('signing guidance identifies the release it covers', () => {
-  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.6/);
+  assert.match(readFileSync(signing, 'utf8'), /What’s signed in 3\.10\.7/);
 });
 
 test('both tours have unique previews and one initial selection each', () => {

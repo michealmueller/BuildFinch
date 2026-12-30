@@ -14,6 +14,14 @@ Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a br
 
 **Startup & offline** lets you opt into caching build metadata. Offline browsing can show older information. Reconnect and refresh before downloading. When exporting settings, keep the file private and review what the export includes. Back up downloaded artifacts separately.
 
+## Review activity and errors
+
+Open **Settings → Logs & Diagnostics**. Search by message, version or date, choose a severity, and use **Refresh logs** for new events. **Copy logs** and **Export logs** include all matching events across pages. The viewer shows up to 4,096 recent events in UTC. Select **Privacy Center → Clear diagnostic logs** to remove local events and installer traces.
+
+[Diagnostic sharing](Privacy-and-Security.md) is on by default in builds configured for Better Stack. Choose **Turn off sharing** in the startup notice or uncheck **Settings → Share diagnostics with BuildFinch**. This stops uploads and keeps local logs available.
+
+On Windows, **Open log folder** opens the private files for troubleshooting. Verbose installer traces can include local paths and account names. Never attach them to a public issue.
+
 ## Decide what keeps running
 
 With **Keep running when I close the window** enabled, closing the window can leave refresh and monitoring active. Open the tray menu to restore the window or quit completely. On Windows, check the hidden icon area if the icon is missing.
