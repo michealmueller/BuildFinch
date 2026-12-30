@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Expo opens at startup. Find standalone utilities in Tools or enable Show Home page in Settings. Classic and Workbench now default to 90% scale and Compact density. Adjust both in Settings.";
+    const string ReleaseHighlights = "Open About to see what BuildFinch does and find the source code on GitHub. The buttons now wrap to fit narrower windows.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
@@ -21,7 +21,13 @@ partial class MainWindow
             Section.Updates => "Updates",
             _ => null
         };
-        var address = "https://github.com/michealmueller/BuildFinch/wiki" + (page == null ? "" : "/" + page);
+        await OpenProjectPage(ProjectUrl + "/wiki" + (page == null ? "" : "/" + page), status);
+    }
+
+    const string ProjectUrl = "https://github.com/michealmueller/BuildFinch";
+
+    async Task OpenProjectPage(string address, TextBlock? status)
+    {
         if (status != null) status.IsVisible = false;
         try { if (await openUri(new Uri(address))) return; }
         catch (Exception) { /* Provide the public address if no browser is available. */ }

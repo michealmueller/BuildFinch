@@ -309,11 +309,12 @@ partial class MainWindow
         var settings = ActionButton("Back to settings");
         settings.Click += (_, _) => back();
         var heading = LineUp("*,Auto", Stack(false, 3, Label("About", 29, Ink, true),
-            Description($"BuildFinch   ·   Version {AppPreferences.Version}   ·   Developer toolbox")), settings);
+            Description($"BuildFinch   ·   Version {AppPreferences.Version}")), settings);
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.5  ·  Expo-first workspace", ReleaseHighlights),
+            Note("3.10.6  ·  About BuildFinch", ReleaseHighlights),
+            Note("3.10.5  ·  Expo-first workspace", "Expo opens at startup. Find standalone utilities in Tools or enable Show Home page in Settings. Classic and Workbench now default to 90% scale and Compact density. Adjust both in Settings."),
             Note("3.10.4  ·  Frameless window", "Classic and Workbench now use a frameless window with Quick search in the title bar. Choose System under Settings > Window style to restore the desktop frame."),
             Note("3.10.3  ·  Workbench", "Choose Workbench in Settings under Builds layout to inspect logs, errors and artifacts beside your build list. Classic remains the default."),
             Note("3.10.2  ·  Fresh installation", "BuildFinch now uses its own installation folder and profile. Earlier settings and credentials stay separate."));
@@ -325,8 +326,12 @@ partial class MainWindow
         var helpStatus = Description("");
         helpStatus.IsVisible = false;
         help.Click += async (_, _) => await OpenGuide(helpStatus);
-        var system = Box(Stack(false, 18, Label("Application", 19, Ink, true),
-            Stack(true, 8, help, shortcuts), helpStatus,
+        var source = ActionButton("Source on GitHub");
+        source.Click += async (_, _) => await OpenProjectPage(ProjectUrl, helpStatus);
+        var system = Box(Stack(false, 18,
+            Note("Application", "BuildFinch is a free, open-source desktop app for managing Expo Application Services (EAS) builds. " +
+                "Track Android and iOS builds, investigate failures in the logs, and download or share builds for testing."),
+            new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { help, shortcuts, source } }, helpStatus,
             Note("System", $"{RuntimeInformation.OSDescription}  ·  {RuntimeInformation.ProcessArchitecture}\n{RuntimeInformation.FrameworkDescription}"),
             Note("Data and privacy", $"Builds come directly from Expo. Saved tokens use {VaultName}. Favorites, download history and preferences stay on this device."),
             Note("License", "BuildFinch is distributed under the MIT License. See the included license for the copyright notice and full terms."),

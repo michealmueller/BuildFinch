@@ -224,6 +224,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.6  ·  About BuildFinch"));
             Assert.True(Has(w, "3.10.5  ·  Expo-first workspace"));
             Assert.True(Has(w, "3.10.4  ·  Frameless window"));
             Assert.True(Has(w, "3.10.3  ·  Workbench"));

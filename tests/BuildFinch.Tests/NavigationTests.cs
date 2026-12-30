@@ -55,9 +55,10 @@ public partial class WindowTests
     }
 
     [AvaloniaFact]
-    public void AboutOpensThePublicWikiAndShowsTheAddressOnFailure()
+    public void AboutShowsTheOverviewAndPublicLinksWithBrowserFallback()
     {
-        const string wiki = "https://github.com/michealmueller/BuildFinch/wiki";
+        const string project = "https://github.com/michealmueller/BuildFinch";
+        const string wiki = project + "/wiki";
         Uri? requested = null;
         var w = Open(_ => new("expo", "mobile", [Item()]), browser: uri =>
         {
@@ -67,9 +68,14 @@ public partial class WindowTests
         try
         {
             Press(w, "About");
+            Assert.True(Has(w, "Expo Application Services (EAS)"));
             Press(w, "Help and documentation");
             Assert.Equal(new Uri(wiki), requested);
             Assert.True(Has(w, wiki));
+            Press(w, "Source on GitHub");
+            Assert.Equal(new Uri(project), requested);
+            Assert.True(Has(w, project));
+            Assert.False(Has(w, wiki));
         }
         finally { w.Quit(); }
     }
