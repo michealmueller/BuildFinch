@@ -49,9 +49,41 @@ try {
     $tools = $work.CreateSubdirectory('packaging').FullName
     $src = $work.CreateSubdirectory('src/BuildFinch/Updates').FullName
     $dir = $work.CreateSubdirectory('artifact').FullName
-    foreach ($script in 'sign-artifact','Pipeline','PackageNames','UpdateManifest','ReleaseChecks','new-draft') {
+    foreach ($script in 'build-artifact','sign-artifact','Pipeline','PackageNames','UpdateManifest','ReleaseChecks','new-draft') {
         Copy-Item -LiteralPath "$PSScriptRoot/$script.ps1" -Destination $tools
     }
+    # No worker can finish until all four have started. Use a real native exit
+    # code to distinguish macOS progress on stderr from a failed packaging tool.
+    Set-Content "$tools/build.ps1" @'
+param([string[]]$Targets, [string]$OutputDirectory)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+if ($Targets.Count -ne 1) { throw 'Expected one target per process.' }
+New-Item -ItemType File -Path "$OutputDirectory/$Targets.ready" | Out-Null
+$timer = [Diagnostics.Stopwatch]::StartNew()
+while (@(Get-ChildItem -LiteralPath $OutputDirectory -Filter '*.ready').Count -lt 4) {
+    if ($timer.Elapsed.TotalSeconds -gt 15) { throw 'Package builds did not overlap.' }
+    Start-Sleep -Milliseconds 50
+}
+if ($Targets[0] -eq 'osx-x64') {
+    $code = if (Test-Path "$PSScriptRoot/fail") { 7 } else { 0 }
+    pwsh -NoProfile -NonInteractive -Command "[Console]::Error.WriteLine('packaging progress'); exit $code"
+}
+'@
+    & {
+        . "$tools/Pipeline.ps1"
+        $parallel = $work.CreateSubdirectory('parallel').FullName
+        Invoke-ParallelPackageBuild $parallel | Out-Null
+        $started = (Get-ChildItem -LiteralPath $parallel -File).BaseName | Sort-Object
+        Confirm-Artifact (($started -join ',') -ceq 'linux-x64,osx-arm64,osx-x64,win-x64') 'four concurrent standalone targets'
+    }
+    Push-Location $root
+    try {
+        Set-Content "$tools/fail" 'simulate a failed package'
+        Set-Content "$src/../BuildFinch.csproj" '<Project><PropertyGroup><Version>4.0.1</Version><PreviousRelease>4.0.0</PreviousRelease></PropertyGroup></Project>'
+        Expect-Rejection { & "$tools/build-artifact.ps1" -Before '4.0.1' } 'Package build failed for osx-x64'
+        Confirm-Artifact (!(Get-ChildItem -LiteralPath 'dist/artifact')) 'failed package blocks artifact assembly'
+    } finally { Pop-Location }
     $pin = [Convert]::ToBase64String($testKey.ExportSubjectPublicKeyInfo())
     $secret = [Convert]::ToBase64String($testKey.ExportPkcs8PrivateKey())
     Set-Content "$src/actions-public-key.txt" $pin

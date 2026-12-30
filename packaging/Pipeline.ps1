@@ -1,10 +1,46 @@
 # Shared by GitHub Actions and the one-time local transition.
 . "$PSScriptRoot/ReleaseChecks.ps1"
 
+function Get-PackageTargets {
+    return [ordered]@{'win-x64'='msi'; 'osx-arm64'='pkg'; 'osx-x64'='pkg'; 'linux-x64'='tar.gz'}
+}
+
 function Get-PackageNames([string]$Version) {
     $stem = Get-PackageStem $Version
-    foreach ($suffix in 'win-x64.msi','osx-arm64.pkg','osx-x64.pkg','linux-x64.tar.gz') {
-        "$stem-$suffix"
+    foreach ($target in (Get-PackageTargets).GetEnumerator()) {
+        "$stem-$($target.Key).$($target.Value)"
+    }
+}
+
+function Invoke-ParallelPackageBuild([Parameter(Mandatory)][string]$OutputDirectory) {
+    $ErrorActionPreference = 'Stop'
+    # Each process runs build.ps1 once with its own staging area and macOS resources.
+    # Only the distinct final package names share a directory.
+    $jobs = @()
+    try {
+        foreach ($rid in (Get-PackageTargets).Keys) {
+            $jobs += Start-Job -Name $rid -ArgumentList "$PSScriptRoot/build.ps1",$rid,$OutputDirectory -ScriptBlock {
+                param($build, $target, $out)
+                $ErrorActionPreference = 'Stop'
+                # Mac tools write progress to stderr. build.ps1 makes nonzero exits terminating.
+                & $build -Targets $target -OutputDirectory $out 2>&1
+            }
+        }
+        $pending = $jobs
+        while ($pending.Count) {
+            $job = Wait-Job -Job $pending -Any
+            try {
+                Receive-Job -Job $job
+                if ($job.State -ne 'Completed') { throw "Job ended in state $($job.State)." }
+            } catch {
+                throw "Package build failed for $($job.Name). $($_.Exception.Message)"
+            }
+            $seconds = ($job.PSEndTime - $job.PSBeginTime).TotalSeconds
+            Write-Host ('{0} finished in {1:N1}s.' -f $job.Name, $seconds)
+            $pending = @($pending | Where-Object Id -NE $job.Id)
+        }
+    } finally {
+        $jobs | Remove-Job -Force
     }
 }
 

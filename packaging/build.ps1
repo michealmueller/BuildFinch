@@ -27,7 +27,9 @@ try {
         $app = "$root/BuildFinch.app"
         $publish = if ($rid -notlike 'osx-*') { "$root/publish" } else { "$app/Contents/MacOS" }
         $single = if ($rid -eq 'win-x64') { 'false' } else { 'true' }
-        dotnet publish src/BuildFinch/BuildFinch.csproj -c Release -r $rid --self-contained "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
+        # Concurrent publishes must not share obj/project.assets.json or generated assemblies.
+        dotnet publish src/BuildFinch/BuildFinch.csproj -c Release -r $rid --self-contained --artifacts-path "$work/build" `
+            "-p:PublishSingleFile=$single" -p:DebugType=None -p:DebugSymbols=false --source https://api.nuget.org/v3/index.json -o $publish
         if ($rid -eq 'win-x64') {
             $source = (Resolve-Path $publish).Path
             if ($SignWindows) {

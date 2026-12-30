@@ -103,7 +103,7 @@ The queue test pauses a waiting service as a check slot opens and verifies that 
 
 ## Pipeline
 
-Run `./packaging/test-artifact.ps1` for the version, transition, signing and draft tests. These use an ephemeral key, sample packages and a simulated GitHub API. Check that changing the manifest, replacing a package, failing the secret scan or selecting the wrong key stops release preparation. The .NET suite checks both embedded keys across the transition boundary. See the [release procedure](../packaging/README.md#signed-github-updates) before testing a real artifact.
+Run `./packaging/test-artifact.ps1` for the version, parallel build, transition, signing and draft tests. Four mock builders wait for each other to prove that they overlap. The tests accept native progress on stderr and check that a failed builder blocks artifact assembly. The remaining checks use an ephemeral key, sample packages and a simulated GitHub API. Check that changing the manifest, replacing a package, failing the secret scan or selecting the wrong key stops release preparation. The .NET suite checks both embedded keys across the transition boundary. See the [release procedure](../packaging/README.md#signed-github-updates) before testing a real artifact.
 
 ## Security and recovery
 
@@ -115,9 +115,9 @@ In disposable OS test environments, compare the installed app with Settings diag
 
 The Signature tests render the Updates card in light and dark mode, check the brand colors, action placement and progress, and exercise release notes, version skipping, rejected downloads and restart recovery. Package verification checks the compiled MSI artwork, progress subscription, cancel paths and UI conditions, and both macOS welcome resources and architecture restrictions. Verify the native appearance and installer prompts on each OS before distribution.
 
-For Windows error 2803, run `./packaging/test-installer-dialogs.ps1 -Path dist/BuildFinch-3.10.8-win-x64.msi`. Package verification also runs this check. It reads the compiled MSI tables without installing anything. The published 3.10.6 MSI should fail the check because it lacks the ErrorDialog property.
+For Windows error 2803, run `./packaging/test-installer-dialogs.ps1 -Path dist/BuildFinch-3.10.9-win-x64.msi`. Package verification also runs this check. It reads the compiled MSI tables without installing anything. The published 3.10.6 MSI should fail the check because it lacks the ErrorDialog property.
 
-In a disposable Windows VM, upgrade from 3.10.7 with full installer UI and verbose logging (`msiexec /i BuildFinch-3.10.8-win-x64.msi /norestart /L*V upgrade.log`). Test once with BuildFinch closed and again from the same VM snapshot with BuildFinch running. When prompted, confirm the list identifies the running app. Test cancellation and confirm 3.10.7 still opens. Repeat the upgrade, close the app when requested and verify 3.10.8 launches once. Check for error 2803 in both the log and Windows Application events, even if the upgrade succeeded.
+In a disposable Windows VM, upgrade from 3.10.8 with full installer UI and verbose logging (`msiexec /i BuildFinch-3.10.9-win-x64.msi /norestart /L*V upgrade.log`). Test once with BuildFinch closed and again from the same VM snapshot with BuildFinch running. When prompted, confirm the list identifies the running app. Test cancellation and confirm 3.10.8 still opens. Repeat the upgrade, close the app when requested and verify 3.10.9 launches once. Check for error 2803 in both the log and Windows Application events, even if the upgrade succeeded.
 
 Run `dotnet test BuildFinch.slnx --filter FullyQualifiedName~AutomaticUpdate` for the updater tests. Offline fixtures generate temporary keys and exercise release targeting, signatures, redirects, invalid files, retry and cancellation, schedule and backup settings, reminders, diagnostics, native installer arguments, Linux rollback and headless Updates interactions. No real installers run.
 

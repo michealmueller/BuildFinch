@@ -15,7 +15,7 @@ if ($mode -ne 'build') {
     $verify.CheckPublishers = $true
     $verify.AllowUnsignedInstallers = $true
 }
-& "$PSScriptRoot/build.ps1" -OutputDirectory $stage
+Invoke-ParallelPackageBuild -OutputDirectory $stage
 & "$PSScriptRoot/verify.ps1" @verify
 foreach ($name in ((Get-PackageNames $current.Version) + @('SHA256SUMS.txt','updates.json'))) {
     Copy-Item -LiteralPath "$stage/$name" -Destination $artifact
