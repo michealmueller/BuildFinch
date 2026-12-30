@@ -35,18 +35,18 @@ Classic and Workbench start at **90%** scale with **Compact** density. Adjust bo
 
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
-## Install BuildFinch 3.10.4
+## Install BuildFinch 3.10.5
 
-**Updating from 3.10.2 or 3.10.3?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
+**Updating from 3.10.2, 3.10.3 or 3.10.4?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.4-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.4-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.4-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.4-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.5-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.5-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.5-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.5-osx-x64.pkg | /Applications/BuildFinch.app |
 
 Use the MSI for Windows. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
 

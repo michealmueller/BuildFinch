@@ -2,7 +2,7 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
-## Unreleased · 3.10.5
+## 3.10.5 Expo-first workspace
 
 - Expo opens automatically and uses your saved connection when available. Standalone utilities remain available under **Tools**. Enable **Show Home page** in Settings to start with the toolbox.
 - Classic and Workbench default to 90% scale and Compact density. Adjust the scale from 75% to 125%, choose Comfortable spacing or reset appearance in Settings.
