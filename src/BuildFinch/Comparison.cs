@@ -6,9 +6,9 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    Control ExpoButton(Build build)
+    Control ExpoButton(Build build, bool primary = false)
     {
-        var button = ActionButton("Open in Expo");
+        var button = ActionButton("Open in Expo", primary: primary);
         var error = new TextBlock { Foreground = Color("#AC3041"), FontSize = 12,
             TextWrapping = TextWrapping.Wrap, IsVisible = false };
         var url = build.ExpoPage;

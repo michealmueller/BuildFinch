@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.LogicalTree;
 using SkiaSharp;
 using ZXing;
 
@@ -21,6 +23,54 @@ public partial class WindowTests
         reader.Options.TryHarder = true;
         return reader.Decode(bitmap.Pixels.Select(p => p.Red).ToArray(), bitmap.Width,
             bitmap.Height, RGBLuminanceSource.BitmapFormat.Gray8)?.Text;
+    }
+
+    [AvaloniaFact]
+    public async Task EnlargedQrKeepsTheSelectedLinkAndRestoresDetails()
+    {
+        var build = DesktopTests.Item() with
+        {
+            CreatedAt = new DateTimeOffset(2026, 12, 30, 15, 12, 0, TimeSpan.Zero),
+            CompletedAt = new DateTimeOffset(2026, 12, 30, 15, 21, 14, TimeSpan.Zero),
+            Channel = "stable", Distribution = "Internal", BuildProfile = "production-apk",
+            GitCommitHash = "fb1d27abc123", GitCommitMessage = new string('x', 1400)
+        };
+        var window = Open(_ => new("expo", "mobile", [build]));
+        try
+        {
+            await Until(() => Has(window, "1 of 1 loaded"));
+            Press(window, "Details + QR");
+            var preview = Assert.Single(Buttons(window, "Enlarge QR code"));
+            var source = Assert.Single(Find<Expander>(window), e =>
+                e.Content is StackPanel panel && panel.GetLogicalDescendants().OfType<SelectableTextBlock>()
+                    .Any(t => t.Text == build.Id));
+            Assert.False(source.IsExpanded);
+            Assert.Equal(build.PageUrl, ScanWindow(window));
+            var previewWidth = preview.Bounds.Width;
+            Assert.True(previewWidth > 0);
+            source.IsExpanded = true;
+            Click(preview);
+            Assert.Equal(build.PageUrl, ScanWindow(window));
+            Assert.True(Assert.Single(Buttons(window, "Shrink QR code")).Bounds.Width > previewWidth);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.None, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.None, null);
+            Assert.True(preview.IsFocused);
+            Assert.True(source.IsExpanded);
+            Assert.Equal(build.PageUrl, ScanWindow(window));
+            window.Width = 800;
+            window.Height = 400;
+            Assert.Equal(build.PageUrl, ScanWindow(window));
+            Click(preview);
+            Assert.Equal(build.PageUrl, ScanWindow(window));
+            Press(window, "Back to details");
+            Assert.True(preview.IsFocused);
+            Click(preview);
+            Press(window, "Shrink QR code");
+            Assert.True(preview.IsFocused);
+            Press(window, "Close");
+            Assert.Empty(Buttons(window, "Enlarge QR code"));
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]

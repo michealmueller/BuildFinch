@@ -556,14 +556,8 @@ partial class MainWindow : Window
                 builds.Count == 0 && !saved ? "No builds loaded" : "No matches. Try another filter.", 15, Muted), "White", new(22)));
     }
 
-    Control Row(Build b)
+    static Border BuildStatusBadge(Build b)
     {
-        var version = Stack(false, 4, Label(b.PlatformName, 14, Ink, true),
-            Label($"{b.AppVersion ?? "—"}  ({b.AppBuildVersion ?? "—"})", 13, Muted));
-        var profile = Stack(false, 4, Label(b.BuildProfile ?? "—"),
-            Label(b.IsExpired ? "Expired" : b.FileType?.ToUpperInvariant() ?? "No archive", 12, Muted));
-        if (!b.IsExpired && b.Remaining is { } left)
-            profile.Children.Add(Label(left, 12, b.ExpiringSoon ? "#98362D" : Muted, b.ExpiringSoon));
         var (fg, bg) = b.Status switch
         {
             "FINISHED" => ("#087253", "#E1F7EE"), "ERRORED" => ("#AC3041", "#FFECEF"),
@@ -572,6 +566,18 @@ partial class MainWindow : Window
         var badge = Box(Stack(true, 6, Box(new Border { Width = 7, Height = 7 }, fg, new(0), 4),
             Label(b.StatusName, 12, fg, true)), bg, new(10, 5), 15);
         badge.HorizontalAlignment = HorizontalAlignment.Left; badge.VerticalAlignment = VerticalAlignment.Center;
+        return badge;
+    }
+
+    Control Row(Build b)
+    {
+        var version = Stack(false, 4, Label(b.PlatformName, 14, Ink, true),
+            Label($"{b.AppVersion ?? "—"}  ({b.AppBuildVersion ?? "—"})", 13, Muted));
+        var profile = Stack(false, 4, Label(b.BuildProfile ?? "—"),
+            Label(b.IsExpired ? "Expired" : b.FileType?.ToUpperInvariant() ?? "No archive", 12, Muted));
+        if (!b.IsExpired && b.Remaining is { } left)
+            profile.Children.Add(Label(left, 12, b.ExpiringSoon ? "#98362D" : Muted, b.ExpiringSoon));
+        var badge = BuildStatusBadge(b);
         var date = b.CreatedAt.LocalDateTime;
         var time = Stack(false, 4, Label(date.ToString("MMM d, yyyy"), 13), Label(date.ToString("t"), 12, Muted));
         var actions = BuildActions(b, profile);
