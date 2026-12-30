@@ -65,7 +65,7 @@ Regression tests load a profile without custom thresholds, preserve historical l
 
 ## System navigation
 
-NavigationTests checks that System stays docked across Home, local tools and Expo, and that opening System pages does not start Expo refresh. UpdateWindowTests and UpdateSecurityTests exercise the Updates page and signed downloads before Expo sign-in.
+NavigationTests checks that System stays docked across Home, local tools and Expo, and that opening System pages does not start Expo refresh. UpdateWindowTests and UpdateSecurityTests exercise the Updates page and Store behavior before Expo sign-in.
 
 ## Service Monitor network checks
 

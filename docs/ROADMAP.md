@@ -277,4 +277,4 @@ See the [navigation guide](../wiki/Home.md) for shortcuts and responsive behavio
 
 **Team collaboration** remains a future option. Ideas include shared approvals, comments and testing feedback, release coordination and role-based permissions.
 
-**Microsoft Store distribution** is deferred. Gather feedback from the team using the standalone installers before deciding whether to resume Store packaging.
+**Microsoft Store distribution** uses a separate Windows x64 MSIX. The release workflow verifies the package for manual Partner Center submission.

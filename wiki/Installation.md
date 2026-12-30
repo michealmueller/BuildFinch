@@ -6,7 +6,7 @@ Install BuildFinch 3.10.5 or use **Updates** in 3.10.2, 3.10.3 or 3.10.4. If you
 
 ## Choose a package
 
-- **Windows x64** — Run the MSI and open BuildFinch from Start.
+- **Windows x64** — Run the MSI and open BuildFinch from Start. The unsigned MSIX on GitHub is for Partner Center submission only.
 - **macOS 15 or later** — Check About This Mac. Choose the Apple silicon PKG for an Apple chip or the Intel PKG for an Intel processor. Open the installer, then start BuildFinch from Applications. The bundle path remains `/Applications/BuildFinch.app`.
 - **Linux x64** — Extract the tar.gz into a directory you control. From its parent folder run `./BuildFinch/BuildFinch`. Keep the extracted directory together.
 
