@@ -106,10 +106,12 @@ partial class MainWindow
         try { log = await expo.Logs(path, build.Id, cancel.Token); }
         catch (Exception)
         {
+            if (Active()) sessionLog.History.Record(DiagnosticCode.LogsFailed);
             info.Text = "Logs unavailable. Check access or open the build in Expo.";
             return;
         }
         if (!Active()) return;
+        sessionLog.History.Record(DiagnosticCode.LogsLoaded);
         cancel.CancelAfter(Timeout.InfiniteTimeSpan);
         if (log.Partial && build.ExpoPage != null) header.Children.Insert(1, ExpoButton(build));
         if (build.Status == "ERRORED")
@@ -174,7 +176,7 @@ partial class MainWindow
                 await BuildLog.Export(destination, selection);
                 info.Text = $"Saved {selection.Length} lines.";
             }
-            catch (Exception) { info.Text = "Could not save the log."; }
+            catch (Exception) { sessionLog.History.Record(DiagnosticCode.ExportFailed); info.Text = "Could not save the log."; }
         };
         Draw();
     }

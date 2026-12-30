@@ -10,6 +10,7 @@ partial class MainWindow
     Control DomainHealthView(Action home)
     {
         localGuide = "Domain-Health";
+        sessionLog.History.Record(DiagnosticCode.DomainOpened);
         var engine = domainChecks ?? DomainHealth.Create();
         var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
@@ -220,9 +221,14 @@ partial class MainWindow
                     if (DomainInput.PublicV4(host!)) sender.Text = host;
                     feedback.Text = $"Results for {host}. Review unavailable checks separately.";
                 }
+                sessionLog.History.Record(DiagnosticCode.DomainCheck);
             }
             catch (OperationCanceledException) { feedback.Text = "Check canceled."; }
-            catch (Exception) { feedback.Text = "Check failed. Verify the input and connection and retry."; }
+            catch (Exception)
+            {
+                sessionLog.History.Record(DiagnosticCode.DomainCheckFailed);
+                feedback.Text = "Check failed. Verify the input and connection and retry.";
+            }
             finally
             {
                 active = null;

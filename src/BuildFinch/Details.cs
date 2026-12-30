@@ -40,6 +40,7 @@ partial class MainWindow
 
     void ShowDetails(Build b, Button from)
     {
+        sessionLog.History.Record(DiagnosticCode.DetailsOpened);
         var dismiss = ActionButton("Close");
         dismiss.Click += (_, _) => HideDetails();
         var info = BuildFields(b);

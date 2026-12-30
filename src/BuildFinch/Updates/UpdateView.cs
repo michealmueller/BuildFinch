@@ -72,7 +72,8 @@ partial class MainWindow
         if (lifetime.IsCancellationRequested) return;
         update = result;
         RecordUpdate(result);
-        if (result.State != UpdateState.Checking) sessionLog.Update(result.State);
+        if (result.State == UpdateState.Checking) sessionLog.History.Record(DiagnosticCode.CheckUpdates);
+        else sessionLog.Update(result.State);
         UpdateNavigation();
         displayUpdate?.Invoke();
         UpdateDiagnostics();

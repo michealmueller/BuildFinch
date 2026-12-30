@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>3.10.6</Version>
-    <PreviousRelease>3.10.5</PreviousRelease>
+    <Version>3.10.7</Version>
+    <PreviousRelease>3.10.6</PreviousRelease>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <AssemblyName>BuildFinch</AssemblyName>
     <RootNamespace>BuildFinch</RootNamespace>
@@ -15,6 +15,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
+  <!-- A dedicated, publicly recoverable ingestion credential. Never use an account API key. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release' and '$(BUILDFINCH_BETTERSTACK_HOST)' != ''">
+    <AssemblyMetadata Include="BetterStackHost" Value="$(BUILDFINCH_BETTERSTACK_HOST)" />
+    <AssemblyMetadata Include="BetterStackSourceToken" Value="$(BUILDFINCH_BETTERSTACK_SOURCE_TOKEN)" />
+  </ItemGroup>
+  <Target Name="ValidateBetterStackSource" BeforeTargets="GenerateAssemblyInfo"
+          Condition="'$(Configuration)' == 'Release' and ('$(BUILDFINCH_BETTERSTACK_HOST)' != '' or '$(BUILDFINCH_BETTERSTACK_SOURCE_TOKEN)' != '')">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(BUILDFINCH_BETTERSTACK_HOST)', '\As[0-9]+(\.[a-z0-9-]+)*\.betterstackdata\.com\z'))"
+           Text="Expected a Better Stack ingestion hostname without a URL scheme." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(BUILDFINCH_BETTERSTACK_SOURCE_TOKEN)', '\A[A-Za-z0-9_-]{12,128}\z'))"
+           Text="Expected a dedicated Better Stack source token." />
+  </Target>
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="BuildFinch.Store" Value="true" Condition="'$(StoreBuild)' == 'true'" />
     <None Include="../../LICENSE" Link="BuildFinch-LICENSE.txt" CopyToOutputDirectory="PreserveNewest"

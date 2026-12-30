@@ -1,10 +1,18 @@
 # Desktop packaging
 
-Version 3.10.6 pins 3.10.5 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+Version 3.10.7 pins 3.10.6 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+
+## Optional Better Stack ingestion
+
+Official builds read the GitHub Actions variable `BETTERSTACK_INGESTING_HOST` (hostname only) and the secret `BETTERSTACK_SOURCE_TOKEN` in the standalone and Store packaging steps. Use a dedicated Better Stack HTTP log source. Anyone with a copy of the app can recover this ingestion token and submit events, so treat incoming events as untrusted. Monitor ingestion usage. Never substitute an account API key or a token used by other services. When rotating, configure the replacement before building and revoke the old token in Better Stack. Old clients cannot use the replacement until updated.
+
+For a local Release build, both `BUILDFINCH_BETTERSTACK_HOST` and `BUILDFINCH_BETTERSTACK_SOURCE_TOKEN` must be set in the build environment to include sharing. Leave both unset for local-only builds. Never commit values or publish build logs containing credentials. Configured builds default to sharing when the profile has no saved preference. Users can opt out from the startup notice or Settings. Session-only mode always keeps events local.
+
+In Better Stack Live tail, select the BuildFinch source. Inspect `level` for info, warning and error events, `area` for the feature and `code` for the operation. For example, `AboutOpened` indicates a screen visit and `MsiDialogMissing` indicates error 2803. Events are best effort. The client batches up to 64 in memory every ten seconds, drops failed batches and does not replay history. Events lack a user or device identifier. Do not infer unique user counts or assume adjacent events came from the same installation.
 
 ## Build on Windows
 
-Run these commands in PowerShell 7.3+ from the project root with a .NET 10 or 11 SDK. The version comes from src/BuildFinch/BuildFinch.csproj. Bootstrapping uses a workspace-local WiX 5.0.2 tool, [macospkg 0.8.0](https://github.com/deploymenttheory/go-macos-pkg/releases/tag/v0.8.0) and [rcodesign 0.29.0](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0). The two downloaded ZIP files are checked against pinned SHA-256 values.
+Run these commands in PowerShell 7.3+ from the project root with a .NET 10 or 11 SDK. The version comes from src/BuildFinch/BuildFinch.csproj. Bootstrapping uses a workspace-local WiX 5.0.2 tool and matching UI extension, [macospkg 0.8.0](https://github.com/deploymenttheory/go-macos-pkg/releases/tag/v0.8.0) and [rcodesign 0.29.0](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0). The three downloaded archives are checked against pinned SHA-256 values.
 
 ```powershell
 ./packaging/bootstrap.ps1
@@ -146,7 +154,7 @@ Run `./packaging/test-signing.ps1` to test the signing command sequence, timesta
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **Updates → Update settings → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
-For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.6-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
+For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.7-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
 
 ```json
 {"product":"BuildFinch","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}

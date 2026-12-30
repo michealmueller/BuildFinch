@@ -159,6 +159,7 @@ sealed class ServiceMonitor
     public bool IsChecking(string url) => pending.ContainsKey(url);
     public event Action? Changed;
     public event Action<ActivityItem>? Alert;
+    public event Action<bool>? CheckCompleted;
 
     public ServiceMonitor(string folder, CancellationToken stop,
         Func<Uri, CancellationToken, Task<ServiceReading>>? probe = null)
@@ -346,6 +347,7 @@ sealed class ServiceMonitor
         }
         if (cancel.IsCancellationRequested || Current(service.Url) is not { } current) return;
         Record(current, result, batch);
+        CheckCompleted?.Invoke(result.Up);
     }
 
     void Record(MonitoredService service, ServiceReading result, List<(string Url, ActivityItem Notice)>? batch)

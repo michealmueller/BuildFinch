@@ -103,6 +103,7 @@ partial class MainWindow
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception error)
         {
+            if (!request.IsCancellationRequested) sessionLog.History.Record(DiagnosticCode.AnalyticsFailed);
             if (!request.IsCancellationRequested)
                 historyFailure = ExpoFailure.Denied(error) ? "Older history access denied · Partial history" :
                     ExpoFailure.Network(error) ? "Connection lost · Partial history" : "Could not load older results · Partial history";

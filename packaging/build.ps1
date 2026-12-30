@@ -37,7 +37,8 @@ try {
             $msi = "$work/$stem-win-x64.msi"
             $banner = "$work/Signature.bmp"
             Export-SetupBanner $banner
-            & "$tools/wix.exe" build packaging/BuildFinch.wxs -arch x64 -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
+            $ui = "$tools/ui-5.0.2/wixext5/WixToolset.UI.wixext.dll"
+            & "$tools/wix.exe" build packaging/BuildFinch.wxs -arch x64 -ext $ui -d "Publish=$source" -d "Version=$version" -d "Banner=$banner" -pdbtype none -out $msi
             if ($SignWindows) {
                 Set-WindowsSignature $msi $config
                 $out = (New-Item -ItemType Directory -Force "$out/signed").FullName

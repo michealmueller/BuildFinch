@@ -124,6 +124,7 @@ partial class MainWindow
             or OperationCanceledException or System.Text.Json.JsonException or IOException or FormatException or OverflowException)
         {
             if (request != costRequest) return;
+            if (!request.IsCancellationRequested) sessionLog.History.Record(DiagnosticCode.CostsFailed);
             var denied = ExpoFailure.Denied(e);
             ApplyAccess(access with { Usage = denied ? UsageState.Denied : UsageState.Unavailable });
             CostMessage(denied ? "Expo denied usage access. Check your account role and token permissions." :
@@ -174,7 +175,7 @@ partial class MainWindow
             await File.WriteAllTextAsync(filename, CostCsv.Export(report, id));
             if (costs == report) costStatus.Text = "Estimated build costs exported to CSV.";
         }
-        catch (Exception) { costStatus.Text = "Could not export CSV. Choose a writable location."; }
+        catch (Exception) { sessionLog.History.Record(DiagnosticCode.ExportFailed); costStatus.Text = "Could not export CSV. Choose a writable location."; }
         finally { picking = false; }
     }
 

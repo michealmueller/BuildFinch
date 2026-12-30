@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Open About to see what BuildFinch does and find the source code on GitHub. The buttons now wrap to fit narrower windows.";
+    const string ReleaseHighlights = "Windows Setup now includes error and files-in-use dialogs. Search and export recent events under Logs & Diagnostics. Configured builds share activity and errors with Better Stack by default. Turn sharing off in Settings.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)
@@ -31,6 +31,7 @@ partial class MainWindow
         if (status != null) status.IsVisible = false;
         try { if (await openUri(new Uri(address))) return; }
         catch (Exception) { /* Provide the public address if no browser is available. */ }
+        sessionLog.History.Record(DiagnosticCode.BrowserFailed);
         if (status != null)
         {
             status.Text = $"Open this address in your browser: {address}";

@@ -20,6 +20,7 @@ $dir = $work.CreateSubdirectory('standalone').FullName
 $testSigner = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
 $testKey = [Convert]::ToBase64String($testSigner.ExportSubjectPublicKeyInfo())
 $names = 'BUILDFINCH_CURRENT','BUILDFINCH_OLD','BUILDFINCH_CURRENT_HASH','BUILDFINCH_OLD_HASH','BUILDFINCH_WINDOWS_THUMBPRINT'
+$names += 'BUILDFINCH_LOG_REMOVE','BUILDFINCH_LOG_RESTORE','BUILDFINCH_LOG_FALLBACK'
 $original = @{}
 foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name) }
 try {
@@ -110,6 +111,21 @@ try {
 
     $env:BUILDFINCH_CURRENT = "$dir/current.msi"
     $env:BUILDFINCH_OLD = "$dir/previous.msi"
+    # Capture the native argument list before replacing the rollback operations below.
+    & {
+        $env:BUILDFINCH_LOG_REMOVE = "$dir/remove trace.log"
+        $env:BUILDFINCH_LOG_RESTORE = "$dir/restore trace.log"
+        $env:BUILDFINCH_LOG_FALLBACK = "$dir/fallback trace.log"
+        $remove = (Get-BuildFinchMsiArguments '/x' $env:BUILDFINCH_CURRENT) -join ' '
+        $restore = (Get-BuildFinchMsiArguments '/i' $env:BUILDFINCH_OLD) -join ' '
+        $fallback = (Get-BuildFinchMsiArguments '/i' $env:BUILDFINCH_CURRENT) -join ' '
+        Assert-SecurityResult ($remove.EndsWith('/passive /L*V "' + $env:BUILDFINCH_LOG_REMOVE + '"') -and
+            $restore.EndsWith('/L*V "' + $env:BUILDFINCH_LOG_RESTORE + '"') -and
+            $fallback.EndsWith('/L*V "' + $env:BUILDFINCH_LOG_FALLBACK + '"')) 'separate quoted rollback traces'
+        $env:BUILDFINCH_LOG_RESTORE = $null
+        $session = Get-BuildFinchMsiArguments '/i' $env:BUILDFINCH_OLD
+        Assert-SecurityResult ($session -notcontains '/L*V') 'no rollback trace in session-only mode'
+    }
     [IO.File]::WriteAllText($env:BUILDFINCH_CURRENT,'current')
     [IO.File]::WriteAllText($env:BUILDFINCH_OLD,'previous')
     $env:BUILDFINCH_CURRENT_HASH = (Get-FileHash $env:BUILDFINCH_CURRENT).Hash

@@ -169,11 +169,13 @@ partial class MainWindow
             try
             {
                 var error = await choose(id, ct);
+                if (!ct.IsCancellationRequested) sessionLog.History.Record(error == null ? DiagnosticCode.ProjectSelected : DiagnosticCode.ProjectFailed);
                 if (!ct.IsCancellationRequested && error != null) hint.Text = error;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             catch (Exception error)
             {
+                sessionLog.History.Record(DiagnosticCode.ProjectFailed);
                 hint.Text = ExpoFailure.Denied(error) ? "Could not open this project. Expo denied access." :
                     ExpoFailure.Network(error) ? "Cannot reach Expo. Check your connection and retry." :
                     "Could not open this project. Check the project ID and retry.";

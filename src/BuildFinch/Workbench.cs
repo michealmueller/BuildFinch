@@ -101,6 +101,7 @@ partial class MainWindow
         var state = (b, path, offline, downloads.Saved(path, b.Id), downloads.Active(path, b.Id),
             starred.Contains(b.Id), CanChangeBuild);
         if (!reloadInspector && inspected == state) return;
+        if (inspected?.Build.Id != b.Id) sessionLog.History.Record(DiagnosticCode.DetailsOpened);
         var previousTab = inspected?.Build.Id == b.Id && inspected?.Path == path ? inspectorTabs?.SelectedIndex : null;
         ClearInspector();
         inspected = state;

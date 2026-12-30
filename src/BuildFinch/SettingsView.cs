@@ -231,6 +231,8 @@ partial class MainWindow
                     Stack(true, 10, notificationOptions, transferOptions)), "White", new(20), 12) } };
         var run = ActionButton("Run diagnostics", primary: true);
         var copy = ActionButton("Copy report");
+        var logs = ActionButton("Logs & Diagnostics");
+        logs.Click += (_, _) => ShowDiagnosticLog(logs);
         panel.AttachedToVisualTree += (_, _) =>
         {
             permissionsCard.IsVisible = projectPanel.IsVisible = connectionPanel.IsVisible = workspaceReady && api is ExpoClient;
@@ -269,6 +271,7 @@ partial class MainWindow
                         ApplyAccess(verified);
                 }
                 check = result;
+                sessionLog.History.Record(DiagnosticCode.DiagnosticCheck);
                 UpdateDiagnostics();
                 diagnosticsStatus.Text = check.Result;
             }
@@ -288,7 +291,8 @@ partial class MainWindow
         };
         var right = Box(Stack(false, 14, Label("Diagnostics", 19, Ink, true),
             Tip("Copy a support report or check a connected Expo project. Addresses, paths and project data are excluded."),
-            Stack(true, 10, run, copy), diagnosticsStatus, diagnostics), "White", new(20), 12);
+            new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { run, copy, logs } },
+            diagnosticsStatus, sharingPanel, diagnostics), "White", new(20), 12);
         right.VerticalAlignment = VerticalAlignment.Top;
         var shortcuts = Box(Stack(false, 10, Label("Keyboard shortcuts", 17, Ink, true),
             Tip($"{ModKey}+U   Updates"),
@@ -313,7 +317,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.6  ·  About BuildFinch", ReleaseHighlights),
+            Note("3.10.7  ·  Windows installer dialogs", ReleaseHighlights),
+            Note("3.10.6  ·  About BuildFinch", "Open About to see what BuildFinch does and find the source code on GitHub. The buttons now wrap to fit narrower windows."),
             Note("3.10.5  ·  Expo-first workspace", "Expo opens at startup. Find standalone utilities in Tools or enable Show Home page in Settings. Classic and Workbench now default to 90% scale and Compact density. Adjust both in Settings."),
             Note("3.10.4  ·  Frameless window", "Classic and Workbench now use a frameless window with Quick search in the title bar. Choose System under Settings > Window style to restore the desktop frame."),
             Note("3.10.3  ·  Workbench", "Choose Workbench in Settings under Builds layout to inspect logs, errors and artifacts beside your build list. Classic remains the default."),

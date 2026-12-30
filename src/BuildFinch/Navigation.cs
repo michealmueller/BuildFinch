@@ -65,6 +65,21 @@ partial class MainWindow
         {
             CloseDrawer();
             if (!Allowed(section)) return;
+            sessionLog.History.Record(section switch
+            {
+                Section.Home => DiagnosticCode.HomeOpened,
+                Section.Dashboard => DiagnosticCode.DashboardOpened,
+                Section.Builds => DiagnosticCode.BuildsOpened,
+                Section.Favorites => DiagnosticCode.FavoritesOpened,
+                Section.Downloads => DiagnosticCode.DownloadsOpened,
+                Section.Analytics => DiagnosticCode.AnalyticsOpened,
+                Section.Costs => DiagnosticCode.CostsOpened,
+                Section.Notifications => DiagnosticCode.NotificationsOpened,
+                Section.Settings => DiagnosticCode.SettingsOpened,
+                Section.About => DiagnosticCode.AboutOpened,
+                Section.Updates => DiagnosticCode.UpdatesOpened,
+                _ => DiagnosticCode.ConnectionOpened
+            });
             if (current == Section.Analytics && section != current) CancelAnalytics();
             if (section == Section.Home) inExpo = workspaceReady && !configuration.Value.ShowHome;
             if (ExpoPage(section)) inExpo = true;
@@ -141,6 +156,7 @@ partial class MainWindow
             if (api is ExpoClient expo)
             {
                 current = Section.Connect;
+                sessionLog.History.Record(DiagnosticCode.ConnectionOpened);
                 CloseDrawer();
                 UpdateNavigation();
                 await ConnectExpo(expo, host, OpenWorkspace);

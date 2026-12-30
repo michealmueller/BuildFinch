@@ -64,6 +64,7 @@ sealed class DomainWatches
     public string? Warning => file.Warning ?? failure;
     public event Action? Changed;
     public event Action<ActivityItem>? Notify;
+    public event Action<bool>? CheckCompleted;
 
     public DomainWatches(string folder, DomainHealth engine, CancellationToken stop)
     {
@@ -152,6 +153,7 @@ sealed class DomainWatches
         {
             retry = Warning == null ? default : DateTimeOffset.UtcNow.AddHours(1);
             Busy = false;
+            if (!stop.IsCancellationRequested) CheckCompleted?.Invoke(Warning == null);
             Changed?.Invoke();
         }
     }

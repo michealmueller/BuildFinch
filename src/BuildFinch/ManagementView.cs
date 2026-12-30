@@ -6,7 +6,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    readonly Diagnostics sessionLog = new();
+    readonly Diagnostics sessionLog;
     readonly Func<Task<string?>> openBackup;
     Action refreshAlerts = null!;
     Action refreshLimit = null!;
