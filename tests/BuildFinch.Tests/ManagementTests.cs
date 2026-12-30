@@ -13,6 +13,7 @@ namespace BuildFinch.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.10.5", "win-x64", "Current")]
     [InlineData("3.10.4", "win-x64", "Current")]
     [InlineData("3.10.3", "win-x64", "Current")]
     [InlineData("3.10.2", "win-x64", "Current")]
@@ -61,7 +62,7 @@ public partial class WindowTests
     [InlineData("3.1.0", "win-x64", "Current")]
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
-    [InlineData("3.10.5", "osx-arm64", "Available")]
+    [InlineData("3.10.6", "osx-arm64", "Available")]
     [InlineData("8.0.0", "osx-x64", "Available")]
     [InlineData("8.0.0", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
@@ -169,6 +170,7 @@ public partial class WindowTests
             Press(w, "Updates");
             Assert.True(Has(w, $"{next} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.5  ·  Expo-first workspace"));
             Assert.True(Has(w, "3.10.4  ·  Frameless window"));
             Assert.True(Has(w, "3.10.3  ·  Workbench"));
             Assert.True(Has(w, "3.10.2  ·  Fresh installation"));

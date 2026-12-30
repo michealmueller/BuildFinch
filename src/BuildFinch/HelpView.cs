@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Classic and Workbench now use a frameless window with Quick search in the title bar. Choose System under Settings > Window style to restore the desktop frame.";
+    const string ReleaseHighlights = "Expo opens at startup. Find standalone utilities in Tools or enable Show Home page in Settings. Classic and Workbench now default to 90% scale and Compact density. Adjust both in Settings.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

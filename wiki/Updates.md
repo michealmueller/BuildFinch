@@ -1,6 +1,6 @@
 # Updates
 
-Use **Updates** in 3.10.2 or 3.10.3 to get 3.10.4. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
+Use **Updates** in 3.10.2, 3.10.3 or 3.10.4 to get 3.10.5. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.
 
