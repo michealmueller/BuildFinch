@@ -1,6 +1,6 @@
 # Installation
 
-Install BuildFinch 3.10.3 or use **Updates** in 3.10.2. If you are moving from an incompatible installation, quit it, install manually and reconnect to Expo. Your previous profile and credentials stay separate.
+Install BuildFinch 3.10.4 or use **Updates** in 3.10.2 or 3.10.3. If you are moving from an incompatible installation, quit it, install manually and reconnect to Expo. Your previous profile and credentials stay separate.
 
 [Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/) for your system. The standalone packages include the .NET runtime. Before upgrading, finish downloads and quit the running app from the tray.
 

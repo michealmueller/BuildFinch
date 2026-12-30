@@ -2,6 +2,12 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.4 Frameless window
+
+- Classic and Workbench now default to a frameless window with Quick search and window controls in the title bar. The close button follows your background activity preference.
+- Choose **System** under **Settings > Window style** to restore the standard desktop frame. BuildFinch saves this choice independently of your theme and layout and includes it in settings backups.
+- Removed retired release references from About and clarified upgrade and rollback guidance.
+
 ## 3.10.3 Workbench
 
 - Choose **Workbench** under **Settings > Preferences > Builds layout** to inspect builds, logs and artifacts side by side. Classic remains the default.
