@@ -199,7 +199,7 @@ public partial class WindowTests
         {
             Press(w, "Got it");
             Assert.True(LocalSettings(dir).Value.TrayTipDismissed);
-            w.Close();
+            Press(w, "Close window");
             w.Close();
             Press(w, "Stay open");
             Assert.True(w.IsVisible);

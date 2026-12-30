@@ -22,6 +22,8 @@ partial class MainWindow
     readonly Button sidebarToggle = SideButton("Toggle sidebar");
     readonly Border brandSlot = IconSlot(FinchMark(33));
     readonly Button paletteButton = SideButton("Command palette");
+    readonly Border sidebarSearch = new();
+    Control systemToggle = null!, systemSearch = null!;
     readonly TextBlock connectionLabel = Label("Connecting…", 13, NavText, true);
     readonly Border signal = new() { Width = 9, Height = 9, CornerRadius = new(5) };
     readonly List<Control> expandedOnly = [];
@@ -101,7 +103,7 @@ partial class MainWindow
         var open = SideIcon("M9 5L16 12L9 19", Quiet);
         open.Width = open.Height = 12;
         open.HorizontalAlignment = HorizontalAlignment.Right;
-        sidebarToggle.Content = Box(new Grid { Children =
+        systemToggle = Box(new Grid { Children =
         {
             brandSlot, Expanded(name), Expanded(arrow), Compact(open)
         } }, Palette.Header, new(0), 8);
@@ -113,13 +115,13 @@ partial class MainWindow
         keyboard.Margin = new(0, 0, 12, 0);
         var prompt = Label("Quick search", 13, NavText);
         prompt.Margin = new(46, 0, 52, 0);
-        paletteButton.Content = new Grid { Children =
+        systemSearch = new Grid { Children =
         {
             IconSlot(SideIcon(SearchIcon)), Expanded(prompt), Expanded(keyboard)
         } };
         paletteButton.Height = 38;
         paletteButton.Click += (_, _) => ShowCommands();
-        var top = Stack(false, 7, sidebarToggle, SidebarItem(Destinations.Single(d => d.Page == Section.Home)), paletteButton);
+        var top = Stack(false, 7, sidebarToggle, SidebarItem(Destinations.Single(d => d.Page == Section.Home)), sidebarSearch);
         top.Margin = new(12, 12, 12, 0);
         return sidebarHeader = top;
     }
@@ -199,7 +201,6 @@ partial class MainWindow
         host.Transitions = [new ThicknessTransition { Property = MarginProperty, Duration = duration, Easing = new CubicEaseOut() }];
         SizeChanged += (_, args) =>
         {
-            FitSidebar(args.NewSize.Height);
             var compact = args.NewSize.Width < CompactAt;
             if (args.NewSize.Width <= 0 || compact == narrow) return;
             narrow = compact;
@@ -217,7 +218,7 @@ partial class MainWindow
         sidebarHeader.Margin = new(12, small ? 3 : 12, 12, 0);
         sidebarHeader.Spacing = small ? 2 : 7;
         sidebarToggle.Height = small ? 32 : 44;
-        paletteButton.Height = small ? 29 : 38;
+        paletteButton.Height = configuration.Value.Frameless ? 28 : small ? 29 : 38;
         sidebarFooter.Padding = new(12, small ? 4 : 14);
         var density = Math.Clamp((height - (small ? 540 : 610)) / 275, 0, 1);
         foreach (var heading in sectionHeadings) heading.Height = 16 + 19 * density;

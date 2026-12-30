@@ -4,6 +4,8 @@
 
 Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a bright workspace or System to follow the desktop. **Open with Expo** controls the page that appears when you open Expo. Home remains the default toolbox on a normal launch.
 
+**Window style** defaults to **Frameless** in both Classic and Workbench. Drag the empty space in the title bar to move the window, or double-click it to maximize or restore. The close button follows your background activity preference. Choose **System** to restore the desktop’s standard window frame immediately. Changing the window style leaves your theme and Builds layout unchanged.
+
 ![Settings showing appearance, startup, background activity and diagnostics](images/Settings.png)
 
 **Startup & offline** lets you opt into caching build metadata. Offline browsing can show older information. Reconnect and refresh before downloading. When exporting settings, keep the file private and review what the export includes. Back up downloaded artifacts separately.

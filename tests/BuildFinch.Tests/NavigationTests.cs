@@ -454,7 +454,7 @@ public partial class WindowTests
             foreach (var name in new[]{"Dashboard","Builds","Downloads","Favorites","Analytics","Costs","Notifications","Updates","Settings","About"})
             {
                 var button=Assert.Single(Buttons(w,name));
-                var y=button.TranslatePoint(new Point(0,0),w)!.Value.Y;
+                var y=button.TranslatePoint(new Point(0,0),workspace)!.Value.Y;
                 Assert.True(y>=bottom);
                 bottom=y+button.Bounds.Height;
                 Assert.InRange(bottom,1,workspace.Extent.Height-25);

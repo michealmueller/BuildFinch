@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DnsClient;
 using BuildFinch;
 
@@ -92,6 +93,35 @@ sealed class SmokeApp : Application
             new DomainAnswer(name.EndsWith(".test") ? DnsState.Missing : DnsState.Nonexistent));
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    static extern nint SendMessage(nint hwnd, uint message, nint wParam, nint lParam);
+
+    static async Task CheckCaption(MainWindow window)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var search = window.GetLogicalDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Command palette");
+        // Hit testing uses the last rendered visual tree, including after switching styles.
+        while (!window.GetVisualsAt(new Point(window.Bounds.Width / 2, 20)).Any(v => search.IsVisualAncestorOf(v)))
+            await Task.Delay(25, timeout.Token);
+        var handle = window.TryGetPlatformHandle()!.Handle;
+        const uint WM_NCHITTEST = 0x0084;
+        void Check(string name, PixelPoint p, int expected)
+        {
+            var hit = SendMessage(handle, WM_NCHITTEST, 0, (p.Y << 16) | (p.X & 0xffff));
+            if (hit != expected) throw new Exception($"{name} returned hit test {hit}, expected {expected}");
+        }
+        Check("Title drag", window.PointToScreen(new Point(170, 20)), 2);
+        // Check the native targets Windows uses for caption actions and Snap Layouts.
+        foreach (var (name, expected) in new[] { ("Command palette", 1), ("Minimize window", 8),
+            ("Maximize window", 9), ("Close window", 20) })
+        {
+            var button = window.GetLogicalDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
+            var p = button.PointToScreen(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2));
+            Check(name, p, expected);
+        }
+    }
+
     static async Task Exercise(MainWindow window, string report)
     {
         IEnumerable<T> Find<T>() => window.GetLogicalDescendants().OfType<T>();
@@ -107,6 +137,18 @@ sealed class SmokeApp : Application
             while (!Find<TextBlock>().Any(t => t.Text?.Contains(text) == true)) await Task.Delay(50, timeout.Token);
         }
         await Wait("Domain Health");
+        window.UpdateLayout();
+        await CheckCaption(window);
+        Click("Settings");
+        var style = Find<ComboBox>().Single(c => c.Items.Contains("Frameless"));
+        style.SelectedItem = "System";
+        window.UpdateLayout();
+        if (Find<Grid>().Single(c => c.Name == "BuildFinchTitleBar").IsEffectivelyVisible)
+            throw new Exception("System mode retained the custom title bar");
+        style.SelectedItem = "Frameless";
+        window.UpdateLayout();
+        await CheckCaption(window);
+        Click("Home");
         Click("Open Domain Health");
         await Wait("IP reputation");
         var optional = Find<Expander>().Single(e => e.Header?.ToString()?.StartsWith("Optional domain") == true);

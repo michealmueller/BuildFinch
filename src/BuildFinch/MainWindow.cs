@@ -198,7 +198,7 @@ partial class MainWindow : Window
         main.Children.Add(center);
         void ApplyLayout()
         {
-            masthead.IsVisible = UsingWorkbench;
+            masthead.IsVisible = UsingWorkbench && !configuration.Value.Frameless;
             center.Child = UsingWorkbench ? workbench : card;
             main.Margin = UsingWorkbench ? new(14, 0) : new(30, 0);
             top.Margin = UsingWorkbench ? new(0, 10) : new(0, 21, 0, 16);
@@ -220,14 +220,20 @@ partial class MainWindow : Window
         // user reach the entire workspace without shrinking text or controls.
         void FitWorkspace(double width, double height)
         {
+            // Frameless moves Quick search out of the sidebar and into the fixed caption.
+            var minimumHeight = configuration.Value.Frameless ? 540 - CaptionHeight : 540;
             viewport.HorizontalScrollBarVisibility = width < 1040 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-            viewport.VerticalScrollBarVisibility = height < 540 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            viewport.VerticalScrollBarVisibility = height < minimumHeight ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             shell.Width = width < 1040 ? 1040 : double.NaN;
-            shell.Height = height < 540 ? 540 : double.NaN;
+            shell.Height = height < minimumHeight ? minimumHeight : double.NaN;
         }
         FitWorkspace(Width, Height);
-        SizeChanged += (_, args) => FitWorkspace(args.NewSize.Width, args.NewSize.Height);
-        Content = workspace;
+        workspace.SizeChanged += (_, args) =>
+        {
+            FitWorkspace(args.NewSize.Width, args.NewSize.Height);
+            FitSidebar(args.NewSize.Height);
+        };
+        Content = SetupWindowFrame(workspace);
         navigate(Section.Home);
         overlay.PropertyChanged += (_, e) =>
         {
