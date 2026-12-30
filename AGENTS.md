@@ -35,24 +35,22 @@ launch can simply restore the older running version.
 
 ## Build and test
 
-Run from the root in PowerShell 7.3+ on Windows for the full release workflow.
+Run from the root in PowerShell 7.3+ on Windows for release checks.
 Use .NET 10. If the machine has only .NET 11, set
 `$env:DOTNET_ROLL_FORWARD = 'Major'` for this shell. If no NuGet source is
 configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to build.
 
-```powershell
-$ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $true
-dotnet build BuildFinch.slnx
-dotnet test BuildFinch.slnx --no-build --collect:"XPlat Code Coverage"
-dotnet run --no-build --project tests/Transfer
-dotnet run --no-build --project tests/TraySmoke  # Interactive Windows session
-./packaging/test-signing.ps1
-./packaging/test-security.ps1
-./packaging/test-artifact.ps1
-./packaging/test-msix.ps1
-sh packaging/test-postinstall.sh  # Git for Windows provides sh
-```
+Run [focused local tests](docs/TESTING.md#focused-local-checks) for the changed
+behavior. For a version bump, run `./packaging/test-version.ps1` once. It checks
+update detection, About, navigation and the website. Use `-AdditionalFilter` to
+include other affected desktop tests in the same run. Reuse passing results
+for unchanged code. Run relevant packaging simulations for packaging changes
+and `dotnet run --project tests/TraySmoke` in an interactive Windows session
+for tray changes.
+
+GitHub Actions runs the full desktop, loopback transfer and packaging suites
+on protected main. Reserve the full local suite and coverage for investigation
+or an explicit request. Keep the release checks below.
 
 Launch manually with `dotnet run --project src/BuildFinch`. Automated tests
 need no Expo credentials. The live transfer test requires explicit opt-in and
@@ -79,14 +77,15 @@ the Windows release account.
    Update README filenames,
    the About notes in `SettingsView.cs`, update fixtures in `ManagementTests.cs`
    and any affected navigation tests. Check the previous version in the
-   [packaging guide](packaging/README.md). Run the build and tests above.
+   [packaging guide](packaging/README.md). Run the focused checks above.
 3. Stage only intended paths. Review `git diff --cached`, run
    `git diff --cached --check`, `git check-ignore .env` and
    `./packaging/test-readiness.ps1`. Readiness checks the Git index.
-   Run `gitleaks git --redact=100 --log-opts=--all .` with Gitleaks installed.
-4. Commit and push when authorized. Use the reviewed commit on `main` for
-   releases. Confirm the remote SHA and GitHub **Secret scan** result. Build
-   from a clean checkout. Record the release SHA before packaging.
+4. Commit and push when authorized. After committing, run
+   `gitleaks git --redact=100 --log-opts=--all .` once before pushing.
+   Use the reviewed commit on `main` for releases. Confirm the remote SHA
+   and GitHub **Secret scan** result. Build from a clean checkout.
+   Record the release SHA before packaging.
 
 ## Package and verify
 
@@ -97,11 +96,14 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
 
 - Ordinary merges produce a seven-day Actions artifact with four packages,
   checksums and an unsigned manifest. Do not publish this artifact as an update.
+- Desktop tests, standalone packaging and Store packaging run in parallel.
+  All three must pass before signing. The draft also requires a successful
+  signature and the Secret scan for the same main commit.
 - The Store job builds and validates a separate x64 MSIX from the same commit.
   Keep the three public Store identity values in repository variables. Version
   bumps require the Store job before drafting. Attach its exact unsigned MSIX
-  as the eighth release asset for manual Partner Center upload. Verify its
-  SHA-256 against the Store job. Keep it outside the seven standalone files
+  as the eighth release asset for manual Partner Center upload. The draft job
+  verifies its SHA-256 against the Store job. Keep it outside the seven standalone files
   and their signed update feed. The Actions copy expires after 30 days.
   Never resubmit an unchanged version from an ordinary validation build.
 - Version bumps automatically sign the manifest and create a draft.
@@ -118,6 +120,8 @@ and OS signing status. Never publish a partial draft. Rerun a failed draft job
 against its original artifacts. Do not move existing tags or replace files.
 
 Only with explicit release approval, publish the verified draft as latest stable.
-Confirm the public latest endpoint, all eight digests, update detection and the
-downloaded package hash. Leave installation to the user unless separately requested.
+Confirm the public latest endpoint, eight expected assets and update detection.
+Rely on the successful draft job for digest checks. Only download packages for
+independent verification when requested or investigating a discrepancy.
+Leave installation to the user unless separately requested.
 Report actual OS installation tests separately from structural checks.

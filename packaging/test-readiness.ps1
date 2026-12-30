@@ -60,6 +60,31 @@ try {
         if (!$workflow.Contains($expected)) { throw "Missing secret scanning requirement $expected" }
     }
     Confirm-ReleaseCheck ($workflow -match 'actions/checkout@[a-f0-9]{40}' -and $workflow -notmatch 'pull_request_target') 'pinned redacted secret scan on pushes and pull requests'
+    # Check the release dependencies on PRs, before the main-only workflow can run.
+    $workflow = Get-Content -Raw .github/workflows/installers.yml
+    $jobs = @{}
+    foreach ($job in [regex]::Matches($workflow, '(?ms)^  ([\w-]+):\r?\n(.*?)(?=^  \S|\z)')) {
+        $jobs[$job.Groups[1].Value] = $job.Groups[2].Value
+    }
+    foreach ($name in 'tests','installers','store') {
+        Confirm-ReleaseCheck ($jobs[$name] -and
+            $jobs[$name] -notmatch '(?m)^    needs:|needs\.|UPDATE_SIGNING_KEY|contents: write|continue-on-error: true') "independent $name job without signing or release permissions"
+    }
+    foreach ($name in 'installers','store') {
+        Confirm-ReleaseCheck ($jobs[$name].Contains('fetch-depth: 2') -and $jobs[$name].Contains('Get-FirstParentVersion')) "$name compares the first parent"
+    }
+    foreach ($check in 'dotnet test BuildFinch.slnx','tests/Transfer','test-signing.ps1','test-security.ps1','test-artifact.ps1','test-msix.ps1','test-postinstall.sh') {
+        if (!$jobs.tests.Contains($check)) { throw "Missing CI test $check" }
+    }
+    Confirm-ReleaseCheck ($jobs.tests -notmatch 'secrets\.|dotnet test .*--filter') 'unfiltered test suite without release secrets'
+    $sign = $jobs.sign -split '\r?\n'
+    $draft = $jobs.draft -split '\r?\n'
+    Confirm-ReleaseCheck ($sign -contains '    needs: [tests, installers, store]' -and
+        $sign -contains "    if: success() && (needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition')" -and
+        $sign -contains '    environment: update-signing') 'signing waits for tests and both packaging jobs'
+    Confirm-ReleaseCheck ($draft -contains '    needs: [tests, installers, store, sign]' -and
+        $draft -contains "    if: success() && needs.installers.outputs.mode == 'draft'" -and
+        $jobs.draft -notmatch 'UPDATE_SIGNING_KEY') 'draft requires successful signing and a version bump'
     if ($CleanBaseline) {
         Confirm-ReleaseCheck ((git rev-list --all --count) -eq 1 -and !(git tag --list)) 'single sanitized baseline with no historical tags'
     }

@@ -7,9 +7,10 @@ Contributions must be compatible with MIT. The [repository](https://github.com/m
 1. Start from the current main branch. Create a short-lived branch for your change.
 2. Use fictional accounts, projects and build records in tests. Keep real credentials,
    private identifiers, customer files, local profiles and installers out of Git.
-3. Run `dotnet test BuildFinch.slnx`, `dotnet run --project tests/Transfer` and
-   `pwsh ./packaging/test-readiness.ps1`. On Windows, run `dotnet run --project tests/TraySmoke`
-   after tray changes. See the [test guide](docs/TESTING.md) for SDK requirements.
+3. Run the [focused checks](docs/TESTING.md#focused-local-checks) for your changes
+   and `pwsh ./packaging/test-readiness.ps1` on the staged tree. For a version
+   bump, run `./packaging/test-version.ps1`. GitHub Actions runs the full
+   desktop, transfer and packaging suites on main before signing.
 4. Run `gitleaks git --redact=100 --log-opts=--all .` locally. The Secret scan workflow
    checks pushes and pull requests. Never paste secrets into a pull request, test or log.
 5. Open a pull request against protected `main` describing the change, tests and upgrade implications.

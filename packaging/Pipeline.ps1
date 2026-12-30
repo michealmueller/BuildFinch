@@ -8,6 +8,15 @@ function Get-PackageNames([string]$Version) {
     }
 }
 
+# Both packaging jobs compare the same commit to its first parent. Check out depth 2.
+function Get-FirstParentVersion {
+    $parent = git -C "$PSScriptRoot/.." show 'HEAD^:src/BuildFinch/BuildFinch.csproj'
+    if ($LASTEXITCODE -ne 0 -or !$parent) { throw 'Cannot read the first parent desktop project.' }
+    $version = ([xml]($parent -join "`n")).Project.PropertyGroup.Version
+    if (!$version) { throw 'Missing first parent desktop version.' }
+    return $version
+}
+
 function Get-ReleaseMode([string]$Version, [string]$Before, [string]$Previous) {
     foreach ($v in $Version,$Before,$Previous) { Get-PackageNames $v | Out-Null }
     if ([version]$Version -lt [version]$Before -or [version]$Version -le [version]$Previous) {

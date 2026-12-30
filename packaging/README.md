@@ -122,8 +122,13 @@ from the repository root.
 ## Signed GitHub updates
 
 [Build installers](../.github/workflows/installers.yml) runs on pushes to protected
-main. It tests the app, builds once on a Windows runner and checks all four
-packages. Every successful build stores the installers, SHA256SUMS.txt and
+main. Three Windows runners start independently at the same commit. The
+`tests` job runs the desktop, transfer and packaging checks, `installers`
+builds and inspects all four standalone packages, and `store` builds and
+validates the MSIX. Both packaging jobs read the first parent with a checkout
+depth of two to distinguish version bumps from validation builds. All three
+jobs must succeed before signing. An uploaded artifact alone does not indicate
+a successful run. Every successful build stores the installers, SHA256SUMS.txt and
 updates.json together for seven days. The artifact name identifies the commit
 and attempt. CI never reads Expo credentials. The interactive tray test stays local.
 
@@ -140,7 +145,8 @@ The draft job has release write access and no signing key. It verifies the
 seven standalone files and successful main Secret scan, downloads the raw MSIX
 by the Store job's artifact ID and checks its SHA-256 before creating a tag.
 It labels the MSIX for Partner Center and compares all eight uploaded digests.
-For independent draft verification, pass the seven standalone files in
+Use that result for routine releases. If independent verification is needed,
+pass the seven standalone files in
 `-Directory`, the separate MSIX path in `-StorePackage` and the Store job's
 SHA-256 in `-StoreSha256` to `test-release.ps1` with `-DraftId`. The user reviews
 and publishes in GitHub Releases. A draft alone does not trigger app updates.
@@ -184,8 +190,8 @@ favorites and recent projects retain their existing keys.
 
 ## Distribution checks
 
-Run `./packaging/test-readiness.ps1` on the staged tree and verify the release
-packages separately. Share only the four current packages, their checksum list
+Run `./packaging/test-readiness.ps1` on the staged tree and confirm the
+release workflow passed for the reviewed commit. Share only the four current packages, their checksum list
 and the matching update feed. Exclude personal profiles, private operator notes,
 local build folders, backups and previous packages. Keep credential material
 outside the repository. Publishing a release requires a separate decision.
