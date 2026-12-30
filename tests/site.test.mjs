@@ -1,6 +1,7 @@
 // Requires Node.js 22.7+ and PowerShell 7. Run node --test tests/site.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -294,10 +295,13 @@ test('the README and homepage point to the same on-demand demo', () => {
   assert.match(section, /href="#features"/);
   const poster = player.match(/poster="([^"]+)"/)?.[1];
   const source = player.match(/src="([^"]+)"/)?.[1];
-  assert.match(poster, /^assets\/.+\.webp$/);
-  assert.match(source, /^assets\/.+\.mp4$/);
+  for (const [url, path] of [[poster, 'assets/demo-poster.webp'], [source, 'assets/buildfinch-demo.mp4']]) {
+    const bytes = readFileSync(new URL(path, home));
+    const revision = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+    assert.equal(url, path + '?v=' + revision);
+  }
   assert.ok(section.includes('<img src="' + poster + '"'));
-  assert.ok(existsSync(new URL(poster, home)));
-  assert.ok(existsSync(new URL(source, home)));
-  assert.ok(readme.includes('](pages/' + poster + ')](https://michealmueller.github.io/BuildFinch/#demo)'));
+  assert.ok(section.includes('href="' + source + '" download'));
+  assert.ok(section.includes('href="' + source + '">Watch the demo'));
+  assert.ok(readme.includes('](pages/' + poster.split('?')[0] + ')](https://michealmueller.github.io/BuildFinch/#demo)'));
 });

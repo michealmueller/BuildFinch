@@ -76,20 +76,21 @@
     </section>
     <section class="wrap" id="demo" aria-label="BuildFinch video demo">
       <button type="button" hidden>
-        <img src="assets/demo-poster.webp" width="1600" height="900" alt="Play the 60-second BuildFinch demo">
+        <img src="assets/demo-poster.webp?v=11fac2af" width="1600" height="900" alt="Play the 60-second BuildFinch demo">
       </button>
       <video controls playsinline preload="none" width="1600" height="900"
              aria-label="Manage Expo builds in BuildFinch in 60 seconds" aria-describedby="demo-description"
-             poster="assets/demo-poster.webp" src="assets/buildfinch-demo.mp4">
-        <a href="assets/buildfinch-demo.mp4">Watch the demo as an MP4</a>
+             poster="assets/demo-poster.webp?v=11fac2af" src="assets/buildfinch-demo.mp4?v=ed8d169e">
+        <a href="assets/buildfinch-demo.mp4?v=ed8d169e">Watch the demo as an MP4</a>
       </video>
-      <p id="demo-description">Silent demo with sample data · <a href="assets/buildfinch-demo.mp4" download>Download MP4</a> · <a href="#features">Take the interactive tour</a></p>
+      <p id="demo-description">Silent demo with sample data · <a href="assets/buildfinch-demo.mp4?v=ed8d169e" download>Download MP4</a> · <a href="#features">Take the interactive tour</a></p>
       <details>
         <summary>Read the demo transcript</summary>
         <p>In BuildFinch, open Dashboard to see available packages and recent failures. Choose Watch projects to follow up to five Expo projects for this session. In the demo, two projects appear together.</p>
-        <p>Android build 83 failed. In Builds, open Details + QR, then Build logs. Select Errors only. The compiler couldn’t find CartTotal in Checkout.kt. Compare build 83 with build 84, which finished successfully and has an APK ready to download.</p>
+        <p>Android build 83 failed. In the Classic layout, open Details + QR to see the suggested check and build settings. Open Build logs and select Errors only. The Kotlin compiler couldn’t find CartTotal in Checkout.kt.</p>
+        <p>Compare builds 84 and 83. Build 84 finished and has an APK available. Open Details + QR for build 84 and check that it uses the preview profile. Click the QR code to enlarge it. For your own builds, scan the code with your phone to open the build in Expo.</p>
+        <p>For a split view, go to Settings → Preferences and choose Workbench under Builds layout. Select build 83 and open Logs to read the errors beside the build list.</p>
         <p>In Downloads, choose a folder and open Automation. Enable automatic downloads, select Android and Preview, and save the rule. BuildFinch queues new matching builds when the project refreshes.</p>
-        <p>With Expo usage access, open Costs &amp; budgets to review estimated spending and retries. In Service Monitor, check whether the sample checkout service is online and review its response times.</p>
         <p>BuildFinch is free and open source for Windows, macOS and Linux.</p>
       </details>
     </section>
