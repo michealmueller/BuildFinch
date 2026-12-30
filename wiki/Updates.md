@@ -1,5 +1,9 @@
 # Updates
 
+For the Microsoft Store edition, check for updates in the Store library. GitHub downloads and rollback are available only in standalone installations.
+
+## Standalone updates
+
 Use **Updates** in 3.10.2, 3.10.3 or 3.10.4 to get 3.10.5. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.

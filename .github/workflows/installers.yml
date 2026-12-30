@@ -40,6 +40,7 @@ jobs:
           ./packaging/test-signing.ps1
           ./packaging/test-security.ps1
           ./packaging/test-artifact.ps1
+          ./packaging/test-msix.ps1
           sh packaging/test-postinstall.sh
 
       - name: Build and inspect all four packages
@@ -60,6 +61,64 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  store:
+    needs: installers
+    runs-on: windows-2025
+    timeout-minutes: 15
+    outputs:
+      package: ${{ steps.upload.outputs.artifact-id }}
+      sha256: ${{ steps.msix.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and inspect Microsoft Store MSIX
+        id: msix
+        shell: pwsh
+        env:
+          STORE_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_DISPLAY: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          ./packaging/build-msix.ps1 -IdentityName $env:STORE_NAME -Publisher $env:STORE_PUBLISHER -PublisherDisplayName $env:STORE_DISPLAY
+          $files = @(Get-ChildItem dist/store -File -Filter '*.msix')
+          if ($files.Count -ne 1) { throw 'Expected exactly one verified Store package.' }
+          $package = $files[0]
+          if ($env:GITHUB_RUN_ATTEMPT -ne '1') {
+            $package = Rename-Item -LiteralPath $package.FullName -NewName "$($package.BaseName)-attempt-$env:GITHUB_RUN_ATTEMPT.msix" -PassThru
+          }
+          "file=$($package.Name)" >> $env:GITHUB_OUTPUT
+          "sha256=$((Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash)" >> $env:GITHUB_OUTPUT
+      - name: Save unsigned MSIX for Partner Center
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/store/${{ steps.msix.outputs.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link the package in the run summary
+        shell: pwsh
+        env:
+          MODE: ${{ needs.installers.outputs.mode }}
+          FILE: ${{ steps.msix.outputs.file }}
+          SHA256: ${{ steps.msix.outputs.sha256 }}
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          '## Microsoft Store · Windows x64' >> $env:GITHUB_STEP_SUMMARY
+          if ($env:MODE -eq 'draft') {
+            'Release build. The draft includes this MSIX for manual Partner Center submission after publication.' >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            'Validation build. The version has not increased. Do not resubmit it.' >> $env:GITHUB_STEP_SUMMARY
+          }
+          "" >> $env:GITHUB_STEP_SUMMARY
+          "[Download $env:FILE]($env:URL) · Available for 30 days" >> $env:GITHUB_STEP_SUMMARY
+          "" >> $env:GITHUB_STEP_SUMMARY
+          "SHA-256: $env:SHA256" >> $env:GITHUB_STEP_SUMMARY
 
   sign:
     needs: installers
@@ -93,7 +152,7 @@ jobs:
           retention-days: 7
 
   draft:
-    needs: [installers, sign]
+    needs: [installers, sign, store]
     if: needs.installers.outputs.mode == 'draft'
     runs-on: windows-2025
     timeout-minutes: 15
@@ -113,4 +172,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./packaging/new-draft.ps1 -Directory (Resolve-Path dist/artifact).Path
+          STORE_ARTIFACT_ID: ${{ needs.store.outputs.package }}
+          STORE_SHA256: ${{ needs.store.outputs.sha256 }}
+        run: |
+          ./packaging/new-draft.ps1 -Directory (Resolve-Path dist/artifact).Path -StoreArtifactId $env:STORE_ARTIFACT_ID -StoreSha256 $env:STORE_SHA256
