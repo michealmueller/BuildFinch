@@ -28,7 +28,7 @@ Use fictional fixtures. Leave any ignored `.env` alone. The app uses the OS
 credential store or a session-only token. Keep Expo authorization headers off
 archive downloads, update requests, logs, QR codes and clipboard links.
 
-Use BuildFinch for the assembly, executable, installation paths, app identity and signed manifest product. Releases through 3.10.1 use an incompatible identity and cannot be rollback targets. Preserve the new Windows upgrade code and portable executable path.
+Use BuildFinch for the assembly, executable, installation paths, app identity and signed manifest product. Releases before 3.10.2 use an incompatible identity and cannot be rollback targets. Preserve the new Windows upgrade code and portable executable path.
 Moving a portable installation can break startup and tray registration. Check
 for an existing instance in the tray before testing a new binary. A second
 launch can simply restore the older running version.
@@ -73,8 +73,8 @@ the Windows release account.
    `michealmueller/BuildFinch`. Use a new numeric `X.Y.Z` tag without a leading `v`.
    Do not move a published tag or overwrite earlier packages.
 2. Set `Version` and pin `PreviousRelease` to the previous signed stable release
-   in `src/BuildFinch/BuildFinch.csproj`. The first release after 3.10.1 still
-   pins 3.10.1 for release verification, with rollback disabled.
+   in `src/BuildFinch/BuildFinch.csproj`. Rollback requires a compatible release
+   from 3.10.2 onward.
    Update README filenames,
    the About notes in `SettingsView.cs`, update fixtures in `ManagementTests.cs`
    and any affected navigation tests. Check the previous version in the

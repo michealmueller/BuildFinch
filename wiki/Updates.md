@@ -1,6 +1,6 @@
 # Updates
 
-Use **Updates** in 3.10.2 to get 3.10.3. If you still use 3.10.1, quit it and install manually from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
+Use **Updates** in 3.10.2 to get 3.10.3. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.
 
@@ -17,4 +17,4 @@ See the [code signing policy](https://michealmueller.github.io/BuildFinch/signin
 
 ## Return to the previous version
 
-Rollback is available only when the previous release is newer than 3.10.1. Check **Update history** before using **Roll back to a previous version**. Save your work first. Rollback closes BuildFinch and may require installer prompts. The previous release may lack fixes. After rollback, automatic checks skip the version you left. A manual check can offer it again.
+Rollback is available only when the previous release is 3.10.2 or later. Check **Update history** before using **Roll back to a previous version**. Save your work first. Rollback closes BuildFinch and may require installer prompts. The previous release may lack fixes. After rollback, automatic checks skip the version you left. A manual check can offer it again.

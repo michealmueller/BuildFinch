@@ -17,8 +17,8 @@ sealed partial class UpdateClient
         .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == "PreviousRelease").Value!;
     // Older packages use a different installation identity and signed manifest product.
-    internal Version LastIncompatibleRelease { get; init; } = new(3, 10, 1);
-    internal bool CanRollBack => Version.Parse(PreviousRelease) > LastIncompatibleRelease;
+    internal Version FirstCompatibleRelease { get; init; } = new(3, 10, 2);
+    internal bool CanRollBack => Version.Parse(PreviousRelease) >= FirstCompatibleRelease;
     const int MaxNotes = 4096;
     const long MaxPackage = 512L * 1024 * 1024;
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

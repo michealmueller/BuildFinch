@@ -15,7 +15,6 @@ public partial class WindowTests
     [Theory]
     [InlineData("3.10.3", "win-x64", "Current")]
     [InlineData("3.10.2", "win-x64", "Current")]
-    [InlineData("3.10.1", "win-x64", "Current")]
     [InlineData("3.10.0", "win-x64", "Current")]
     [InlineData("3.9.5", "win-x64", "Current")]
     [InlineData("3.9.4", "win-x64", "Current")]
@@ -172,7 +171,6 @@ public partial class WindowTests
             Assert.True(Has(w, "3.10.3  ·  Workbench"));
             Assert.True(Has(w, "3.10.2  ·  Fresh installation"));
             Assert.True(Has(w, "MIT License"));
-            Assert.True(Has(w, "3.10.1  ·  Installer names"));
             Assert.Empty(Buttons(w, "Get update"));
             Assert.True(Has(w, "What’s new in 3.10"));
             Press(w, "Updates");

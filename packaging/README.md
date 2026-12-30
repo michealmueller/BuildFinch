@@ -69,7 +69,7 @@ updates.json together for seven days. The artifact name identifies the commit
 and attempt. CI never reads Expo credentials. The interactive tray test stays local.
 
 When the project version increases from the first parent, the workflow checks
-the previous stable release and compares upgrade metadata for compatible versions after 3.10.1. A fresh
+the previous stable release and compares upgrade metadata for compatible versions starting with 3.10.2. A fresh
 runner downloads the exact artifact ID, recomputes the manifest and checksums,
 checks the signing key against actions-public-key.txt and signs the original
 manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
@@ -90,7 +90,7 @@ unavailable. Review that policy and the draft notes before enabling OS signing.
 
 ## Local feed and upgrade tests
 
-Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. Once the previous stable release is newer than 3.10.1, run `./packaging/verify.ps1 -UpgradeFrom $previousVersion` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
+Run `./packaging/test-signing.ps1` to test the signing command sequence, timestamp requirements, identity mismatches and rejection handling with offline test doubles. For a previous stable release of 3.10.2 or later, run `./packaging/verify.ps1 -UpgradeFrom $previousVersion` with both versions in `dist`. The previous MSI and both previous PKGs are required for comparison. Without `-UpgradeFrom`, the checks still pin the upgrade and bundle identifiers, inspect the compiled MSI action sequence and check for unexpected data removal. The [WiX major upgrade policy](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/) schedules removal inside the installer transaction.
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **Updates → Update settings → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
@@ -102,9 +102,9 @@ For a manual mirror, place the final verified files in one trusted HTTPS directo
 
 ## Upgrading from older installations
 
-Releases through 3.10.1 use a different Windows upgrade code, macOS bundle
-identifier and local profile. Install the first release after 3.10.1 as a new
-app. Keep the new MSI upgrade code and `org.buildfinch.desktop` identifier
+Version 3.10.2 introduced a new Windows upgrade code, macOS bundle
+identifier and local profile. Earlier installations require a fresh install.
+Keep the MSI upgrade code and `org.buildfinch.desktop` identifier
 stable for subsequent upgrades. Verify rollback only between compatible builds.
 
 For an existing vendor-specific deployment the maintainer can provide a private

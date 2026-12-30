@@ -108,7 +108,7 @@ public class AutomaticUpdateSecurityTests
     public async Task RecoveryRejectsIncompatibleInstallationsBeforeNetworkAccess()
     {
         using var client = new UpdateClient(new Handler(_ => throw new InvalidOperationException()))
-            { LastIncompatibleRelease = Version.Parse(UpdateClient.PreviousRelease) };
+            { FirstCompatibleRelease = Version.Parse(AppPreferences.Version) };
         Assert.False(client.CanRollBack);
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             client.RecoveryPackage(false, TestContext.Current.CancellationToken));

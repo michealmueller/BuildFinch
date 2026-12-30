@@ -34,7 +34,7 @@ You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health
 
 ## Install BuildFinch 3.10.3
 
-**Updating from 3.10.2?** Open **Updates** in BuildFinch. If you use standalone 3.10.1, quit it, install 3.10.3 manually and reconnect to Expo. Your earlier profile stays separate.
+**Updating from 3.10.2?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
