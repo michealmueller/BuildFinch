@@ -1,6 +1,8 @@
 using System.Net;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -10,6 +12,102 @@ namespace BuildFinch.Tests;
 
 public partial class WindowTests
 {
+    [AvaloniaFact]
+    public async Task ExpoStartsDirectlyAndHomeIsOptIn()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var w = Launch(new Vault(), dir);
+        try
+        {
+            await Until(() => Has(w, "Use a personal token"));
+            Assert.Empty(Buttons(w, "Home"));
+            Press(w, "Tools");
+            Assert.Single(Buttons(w, "Open Domain Health"));
+            Press(w, "Settings");
+            Find<CheckBox>(w).Single(c => Equals(c.Content, "Show Home page")).IsChecked = true;
+            w.Quit();
+            w = Launch(new Vault { Value = Secret }, dir);
+            Assert.Single(Buttons(w, "Home"));
+            Assert.Single(Buttons(w, "Open Expo"));
+            Assert.Empty(Buttons(w, "Builds"));
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WorkspaceScaleAndDensityAreIndependentOfLayout(bool workbench)
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var options = LocalSettings(dir);
+        options.Save(options.Value with { Workbench = workbench, Theme = workbench ? "Dark" : "Light" });
+        MainWindow Start() => Open(_ => new("expo", "sample-mobile", [Item()]),
+            historyFile: Path.Combine(dir.FullName, "downloads.json"));
+        var w = Start();
+        ComboBox Setting(string item) => Find<ComboBox>(w).Single(c => c.Items.Contains(item));
+        double Scale() => ((ScaleTransform)Find<LayoutTransformControl>(w).Single(c => c.Name == "ScaledWorkspace").LayoutTransform!).ScaleX;
+        double Caption() => Assert.Single(Buttons(w, "Close window")).Bounds.Height;
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            w.UpdateLayout();
+            var caption = Caption();
+            Assert.Equal(0.9, Scale());
+            Press(w, "Settings");
+            Assert.Equal("Compact", Setting("Compact").SelectedItem);
+            var compact = Assert.Single(Buttons(w, "Settings")).Height;
+            Setting("Compact").SelectedItem = "Comfortable";
+            Assert.True(Assert.Single(Buttons(w, "Settings")).Height > compact);
+            Setting("90%").SelectedItem = "125%";
+            w.UpdateLayout();
+            Assert.Equal(1.25, Scale());
+            Assert.Equal(caption, Caption());
+            NavKey(w, Key.OemMinus);
+            Assert.Equal("110%", Setting("90%").SelectedItem);
+            NavKey(w, Key.OemPlus);
+            Assert.Equal(1.25, Scale());
+            NavKey(w, Key.D0);
+            Assert.Equal(0.9, Scale());
+            var modifier = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            w.MouseWheel(new(300, 200), new(0, -1), modifier);
+            Assert.Equal(0.85, Scale());
+            Setting("90%").SelectedItem = "75%";
+            w.Width = 980;
+            w.Height = 615;
+            await Until(() => w.Bounds.Width == 980 && w.Bounds.Height == 615);
+            w.Position = new Avalonia.PixelPoint(70, 65);
+            w.UpdateLayout();
+            w.Close();
+            w = Start();
+            await Until(() => Has(w, "1 of 1 loaded"));
+            Assert.Equal(0.75, Scale());
+            Assert.Equal(980, w.Width);
+            Assert.Equal(615, w.Height);
+            Assert.Equal(new Avalonia.PixelPoint(70, 65), w.Position);
+            Assert.False(LocalSettings(dir).Value.CompactDensity);
+            Press(w, "Settings");
+            Press(w, "Reset appearance");
+            Assert.Equal(0.9, Scale());
+            Assert.Equal("Compact", Setting("Compact").SelectedItem);
+            Assert.False(LocalSettings(dir).Value.Workbench);
+            Setting("90%").SelectedItem = "125%";
+            Setting("Classic").SelectedItem = workbench ? "Workbench" : "Classic";
+            Press(w, "Builds");
+            w.Width = w.MinWidth;
+            w.Height = w.MinHeight;
+            await Until(() => w.Bounds.Width == w.MinWidth && w.Bounds.Height == w.MinHeight);
+            w.UpdateLayout();
+            var viewport = Find<ScrollViewer>(w).Single(c => c.Name == "WorkspaceViewport");
+            Assert.True(viewport.Extent.Width > viewport.Viewport.Width);
+            Assert.True(viewport.Extent.Height > viewport.Viewport.Height);
+            Assert.Equal(caption, Caption());
+            NavKey(w, Key.D0);
+            Assert.Equal(0.9, Scale());
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -97,7 +195,6 @@ public partial class WindowTests
         try
         {
             w.Show();
-            Press(w, "Open Expo");
             await Until(() => Has(w, "7 of 7 loaded"));
             Assert.False(Has(w, "Running Gradle build"));
             Assert.Single(Find<TabControl>(w)).SelectedIndex = 1;

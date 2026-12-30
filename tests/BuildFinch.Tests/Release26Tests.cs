@@ -137,7 +137,7 @@ public partial class WindowTests
             await Until(() => Has(w, "1 of 1 loaded"));
             Assert.False(Assert.Single(Buttons(w, "Compare builds")).IsEnabled);
             Click(Assert.Single(Buttons(w, "Settings")));
-            Assert.True(Find<CheckBox>(w).Single().IsEnabled); // Taskbar fallback works without a tray host.
+            Assert.True(Find<CheckBox>(w).Single(c => Equals(c.Content, "Keep running when I close the window")).IsEnabled); // Taskbar fallback works without a tray host.
             Assert.False(Assert.Single(Buttons(w, "Check tray")).IsEnabled);
             Click(Assert.Single(Buttons(w, "About BuildFinch")));
             Assert.True(Has(w, $"Version {AppPreferences.Version}"));
@@ -159,7 +159,7 @@ public partial class WindowTests
             Assert.True(w.TrayAvailable);
             Assert.False(w.CanHideOnClose(WindowCloseReason.WindowClosing));
             Click(Assert.Single(Buttons(w, "Settings")));
-            Assert.Single(Find<CheckBox>(w)).IsChecked = true;
+            Find<CheckBox>(w).Single(c => Equals(c.Content, "Keep running when I close the window")).IsChecked = true;
             Assert.True(w.CanHideOnClose(WindowCloseReason.WindowClosing));
             Assert.False(w.CanHideOnClose(WindowCloseReason.ApplicationShutdown));
             w.Close();

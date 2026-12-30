@@ -2,6 +2,13 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## Unreleased · 3.10.5
+
+- Expo opens automatically and uses your saved connection when available. Standalone utilities remain available under **Tools**. Enable **Show Home page** in Settings to start with the toolbox.
+- Classic and Workbench default to 90% scale and Compact density. Adjust the scale from 75% to 125%, choose Comfortable spacing or reset appearance in Settings.
+- Use Ctrl (Command on macOS) with plus, minus or the mouse wheel to zoom. Use Ctrl+0 to reset to 90% and Ctrl+Shift+0 to open Tools or Home.
+- BuildFinch remembers window size, position and maximized state locally.
+
 ## 3.10.4 Frameless window
 
 - Classic and Workbench now default to a frameless window with Quick search and window controls in the title bar. The close button follows your background activity preference.

@@ -120,7 +120,7 @@ partial class MainWindow
             countdown.Text = $"Next check in {seconds / 60}:{seconds % 60:00}";
         }
         clock.Tick += (_, _) => UpdateClock();
-        var back = ActionButton("Back to Home");
+        var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
         var check = ActionButton("Check now");
         check.Click += async (_, _) => await monitor.CheckAll();

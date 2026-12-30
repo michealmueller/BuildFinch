@@ -25,7 +25,7 @@ partial class MainWindow
     {
         if (!hideOnLogin || lifetime.IsCancellationRequested) return;
         hideOnLogin = false;
-        navigate(Section.Home);
+        if (configuration.Value.ShowHome) navigate(Section.Home);
         SendToTray();
     }
 
@@ -89,6 +89,7 @@ partial class MainWindow
 
     void Shortcut(object? sender, KeyEventArgs e)
     {
+        if (!closing && !quitting && HandleZoom(e)) { e.Handled = true; return; }
         if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None && !closing && !quitting)
         {
             e.Handled = true;
@@ -112,6 +113,12 @@ partial class MainWindow
         {
             e.Handled = true;
             _ = Load(false);
+            return;
+        }
+        if (e.Key == Key.D0 && e.KeyModifiers == (modifier | KeyModifiers.Shift))
+        {
+            navigate(Section.Home);
+            e.Handled = true;
             return;
         }
         if (e.KeyModifiers != modifier) return;

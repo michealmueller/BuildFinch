@@ -65,9 +65,9 @@ partial class MainWindow
         var hoverShadow = BoxShadows.Parse("0 4 14 -3 #30051310");
         var cards = new StackPanel { Spacing = 12 };
         var message = Description("");
-        var body = Stack(false, 18, Label("Home", 30, Ink, true));
+        var body = Stack(false, 18, Label(HubName, 30, Ink, true));
         if (PrivateSession.Enabled) body.Children.Add(Label("Session only · Quit to discard session data", 15, Accent, true));
-        if (configuration.Value.DismissedRelease != AppPreferences.Version)
+        if (configuration.Value.ShowHome && configuration.Value.DismissedRelease != AppPreferences.Version)
         {
             var dismiss = ActionButton("Dismiss");
             ToolTip.SetTip(dismiss, "Hide this summary until the next release. Find it again in About.");

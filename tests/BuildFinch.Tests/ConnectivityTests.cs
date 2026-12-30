@@ -184,6 +184,7 @@ public partial class WindowTests
         new LocalFile<MonitorOptions>(dir.FullName, "service-monitor.json").Save(new([service], Alerts: true));
         new AppPreferences(Path.Combine(dir.FullName, "settings.json")).Save(new(Theme: "Dark"));
         var code = 200;
+        EnableHome(dir);
         var w = new MainWindow(Direct(), vault: new Vault { FailRead = true }, store: new Favorites(dir.FullName),
             historyFile: Path.Combine(dir.FullName, "downloads.json"), popup: _ => { },
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),

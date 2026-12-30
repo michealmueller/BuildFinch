@@ -26,7 +26,7 @@ sealed class SmokeApp : Application
         var expiry = DateTimeOffset.UtcNow.AddDays(30);
         var fixture = new DomainHealth(Query, (_, _) => Task.FromResult(
             new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 1, expiry)));
-        var window = new MainWindow(new ExpoClient(), picker: _ => Task.FromResult<string?>(report),
+        var window = new MainWindow(new ExpoClient(), vault: new MemoryVault(), picker: _ => Task.FromResult<string?>(report),
             store: new Favorites(folder.FullName), historyFile: Path.Combine(folder.FullName, "downloads.json"),
             settings: new AlertPreferences(Path.Combine(folder.FullName, "notifications.json")), domainChecks: fixture,
             serviceProbe: (_, _) => Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 41, expiry)));
@@ -136,6 +136,8 @@ sealed class SmokeApp : Application
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             while (!Find<TextBlock>().Any(t => t.Text?.Contains(text) == true)) await Task.Delay(50, timeout.Token);
         }
+        await Wait("Use a personal token");
+        Click("Tools");
         await Wait("Domain Health");
         window.UpdateLayout();
         await CheckCaption(window);
@@ -148,7 +150,7 @@ sealed class SmokeApp : Application
         style.SelectedItem = "Frameless";
         window.UpdateLayout();
         await CheckCaption(window);
-        Click("Home");
+        Click("Tools");
         Click("Open Domain Health");
         await Wait("IP reputation");
         var optional = Find<Expander>().Single(e => e.Header?.ToString()?.StartsWith("Optional domain") == true);
@@ -191,7 +193,7 @@ sealed class SmokeApp : Application
         Click("Export PDF");
         await Wait("Saved redacted PDF.");
         if (!(await File.ReadAllBytesAsync(report)).AsSpan().StartsWith("%PDF"u8)) throw new Exception("Invalid PDF");
-        Click("Back to Home");
+        Click("Back to Tools");
         Click("Open Service Monitor");
         await Wait("mail.example.test");
         Click("History");
@@ -216,7 +218,7 @@ sealed class SmokeApp : Application
         await Wait("Saved incident report.");
         if (!(await File.ReadAllTextAsync(report)).Contains("Daily schedule set")) throw new Exception("Missing schedule history");
         Click("Close");
-        Click("Back to Home");
+        Click("Back to Tools");
         await Wait("Domain Health");
         Find<Expander>().Single(e => e.Header is StackPanel).IsExpanded = true;
         await Wait("Sampled uptime and response time");

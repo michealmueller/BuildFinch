@@ -2,7 +2,7 @@
 
 ## Convert a Unix timestamp
 
-Choose **Home → Timestamp converter**. This tool runs locally and works offline.
+Choose **Tools → Timestamp converter**. This tool runs locally and works offline.
 
 ![Timestamp converter with a unit selector and UTC and local results](images/Timestamp.png)
 

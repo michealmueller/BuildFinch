@@ -347,7 +347,6 @@ public partial class WindowTests
         var w = new MainWindow(Direct(), _ => Task.FromResult<string?>(backup), new Favorites(dir.FullName),
             history, alerts, vault:vault, backupPicker: () => Task.FromResult<string?>(backup));
         w.Show();
-        Press(w, "Open Expo");
         try
         {
             await Until(() => Has(w, "Latest available builds"));
@@ -366,7 +365,7 @@ public partial class WindowTests
             Press(w, "Restore settings");
             Click(Buttons(w, "Cancel").Single(b => b.IsVisible));
             Assert.Equal(ThemeVariant.Light, w.RequestedThemeVariant);
-            SettingsBackup.Capture(new("Dark","About", Frameless: false), new(120, Desktop:true, Muted:["Other"]), 1).Export(backup);
+            SettingsBackup.Capture(new("Dark","About", Frameless: false, InterfaceScale: 85, CompactDensity: false, ShowHome: true), new(120, Desktop:true, Muted:["Other"]), 1).Export(backup);
             Press(w, "Restore settings");
             Press(w, "Apply settings");
             Assert.True(Has(w, "Settings restored"));
@@ -377,7 +376,11 @@ public partial class WindowTests
             Assert.True(alerts.Value.Desktop);
             Assert.False(alerts.Value.Custom);
             Assert.False(alerts.Value.Includes("Other"));
-            Assert.Equal("About", new AppPreferences(Local("settings.json")).Value.StartPage);
+            var restored = new AppPreferences(Local("settings.json")).Value;
+            Assert.Equal("About", restored.StartPage);
+            Assert.Equal(85, restored.InterfaceScale);
+            Assert.False(restored.CompactDensity);
+            Assert.True(restored.ShowHome);
             Press(w, "Downloads");
             Assert.Equal(0, Find<ComboBox>(w).Single(c => c.Items.Contains("4")).SelectedIndex);
             using var api = Direct();

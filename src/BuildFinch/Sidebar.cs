@@ -193,27 +193,19 @@ partial class MainWindow
         sidebar.Child = new DockPanel { Children = { header, footer, system, expoScroll } };
         var shell = new Grid { Children = { host, shade, sidebar } };
         shade.PointerPressed += (_, e) => { e.Handled = true; CloseDrawer(); };
-        narrow = Width < CompactAt;
+        narrow = Width / UiScale < CompactAt;
         FitSidebar(Height);
         LayoutSidebar();
         var duration = TimeSpan.FromMilliseconds(160);
         sidebar.Transitions = [new DoubleTransition { Property = WidthProperty, Duration = duration, Easing = new CubicEaseOut() }];
         host.Transitions = [new ThicknessTransition { Property = MarginProperty, Duration = duration, Easing = new CubicEaseOut() }];
-        SizeChanged += (_, args) =>
-        {
-            var compact = args.NewSize.Width < CompactAt;
-            if (args.NewSize.Width <= 0 || compact == narrow) return;
-            narrow = compact;
-            drawer = false;
-            LayoutSidebar();
-        };
         return shell;
     }
 
     void FitSidebar(double height)
     {
-        // Home and System stay docked while the Expo menu can scroll.
-        var small = height < 725;
+        // Tools and System stay docked while the Expo menu can scroll.
+        var small = height < 725 || configuration.Value.CompactDensity;
         expoMenu.Spacing = small ? 1 : 3;
         sidebarHeader.Margin = new(12, small ? 3 : 12, 12, 0);
         sidebarHeader.Spacing = small ? 2 : 7;
@@ -222,7 +214,7 @@ partial class MainWindow
         sidebarFooter.Padding = new(12, small ? 4 : 14);
         var density = Math.Clamp((height - (small ? 540 : 610)) / 275, 0, 1);
         foreach (var heading in sectionHeadings) heading.Height = 16 + 19 * density;
-        foreach (var entry in entries.Values) entry.Button.Height = 24 + 17 * density;
+        foreach (var entry in entries.Values) entry.Button.Height = 24 + (configuration.Value.CompactDensity ? 10 : 17) * density;
     }
 
     void LayoutSidebar()
@@ -279,6 +271,10 @@ partial class MainWindow
 
     void UpdateNavigation()
     {
+        var hub = entries[Section.Home];
+        hub.Title.Text = HubName;
+        AutomationProperties.SetName(hub.Button, HubName);
+        hub.Icon.Data = Geometry.Parse(configuration.Value.ShowHome ? Destinations[0].Icon : SwitchIcon);
         expoScroll.Content = inExpo ? expoMenu : null;
         UpdateSidebarStatus();
         foreach (var (section, item) in entries)
@@ -289,7 +285,7 @@ partial class MainWindow
             item.Tile.Opacity = available ? 1 : 0.52;
             var destination = Destinations.First(d => d.Page == section);
             var reason = section == Section.Costs ? access.CostStatus : access.BuildStatus;
-            ToolTip.SetTip(item.Button, available ? $"{destination.Title}    {destination.Shortcut}" :
+            ToolTip.SetTip(item.Button, available ? $"{DestinationTitle(destination)}    {destination.Shortcut}" :
                 $"{destination.Title} · {reason}. See Settings for permissions.");
             item.Tile.Background = Color(active ? "#194650" : Palette.Header);
             item.Title.Foreground = Color(active ? Mint : NavText);

@@ -54,13 +54,19 @@ public partial class WindowTests
             Data(new { errors = new[] { new { message = Secret } } }))),
             new Handler(files ?? (_ => throw new Exception("Unexpected file request"))));
 
+    static void EnableHome(DirectoryInfo dir)
+    {
+        var settings = new AppPreferences(Path.Combine(dir.FullName, "settings.json"));
+        settings.Save(settings.Value with { ShowHome = true });
+    }
+
     static MainWindow Launch(Vault vault, DirectoryInfo dir, bool enableTray = false, bool openExpo = true)
     {
+        if (!openExpo) EnableHome(dir);
         var w = new MainWindow(Direct(), store: new Favorites(dir.FullName),
             historyFile: Path.Combine(dir.FullName, "downloads.json"),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")), vault: vault, enableTray: enableTray);
         w.Show();
-        if (openExpo) Press(w, "Open Expo");
         return w;
     }
 
@@ -76,7 +82,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, "sample-mobile") && Has(w, "Latest available builds"));
             Click(Assert.Single(Buttons(w, "Settings")));
-            Assert.Single(Find<CheckBox>(w)).IsChecked = true;
+            Find<CheckBox>(w).Single(c => Equals(c.Content, "Keep running when I close the window")).IsChecked = true;
             Assert.True(new AppPreferences(Path.Combine(dir.FullName, "settings.json")).Value.CloseToTray);
             w.Close();
             Press(w, "Keep running");

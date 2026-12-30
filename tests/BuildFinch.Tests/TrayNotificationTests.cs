@@ -39,7 +39,6 @@ public partial class WindowTests
         try
         {
             w.Show();
-            Press(w, "Open Expo");
             await Until(() => Has(w, "No downloadable builds") && polls == 1);
             Assert.Empty(popups);
             w.Close();

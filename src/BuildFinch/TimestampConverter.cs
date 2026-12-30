@@ -31,7 +31,7 @@ partial class MainWindow
     Control TimestampConverter(Action home)
     {
         localGuide = "Developer-Tools";
-        var back = ActionButton("Back to Home");
+        var back = ActionButton(BackToHub);
         back.Click += (_, _) => home();
         var input = new TextBox { MaxLength = 48, Watermark = "Unix timestamp or ISO date" };
         AutomationProperties.SetName(input, "Unix timestamp");

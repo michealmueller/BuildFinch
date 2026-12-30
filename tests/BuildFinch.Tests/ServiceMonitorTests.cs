@@ -484,6 +484,7 @@ public partial class WindowTests
     {
         var dir = Directory.CreateTempSubdirectory();
         var calls = new List<string>();
+        EnableHome(dir);
         var w = new MainWindow(Direct(), vault: new Vault { FailRead = true },
             historyFile: Path.Combine(dir.FullName, "downloads.json"), store: new Favorites(dir.FullName),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),
@@ -559,6 +560,7 @@ public partial class WindowTests
         var dir = Directory.CreateTempSubdirectory();
         var alerts = new List<ActivityItem>();
         var code = 200;
+        EnableHome(dir);
         var w = new MainWindow(Direct(), vault: new Vault { FailRead = true }, popup: alerts.Add,
             historyFile: Path.Combine(dir.FullName, "downloads.json"), store: new Favorites(dir.FullName),
             settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),
@@ -607,6 +609,7 @@ public partial class WindowTests
         int calls = 0;
         MainWindow StartMonitor()
         {
+            EnableHome(dir);
             var window = new MainWindow(Direct(), vault: new Vault { FailRead = true },
                 historyFile: Path.Combine(dir.FullName, "downloads.json"), store: new Favorites(dir.FullName),
                 settings: new AlertPreferences(Path.Combine(dir.FullName, "notifications.json")),

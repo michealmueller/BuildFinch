@@ -9,7 +9,7 @@ partial class MainWindow
     enum Section { Dashboard, Builds, Favorites, Downloads, Analytics, Costs, Notifications, Settings, About, Home, Updates, Connect }
     record Destination(Section Page, string Group, string Title, Key Key, string Icon)
     {
-        public string Shortcut => $"{ModKey}+{(Key is Key.U or Key.L ? Key.ToString() : Key.ToString()[1..])}";
+        public string Shortcut => Page == Section.Home ? $"{ModKey}+Shift+0" : $"{ModKey}+{(Key is Key.U or Key.L ? Key.ToString() : Key.ToString()[1..])}";
     }
     static readonly Destination[] Destinations =
     [
@@ -37,6 +37,9 @@ partial class MainWindow
             "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2 M12 11V17 M12 7V7.5")
     ];
 
+    string HubName => configuration.Value.ShowHome ? "Home" : "Tools";
+    string BackToHub => "Back to " + HubName;
+    string DestinationTitle(Destination d) => d.Page == Section.Home ? HubName : d.Title;
     Section current;
     bool inExpo;
     static bool ExpoPage(Section page) => page is Section.Dashboard or Section.Builds or Section.Favorites
@@ -63,7 +66,7 @@ partial class MainWindow
             CloseDrawer();
             if (!Allowed(section)) return;
             if (current == Section.Analytics && section != current) CancelAnalytics();
-            if (section == Section.Home) inExpo = false;
+            if (section == Section.Home) inExpo = workspaceReady && !configuration.Value.ShowHome;
             if (ExpoPage(section)) inExpo = true;
             var wasWorkbench = UsingWorkbench;
             current = section;

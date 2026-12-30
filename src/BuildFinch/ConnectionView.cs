@@ -42,7 +42,7 @@ partial class MainWindow
                 TextWrapping = TextWrapping.Wrap, Foreground = Color(Muted), FontSize = 13, LineHeight = 19 },
             Stack(true, 10, connect, getToken), savedActions);
         form.IsVisible = false;
-        var home = ActionButton("Back to Home");
+        var home = ActionButton(BackToHub);
         var content = Stack(false, 18, home, Label("Connect to Expo", 28, Ink, true), form, feedback);
         var card = Box(content, "White", new(34), 16);
         card.Width = 506;

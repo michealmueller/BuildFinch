@@ -40,7 +40,6 @@ public partial class WindowTests
             temp.Delete();
         };
         window.Show();
-        Press(window, "Open Expo");
         if (navigateToBuilds) Click(Assert.Single(Buttons(window, "Builds")));
         return window;
     }
