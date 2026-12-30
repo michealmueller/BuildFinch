@@ -2,6 +2,11 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.10 Build details and QR zoom
+
+- Details + QR now shows the build configuration beside the QR code. Expand Timing or Source & build ID to see durations, the commit message and the full build ID.
+- Select the QR code to enlarge it. Select it again or press Escape to return with your sections still open.
+
 ## 3.10.9 Faster release builds
 
 - BuildFinch now builds the Windows, macOS and Linux packages in parallel. Both Mac architectures have separate build folders.

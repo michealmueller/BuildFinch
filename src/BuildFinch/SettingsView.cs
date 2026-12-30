@@ -317,7 +317,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.9  ·  Faster release builds", ReleaseHighlights),
+            Note("3.10.10  ·  Build details and QR zoom", ReleaseHighlights),
+            Note("3.10.9  ·  Faster release builds", "BuildFinch now builds all four desktop packages in parallel. Each release still checks every package before signing the update manifest. You can install updates as usual."),
             Note("3.10.8  ·  Quieter refresh logs", "Routine automatic refreshes no longer fill your logs. Failures and recoveries stay visible. When diagnostic sharing is on, BuildFinch sends a refresh count with the next batch of events."),
             Note("3.10.7  ·  Windows installer dialogs", "Windows Setup now includes error and files-in-use dialogs. Search and export recent events under Logs & Diagnostics. Configured builds share activity and errors with Better Stack by default. Turn sharing off in Settings."),
             Note("3.10.6  ·  About BuildFinch", "Open About to see what BuildFinch does and find the source code on GitHub. The buttons now wrap to fit narrower windows."),
