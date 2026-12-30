@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "BuildFinch now builds all four desktop packages in parallel. Each release still checks every package before signing the update manifest. You can install updates as usual.";
+    const string ReleaseHighlights = "Details + QR now shows build settings beside the QR code. Select the code to enlarge it, then press Escape to return. Expand Timing or Source & build ID for more information.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

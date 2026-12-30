@@ -4,7 +4,7 @@ For the Microsoft Store edition, check for updates in the Store library. GitHub 
 
 ## Standalone updates
 
-Use **Updates** in 3.10.2 through 3.10.8 to get 3.10.9. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
+Use **Updates** in 3.10.2 through 3.10.9 to get 3.10.10. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.
 

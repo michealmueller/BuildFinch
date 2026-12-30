@@ -35,6 +35,8 @@ On Dashboard choose Watch projects. Select up to five accessible projects and st
 
 Choose **Compare builds** and select two loaded builds. Hide matching fields to focus on changes. Reopen the comparison after a refresh to see new data.
 
+In **Details + QR**, select the QR code to enlarge it. Select it again or press Escape to return. Expand **Timing** for build durations or **Source & build ID** for commit details and the full ID.
+
 **Details + QR** and **Copy link** share the Expo build page. The recipient may need Expo access. The link can reveal project identifiers, so share it only with authorized people.
 
 ## Keep track of a build
