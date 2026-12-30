@@ -45,6 +45,7 @@ partial class MainWindow
     void DrawWorkbench(List<Build> matches)
     {
         workProject.Text = project.Text;
+        captionProject.Text = project.Text;
         updatingList = true;
         var focused = workList.IsKeyboardFocusWithin;
         workList.Items.Clear();

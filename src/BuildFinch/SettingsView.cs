@@ -24,6 +24,7 @@ partial class MainWindow
             "Dark" => ThemeVariant.Dark, "Light" => ThemeVariant.Light, _ => ThemeVariant.Default
         };
         Palette.Apply(ActualThemeVariant);
+        ApplyWindowStyle();
     }
 
     string Report(bool includePermissions = false)
@@ -69,6 +70,9 @@ partial class MainWindow
         TextBlock Tip(string text) => new() { Text = text, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 19 };
         var theme = Filter(164, AppPreferences.Themes);
         theme.SelectedItem = configuration.Value.Theme;
+        var frame = Filter(164, "Frameless", "System");
+        frame.SelectedIndex = configuration.Value.Frameless ? 0 : 1;
+        Avalonia.Automation.AutomationProperties.SetName(frame, "Window style");
         var layout = Filter(164, "Classic", "Workbench");
         layout.SelectedIndex = configuration.Value.Workbench ? 1 : 0;
         Avalonia.Automation.AutomationProperties.SetName(layout, "Builds layout");
@@ -76,6 +80,7 @@ partial class MainWindow
         start.SelectedItem = ExpoStartPage;
         var appSettings = Stack(false, 14, Label("Preferences", 19, Ink, true),
             LineUp("*,Auto", Label("Appearance"), theme),
+            LineUp("*,Auto", Label("Window style"), frame),
             LineUp("*,Auto", Label("Builds layout"), layout),
             LineUp("*,Auto", Label("Open with Expo"), start));
         void Store(AppOptions next, string message)
@@ -89,6 +94,11 @@ partial class MainWindow
         theme.SelectionChanged += (_, _) =>
         {
             if (theme.SelectedItem is string value) Store(configuration.Value with { Theme = value }, "Appearance updated.");
+        };
+        frame.SelectionChanged += (_, _) =>
+        {
+            if (frame.SelectedIndex >= 0)
+                Store(configuration.Value with { Frameless = frame.SelectedIndex == 0 }, "Window style updated.");
         };
         layout.SelectionChanged += (_, _) =>
         {
@@ -123,6 +133,7 @@ partial class MainWindow
         var backup = BackupPanel(() =>
         {
             theme.SelectedItem = configuration.Value.Theme;
+            frame.SelectedIndex = configuration.Value.Frameless ? 0 : 1;
             layout.SelectedIndex = configuration.Value.Workbench ? 1 : 0;
             start.SelectedItem = ExpoStartPage;
             background.IsChecked = configuration.Value.CloseToTray;

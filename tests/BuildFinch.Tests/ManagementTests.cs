@@ -364,11 +364,13 @@ public partial class WindowTests
             Press(w, "Restore settings");
             Click(Buttons(w, "Cancel").Single(b => b.IsVisible));
             Assert.Equal(ThemeVariant.Light, w.RequestedThemeVariant);
-            SettingsBackup.Capture(new("Dark","About"), new(120, Desktop:true, Muted:["Other"]), 1).Export(backup);
+            SettingsBackup.Capture(new("Dark","About", Frameless: false), new(120, Desktop:true, Muted:["Other"]), 1).Export(backup);
             Press(w, "Restore settings");
             Press(w, "Apply settings");
             Assert.True(Has(w, "Settings restored"));
             Assert.Equal("Dark", theme.SelectedItem);
+            Assert.Equal("System", Find<ComboBox>(w).Single(c => c.Items.Contains("Frameless")).SelectedItem);
+            Assert.False(Assert.Single(Buttons(w, "Close window")).IsEffectivelyVisible);
             Assert.Equal(TimeSpan.FromMinutes(2), w.RefreshTimer.Interval);
             Assert.True(alerts.Value.Desktop);
             Assert.False(alerts.Value.Custom);

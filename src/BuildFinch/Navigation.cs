@@ -67,6 +67,7 @@ partial class MainWindow
             if (ExpoPage(section)) inExpo = true;
             var wasWorkbench = UsingWorkbench;
             current = section;
+            captionProject.IsVisible = UsingWorkbench;
             if (wasWorkbench && !UsingWorkbench) ClearInspector();
             if (wasWorkbench != UsingWorkbench) LayoutSidebar();
             localGuide = null;

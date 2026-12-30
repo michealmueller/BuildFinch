@@ -10,6 +10,62 @@ namespace BuildFinch.Tests;
 
 public partial class WindowTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WindowStyleIsIndependentOfBuildLayoutAndPersists(bool workbench)
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var history = Path.Combine(dir.FullName, "downloads.json");
+        var settings = Path.Combine(dir.FullName, "settings.json");
+        // Profiles created before window styles were introduced also default to Frameless.
+        var theme = workbench ? "Dark" : "Light";
+        File.WriteAllText(settings, System.Text.Json.JsonSerializer.Serialize(new { Workbench = workbench, Theme = theme }));
+        MainWindow LaunchFixture() => Open(_ => new("expo", "sample-mobile", [Item()]), historyFile: history);
+        var w = LaunchFixture();
+        Button Caption(string name) => Assert.Single(Buttons(w, name + " window"));
+        void CheckLayout(bool frameless)
+        {
+            w.UpdateLayout();
+            Assert.Equal(frameless, Caption("Close").IsEffectivelyVisible);
+            Assert.Equal(workbench, Find<ListBox>(w).Any(c => c.Name == "WorkbenchBuilds"));
+            Assert.True(Assert.Single(Buttons(w, "Command palette")).IsEffectivelyVisible);
+            var options = new AppPreferences(settings).Value;
+            Assert.Equal(frameless, options.Frameless);
+            Assert.Equal(theme, options.Theme);
+            Assert.Equal(workbench, options.Workbench);
+        }
+        void Switch(string style)
+        {
+            Press(w, "Settings");
+            Find<ComboBox>(w).Single(c => c.Items.Contains("Frameless")).SelectedItem = style;
+            Press(w, "Builds");
+        }
+        try
+        {
+            await Until(() => Has(w, "1 of 1 loaded"));
+            CheckLayout(true);
+            Click(Caption("Maximize"));
+            Assert.Equal(WindowState.Maximized, w.WindowState);
+            Click(Caption("Restore"));
+            Assert.Equal(WindowState.Normal, w.WindowState);
+            Click(Caption("Minimize"));
+            Assert.Equal(WindowState.Minimized, w.WindowState);
+            w.WindowState = WindowState.Normal;
+            Switch("System");
+            CheckLayout(false);
+            w.Close();
+            w = LaunchFixture();
+            await Until(() => Has(w, "1 of 1 loaded"));
+            CheckLayout(false);
+            Switch("Frameless");
+            CheckLayout(true);
+            Press(w, "Close window");
+            Assert.False(w.IsVisible);
+        }
+        finally { if (w.IsVisible) w.Quit(); dir.Delete(true); }
+    }
+
     sealed class WorkbenchClient() : FixtureClient(_ => new("expo", "sample-mobile",
         Enumerable.Range(0, 7).Select(i => Item(Guid.NewGuid().ToString()) with
         {
