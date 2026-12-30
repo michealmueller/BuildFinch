@@ -42,7 +42,7 @@ $notes
 
 ## Installation
 
-Standalone builds through 3.10.1 require a fresh installation. Their profiles and credentials remain separate.
+Standalone installations from 3.10.2 onward can update in the app. Earlier installations require a fresh install and a new profile.
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./BuildFinch/BuildFinch.
 

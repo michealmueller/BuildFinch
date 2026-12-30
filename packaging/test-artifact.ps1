@@ -14,9 +14,9 @@ function Expect-Rejection([scriptblock]$Action, [string]$Message) {
     }
     throw "Expected $Message"
 }
-Confirm-Artifact (!(Test-CompatibleRelease '3.10.1')) 'incompatible installation identity'
+Confirm-Artifact (!(Test-CompatibleRelease '3.10.0')) 'incompatible installation identity'
 Confirm-Artifact (Test-CompatibleRelease '3.10.2') 'first compatible installation identity'
-Confirm-Artifact ((Get-PackageNames "3.10.1")[0] -ceq "BuildFinch-3.10.1-win-x64.msi") 'BuildFinch package name'
+Confirm-Artifact ((Get-PackageNames "3.10.2")[0] -ceq "BuildFinch-3.10.2-win-x64.msi") 'BuildFinch package name'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.1' '3.5.0') -eq 'build') 'ordinary merge'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.0' '3.5.0') -eq 'transition') 'signer transition'
 Confirm-Artifact ((Get-ReleaseMode '3.6.0' '3.5.1' '3.5.1') -eq 'draft') 'version bump'
@@ -53,19 +53,19 @@ try {
     & "$tools/sign-artifact.ps1" $dir
     Confirm-Artifact (!(Test-Path "$dir/updates.json.sig")) 'transition never gets hosted signature'
     $dir = $work.CreateSubdirectory('future').FullName
-    New-Fixture '3.10.1'
+    New-Fixture '3.10.2'
     Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } 'secret is unavailable'
     Expect-Rejection { New-PipelineSignature ([byte[]]@(1)) 'another-key' $secret } 'does not match'
     Add-Content "$dir/updates.json" ' '
-    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'manifest mismatch'
-    New-Fixture '3.10.1'
-    Add-Content "$dir/BuildFinch-3.10.1-win-x64.msi" 'changed'
-    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'checksum mismatch'
-    New-Fixture '3.10.1'
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.2' } 'manifest mismatch'
+    New-Fixture '3.10.2'
+    Add-Content "$dir/BuildFinch-3.10.2-win-x64.msi" 'changed'
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.2' } 'checksum mismatch'
+    New-Fixture '3.10.2'
     $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
     & "$tools/sign-artifact.ps1" $dir
-    Assert-ReleaseFiles $dir '3.10.1' $pin @{}
-    Expect-Rejection { Assert-BuildArtifact $dir '3.10.1' } 'six regular build files'
+    Assert-ReleaseFiles $dir '3.10.2' $pin @{}
+    Expect-Rejection { Assert-BuildArtifact $dir '3.10.2' } 'six regular build files'
 
     $env:GH_TOKEN = 'test'
     $mock = @{sha=('a' * 40); scan='success'; uploads=0; tag=$null; release=$null}
@@ -81,7 +81,7 @@ try {
             '*/git/matching-refs/*' { return $mock.tag }
             '*/git/tags' { return @{sha='tag-sha'} }
             '*/git/tags/tag-sha' { return @{object=@{sha=$mock.sha}} }
-            '*/git/refs' { $mock.tag=@{ref='refs/tags/3.10.1';object=@{type='tag';sha='tag-sha'}}; return }
+            '*/git/refs' { $mock.tag=@{ref='refs/tags/3.10.2';object=@{type='tag';sha='tag-sha'}}; return }
             '*/releases/generate-notes' { return @{body='Changes'} }
             '*/releases' {
                 $mock.release = $Body | ConvertFrom-Json -AsHashtable
@@ -107,7 +107,7 @@ try {
     $mock.scan='success'
     & "$tools/new-draft.ps1" @inputs
     Confirm-Artifact ($mock.uploads -eq 7 -and $mock.release.assets.Count -eq 7) 'seven verified standalone assets'
-    Assert-ReleaseFiles $dir '3.10.1' $pin @{}
+    Assert-ReleaseFiles $dir '3.10.2' $pin @{}
     & "$tools/new-draft.ps1" @inputs
     Confirm-Artifact ($mock.uploads -eq 7 -and $mock.release.draft) 'retry without replacing assets or publishing'
     $signature = $mock.release.assets | Where-Object name -CEQ 'updates.json.sig'

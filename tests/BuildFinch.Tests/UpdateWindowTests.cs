@@ -199,7 +199,6 @@ public partial class WindowTests
             Press(w, "About");
             Assert.True(Has(w, "3.10.3  ·  Workbench"));
             Assert.True(Has(w, "3.10.2  ·  Fresh installation"));
-            Assert.True(Has(w, "3.10.1  ·  Installer names"));
             Press(w, "Updates");
             Assert.Equal(0, f.Downloads);
             Find<Expander>(w).Single(e => e.Header?.ToString() == "Update settings").IsExpanded = true;

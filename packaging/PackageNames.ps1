@@ -1,5 +1,5 @@
 function Test-CompatibleRelease([version]$Version) {
-    return $Version -gt [version]'3.10.1'
+    return $Version -ge [version]'3.10.2'
 }
 
 # Published manifests bind each version to one exact set of filenames.

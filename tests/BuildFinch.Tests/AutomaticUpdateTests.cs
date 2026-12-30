@@ -34,8 +34,7 @@ sealed class UpdateFixture : IDisposable
     public string FileName => $"BuildFinch-{Version}-{Platform}." + (Platform.StartsWith("win") ? "msi" :
         Platform.StartsWith("osx") ? "pkg" : "tar.gz");
     public UpdateAsset Asset => new(Platform, FileName, Bytes.Length, Convert.ToHexString(SHA256.HashData(Bytes)));
-    public UpdateClient Client() => new(new Handler(Respond), Signer.ExportSubjectPublicKeyInfo())
-        { LastIncompatibleRelease = new(0, 0, 0) };
+    public UpdateClient Client() => new(new Handler(Respond), Signer.ExportSubjectPublicKeyInfo());
 
     HttpResponseMessage Respond(HttpRequestMessage request)
     {
@@ -148,7 +147,7 @@ public class AutomaticUpdateTests
     [Theory]
     [InlineData("3.9.5", "osx-x64", "BuildFinch-3.9.5-osx-x64.pkg")]
     [InlineData("3.10.0", "win-x64", "BuildFinch-3.10.0-win-x64.msi")]
-    [InlineData("3.10.1", "win-x64", "BuildFinch-3.10.1-win-x64.msi")]
+    [InlineData("3.10.2", "win-x64", "BuildFinch-3.10.2-win-x64.msi")]
     [InlineData("3.11.0", "linux-x64", "BuildFinch-3.11.0-linux-x64.tar.gz")]
     public void PackageNamesFollowTheReleaseVersion(string version, string platform, string expected) =>
         Assert.Equal(expected, UpdateClient.PackageName(version, platform));
