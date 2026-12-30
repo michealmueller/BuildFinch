@@ -2,12 +2,34 @@
 
 Run locally from the project root with the .NET 10 SDK. With only .NET 11 installed, set `$env:DOTNET_ROLL_FORWARD='Major'` for the PowerShell session to allow the .NET 10 tests to run on runtime 11. If the machine has no package source configured, add `-p:RestoreSources=https://api.nuget.org/v3/index.json` to each command.
 
+## Focused local checks
+
+Choose the checks that cover the change. On a version bump, `./packaging/test-version.ps1` runs the updater, About and navigation cases affected by version edits, then the website tests. It needs PowerShell 7.3+ and Node.js 22.7+. For a diagnostics change, include the affected desktop cases in the same build.
+
+```powershell
+./packaging/test-version.ps1 -AdditionalFilter 'FullyQualifiedName~BetterStack|FullyQualifiedName~Diagnostic'
+```
+
+| Changed area | Local check |
+| --- | --- |
+| Desktop feature | Filter by class or method, e.g. `dotnet test tests/BuildFinch.Tests --filter FullyQualifiedName~Toolbox` |
+| HTTP transfers | `dotnet run --project tests/Transfer` |
+| Tray integration | `dotnet run --project tests/TraySmoke` in an interactive Windows session |
+| Website or guides | `node --test tests/site.test.mjs` (included in the version check) |
+| Release workflow and artifacts | `./packaging/test-readiness.ps1` and `./packaging/test-artifact.ps1` |
+| Signing or update security | `./packaging/test-signing.ps1` or `./packaging/test-security.ps1` as applicable |
+| Store MSIX or macOS launch hook | `./packaging/test-msix.ps1` or `sh packaging/test-postinstall.sh` as applicable |
+
+## Full local run
+
+The [installer workflow](../.github/workflows/installers.yml) runs the full desktop, transfer and packaging suites on protected main before signing. Use the commands below when investigating a failure, measuring coverage or rehearsing the full build locally.
+
 ```sh
 dotnet test BuildFinch.slnx --collect:"XPlat Code Coverage"
 dotnet run --project tests/Transfer
 ```
 
-For a faster local rerun after a successful solution build, use `dotnet test BuildFinch.slnx --no-build --collect:"XPlat Code Coverage"` and `dotnet run --no-build --project tests/Transfer`. Rebuild after changing code. To check only the toolbox during development, run `dotnet test tests/BuildFinch.Tests --filter "FullyQualifiedName~Toolbox|FullyQualifiedName~HomeSearch"`. Run the full suite before release.
+For a faster local rerun after a successful solution build, use `dotnet test BuildFinch.slnx --no-build --collect:"XPlat Code Coverage"` and `dotnet run --no-build --project tests/Transfer`. Rebuild after changing code.
 
 Both commands work without Expo credentials. The transfer harness uses a temporary loopback listener bound to an OS-assigned port.
 

@@ -8,6 +8,33 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      DOTNET_ROLL_FORWARD: Major
+      DOTNET_NOLOGO: true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test desktop and packaging
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet build BuildFinch.slnx -c Release
+          dotnet test BuildFinch.slnx -c Release --no-build
+          dotnet run --project tests/Transfer -c Release --no-build
+          ./packaging/test-readiness.ps1
+          ./packaging/test-signing.ps1
+          ./packaging/test-security.ps1
+          ./packaging/test-artifact.ps1
+          ./packaging/test-msix.ps1
+          sh packaging/test-postinstall.sh
+
   installers:
     runs-on: windows-2025
     timeout-minutes: 35
@@ -25,24 +52,9 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-
-      - name: Test desktop and packaging
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          dotnet build BuildFinch.slnx -c Release
-          dotnet test BuildFinch.slnx -c Release --no-build
-          dotnet run --project tests/Transfer -c Release --no-build
-          ./packaging/test-readiness.ps1
-          ./packaging/test-signing.ps1
-          ./packaging/test-security.ps1
-          ./packaging/test-artifact.ps1
-          ./packaging/test-msix.ps1
-          sh packaging/test-postinstall.sh
-
       - name: Install packaging tools
         run: ./packaging/bootstrap.ps1
       - name: Build and inspect all four packages
@@ -51,10 +63,8 @@ jobs:
           BUILDFINCH_BETTERSTACK_HOST: ${{ vars.BETTERSTACK_INGESTING_HOST }}
           BUILDFINCH_BETTERSTACK_SOURCE_TOKEN: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
         run: |
-          $path = git ls-tree -r --name-only HEAD^ -- src/BuildFinch/BuildFinch.csproj
-          if (@($path).Count -ne 1) { throw "Expected one previous desktop project." }
-          $before = [xml]((git show "HEAD^:$path") -join "`n")
-          ./packaging/build-artifact.ps1 -Before $before.Project.PropertyGroup.Version
+          . ./packaging/Pipeline.ps1
+          ./packaging/build-artifact.ps1 -Before (Get-FirstParentVersion)
 
       - name: Save verified packages and unsigned metadata
         id: upload
@@ -67,7 +77,6 @@ jobs:
           retention-days: 7
 
   store:
-    needs: installers
     runs-on: windows-2025
     timeout-minutes: 15
     outputs:
@@ -76,6 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -110,14 +120,16 @@ jobs:
       - name: Link the package in the run summary
         shell: pwsh
         env:
-          MODE: ${{ needs.installers.outputs.mode }}
           FILE: ${{ steps.msix.outputs.file }}
           SHA256: ${{ steps.msix.outputs.sha256 }}
           URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
+          . ./packaging/Pipeline.ps1
+          $project = ([xml](Get-Content src/BuildFinch/BuildFinch.csproj -Raw)).Project.PropertyGroup
+          $mode = Get-ReleaseMode $project.Version (Get-FirstParentVersion) $project.PreviousRelease
           '## Microsoft Store · Windows x64' >> $env:GITHUB_STEP_SUMMARY
-          if ($env:MODE -eq 'draft') {
-            'Release build. The draft includes this MSIX for manual Partner Center submission after publication.' >> $env:GITHUB_STEP_SUMMARY
+          if ($mode -eq 'draft') {
+            'Release build. Use the MSIX from the published release for manual Partner Center submission.' >> $env:GITHUB_STEP_SUMMARY
           } else {
             'Validation build. The version has not increased. Do not resubmit it.' >> $env:GITHUB_STEP_SUMMARY
           }
@@ -127,8 +139,8 @@ jobs:
           "SHA-256: $env:SHA256" >> $env:GITHUB_STEP_SUMMARY
 
   sign:
-    needs: installers
-    if: needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition'
+    needs: [tests, installers, store]
+    if: success() && (needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition')
     environment: update-signing
     runs-on: windows-2025
     timeout-minutes: 10
@@ -158,8 +170,8 @@ jobs:
           retention-days: 7
 
   draft:
-    needs: [installers, sign, store]
-    if: needs.installers.outputs.mode == 'draft'
+    needs: [tests, installers, store, sign]
+    if: success() && needs.installers.outputs.mode == 'draft'
     runs-on: windows-2025
     timeout-minutes: 15
     permissions:

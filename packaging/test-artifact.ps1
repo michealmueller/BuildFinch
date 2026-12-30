@@ -17,6 +17,22 @@ function Expect-Rejection([scriptblock]$Action, [string]$Message) {
 Confirm-Artifact (!(Test-CompatibleRelease '3.10.0')) 'incompatible installation identity'
 Confirm-Artifact (Test-CompatibleRelease '3.10.2') 'first compatible installation identity'
 Confirm-Artifact ((Get-PackageNames "3.10.2")[0] -ceq "BuildFinch-3.10.2-win-x64.msi") 'BuildFinch package name'
+& {
+    $LASTEXITCODE = 0
+    function git {
+        if ($args[-2] -cne 'show' -or $args[-1] -cne 'HEAD^:src/BuildFinch/BuildFinch.csproj') {
+            throw 'Unexpected parent lookup'
+        }
+        return $parentProject
+    }
+    $parentProject = '<Project><PropertyGroup><Version>4.0.1</Version><PreviousRelease>4.0.0</PreviousRelease></PropertyGroup></Project>'
+    Confirm-Artifact ((Get-ReleaseMode '4.0.1' (Get-FirstParentVersion) '4.0.0') -eq 'build') 'unchanged version is validation only'
+    Confirm-Artifact ((Get-ReleaseMode '4.0.2' (Get-FirstParentVersion) '4.0.1') -eq 'draft') 'version bump uses the first parent'
+    $parentProject = '<Project />'
+    Expect-Rejection { Get-FirstParentVersion } 'Missing first parent desktop version'
+    $parentProject = $null
+    Expect-Rejection { Get-FirstParentVersion } 'Cannot read the first parent'
+}
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.1' '3.5.0') -eq 'build') 'ordinary merge'
 Confirm-Artifact ((Get-ReleaseMode '3.5.1' '3.5.0' '3.5.0') -eq 'transition') 'signer transition'
 Confirm-Artifact ((Get-ReleaseMode '3.6.0' '3.5.1' '3.5.1') -eq 'draft') 'version bump'
