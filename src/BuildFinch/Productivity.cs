@@ -103,7 +103,12 @@ partial class MainWindow
         }
         if (overlay.IsVisible)
         {
-            if (e.Key == Key.Escape) { e.Handled = true; HideDetails(); }
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                if (restoreDetails != null) restoreDetails();
+                else HideDetails();
+            }
             return;
         }
         if (!sidebar.IsEnabled || closing || quitting) return;
