@@ -66,10 +66,22 @@ try {
     foreach ($job in [regex]::Matches($workflow, '(?ms)^  ([\w-]+):\r?\n(.*?)(?=^  \S|\z)')) {
         $jobs[$job.Groups[1].Value] = $job.Groups[2].Value
     }
-    foreach ($name in 'tests','installers','store') {
+    $targets = 'win-x64','osx-arm64','osx-x64','linux-x64'
+    foreach ($name in @('tests','store') + $targets) {
         Confirm-ReleaseCheck ($jobs[$name] -and
-            $jobs[$name] -notmatch '(?m)^    needs:|needs\.|UPDATE_SIGNING_KEY|contents: write|continue-on-error: true') "independent $name job without signing or release permissions"
+            $jobs[$name] -notmatch '(?m)^    needs:|needs\.|UPDATE_SIGNING_KEY|contents: write|continue-on-error: true|secrets: inherit') "independent $name job without signing or release permissions"
     }
+    $worker = Get-Content -Raw .github/workflows/standalone.yml
+    Confirm-ReleaseCheck ($worker.Contains('workflow_call:') -and $worker.Contains('build.ps1 -Targets $env:TARGET') -and
+        $worker -notmatch 'UPDATE_SIGNING_KEY|contents: write|continue-on-error: true|environment: update-signing') 'isolated single-package worker'
+    foreach ($target in $targets) {
+        Confirm-ReleaseCheck ($jobs[$target].Contains('uses: ./.github/workflows/standalone.yml') -and
+            $jobs[$target].Contains("target: $target") -and $jobs.installers.Contains("needs.$target.outputs.artifact_id") -and
+            $jobs.installers.Contains("needs.$target.outputs.sha256")) "collect $target by ID and hash"
+    }
+    Confirm-ReleaseCheck ($jobs.installers.Contains("needs: [$($targets -join ', ')]") -and
+        $jobs.installers.Contains('build-artifact.ps1 -Before (Get-FirstParentVersion) -PackageHashes') -and
+        $jobs.installers -notmatch 'secrets\.|contents: write|continue-on-error: true|always\(') 'verify all four packages before upload without release secrets'
     foreach ($name in 'installers','store') {
         Confirm-ReleaseCheck ($jobs[$name].Contains('fetch-depth: 2') -and $jobs[$name].Contains('Get-FirstParentVersion')) "$name compares the first parent"
     }

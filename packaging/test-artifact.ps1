@@ -83,6 +83,24 @@ if ($Targets[0] -eq 'osx-x64') {
         Set-Content "$src/../BuildFinch.csproj" '<Project><PropertyGroup><Version>4.0.1</Version><PreviousRelease>4.0.0</PreviousRelease></PropertyGroup></Project>'
         Expect-Rejection { & "$tools/build-artifact.ps1" -Before '4.0.1' } 'Package build failed for osx-x64'
         Confirm-Artifact (!(Get-ChildItem -LiteralPath 'dist/artifact')) 'failed package blocks artifact assembly'
+        $incoming = $work.CreateSubdirectory('dist/incoming').FullName
+        $hashes = @{}
+        foreach ($target in (Get-PackageTargets).GetEnumerator()) {
+            $name = "BuildFinch-4.0.1-$($target.Key).$($target.Value)"
+            Set-Content -LiteralPath "$incoming/$name" $name
+            $hashes[$target.Key] = (Get-FileHash -LiteralPath "$incoming/$name").Hash
+        }
+        Assert-StandalonePackages $incoming '4.0.1' $hashes
+        Confirm-Artifact ($hashes.Count -eq 4) 'four standalone packages match their runner hashes'
+        Expect-Rejection { Assert-StandalonePackages $incoming '4.0.2' $hashes } 'Missing regular package'
+        $missing = $hashes.Clone()
+        $missing.Remove('linux-x64')
+        Expect-Rejection { & "$tools/build-artifact.ps1" -Before '4.0.1' -PackageHashes $missing } 'Expected four package files'
+        Add-Content "$incoming/BuildFinch-4.0.1-osx-x64.pkg" 'changed in transit'
+        Expect-Rejection { & "$tools/build-artifact.ps1" -Before '4.0.1' -PackageHashes $hashes } 'Runner hash mismatch for BuildFinch-4.0.1-osx-x64.pkg'
+        Set-Content "$incoming/updates.json" 'unexpected metadata'
+        Expect-Rejection { & "$tools/build-artifact.ps1" -Before '4.0.1' -PackageHashes $hashes } 'Expected four package files'
+        Confirm-Artifact (!(Get-ChildItem -LiteralPath 'dist/artifact')) 'incomplete runner outputs never trigger local rebuilds'
     } finally { Pop-Location }
     $pin = [Convert]::ToBase64String($testKey.ExportSubjectPublicKeyInfo())
     $secret = [Convert]::ToBase64String($testKey.ExportPkcs8PrivateKey())

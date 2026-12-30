@@ -35,7 +35,36 @@ jobs:
           ./packaging/test-msix.ps1
           sh packaging/test-postinstall.sh
 
+  win-x64:
+    uses: ./.github/workflows/standalone.yml
+    with:
+      target: win-x64
+    secrets:
+      source_token: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
+
+  osx-arm64:
+    uses: ./.github/workflows/standalone.yml
+    with:
+      target: osx-arm64
+    secrets:
+      source_token: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
+
+  osx-x64:
+    uses: ./.github/workflows/standalone.yml
+    with:
+      target: osx-x64
+    secrets:
+      source_token: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
+
+  linux-x64:
+    uses: ./.github/workflows/standalone.yml
+    with:
+      target: linux-x64
+    secrets:
+      source_token: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
+
   installers:
+    needs: [win-x64, osx-arm64, osx-x64, linux-x64]
     runs-on: windows-2025
     timeout-minutes: 35
     outputs:
@@ -55,16 +84,29 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-      - name: Install packaging tools
-        run: ./packaging/bootstrap.ps1
-      - name: Build four packages in parallel and verify the complete set
+      - name: Install verification tools
+        run: ./packaging/bootstrap.ps1 -Target verify
+      - name: Collect the four packages by artifact ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.win-x64.outputs.artifact_id }},${{ needs.osx-arm64.outputs.artifact_id }},${{ needs.osx-x64.outputs.artifact_id }},${{ needs.linux-x64.outputs.artifact_id }}
+          merge-multiple: true
+          path: dist/incoming
+      - name: Verify worker hashes, packages and upgrade compatibility
         id: build
         env:
-          BUILDFINCH_BETTERSTACK_HOST: ${{ vars.BETTERSTACK_INGESTING_HOST }}
-          BUILDFINCH_BETTERSTACK_SOURCE_TOKEN: ${{ secrets.BETTERSTACK_SOURCE_TOKEN }}
+          WINDOWS_HASH: ${{ needs.win-x64.outputs.sha256 }}
+          ARM_MAC_HASH: ${{ needs.osx-arm64.outputs.sha256 }}
+          INTEL_MAC_HASH: ${{ needs.osx-x64.outputs.sha256 }}
+          LINUX_HASH: ${{ needs.linux-x64.outputs.sha256 }}
         run: |
           . ./packaging/Pipeline.ps1
-          ./packaging/build-artifact.ps1 -Before (Get-FirstParentVersion)
+          ./packaging/build-artifact.ps1 -Before (Get-FirstParentVersion) -PackageHashes @{
+            'win-x64' = $env:WINDOWS_HASH
+            'osx-arm64' = $env:ARM_MAC_HASH
+            'osx-x64' = $env:INTEL_MAC_HASH
+            'linux-x64' = $env:LINUX_HASH
+          }
 
       - name: Save verified packages and unsigned metadata
         id: upload

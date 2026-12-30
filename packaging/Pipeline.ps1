@@ -12,6 +12,23 @@ function Get-PackageNames([string]$Version) {
     }
 }
 
+function Assert-StandalonePackages([string]$Directory, [string]$Version, [hashtable]$Hashes) {
+    $targets = Get-PackageTargets
+    $files = @(Get-ChildItem -LiteralPath $Directory -Force)
+    if ($files.Count -ne $targets.Count -or $Hashes.Count -ne $targets.Count) {
+        throw 'Expected four package files and four runner hashes.'
+    }
+    $stem = Get-PackageStem $Version
+    foreach ($target in $targets.Keys) {
+        $name = "$stem-$target.$($targets[$target])"
+        $file = $files | Where-Object Name -CEQ $name
+        if (!$file -or $file.PSIsContainer -or $file.LinkType -or !$file.Length) { throw "Missing regular package $name." }
+        if ($Hashes[$target] -ne (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash) {
+            throw "Runner hash mismatch for $name."
+        }
+    }
+}
+
 function Invoke-ParallelPackageBuild([Parameter(Mandatory)][string]$OutputDirectory) {
     $ErrorActionPreference = 'Stop'
     # Each process runs build.ps1 once with its own staging area and macOS resources.
