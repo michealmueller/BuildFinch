@@ -13,6 +13,7 @@ namespace BuildFinch.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.10.9", "win-x64", "Current")]
     [InlineData("3.10.8", "win-x64", "Current")]
     [InlineData("3.10.7", "win-x64", "Current")]
     [InlineData("3.10.6", "win-x64", "Current")]
@@ -65,7 +66,7 @@ public partial class WindowTests
     [InlineData("3.1.0", "win-x64", "Current")]
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
-    [InlineData("3.10.9", "osx-arm64", "Available")]
+    [InlineData("3.10.10", "osx-arm64", "Available")]
     [InlineData("8.0.0", "osx-x64", "Available")]
     [InlineData("8.0.0", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
@@ -173,6 +174,7 @@ public partial class WindowTests
             Press(w, "Updates");
             Assert.True(Has(w, $"{next} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.9  ·  Faster release builds"));
             Assert.True(Has(w, "3.10.8  ·  Quieter refresh logs"));
             Assert.True(Has(w, "3.10.7  ·  Windows installer dialogs"));
             Assert.True(Has(w, "3.10.6  ·  About BuildFinch"));

@@ -57,7 +57,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Install packaging tools
         run: ./packaging/bootstrap.ps1
-      - name: Build and inspect all four packages
+      - name: Build four packages in parallel and verify the complete set
         id: build
         env:
           BUILDFINCH_BETTERSTACK_HOST: ${{ vars.BETTERSTACK_INGESTING_HOST }}

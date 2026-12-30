@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "Routine automatic refreshes no longer fill your logs. Failures and recoveries stay visible. When diagnostic sharing is on, BuildFinch sends a refresh count with the next batch of events.";
+    const string ReleaseHighlights = "BuildFinch now builds all four desktop packages in parallel. Each release still checks every package before signing the update manifest. You can install updates as usual.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

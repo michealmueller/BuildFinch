@@ -2,6 +2,11 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.9 Faster release builds
+
+- BuildFinch now builds the Windows, macOS and Linux packages in parallel. Both Mac architectures have separate build folders.
+- All four packages must pass verification before the update manifest is signed. Installation and update steps stay the same.
+
 ## 3.10.8 Quieter refresh logs
 
 - Routine automatic build refreshes no longer add a line to Logs & Diagnostics or exported logs. Manual loads, failures and recoveries remain visible.
