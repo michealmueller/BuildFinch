@@ -2,6 +2,16 @@
 
 Version 3.10.11 pins 3.10.10 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
 
+## Linux bundles and SBOM
+
+The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) runs on pull requests and main in a read-only Ubuntu job. It uses no release credentials. It also supports manual runs. Download each artifact separately from the run summary within 30 days. Use a reviewed main commit for distribution. Pull request artifacts are for validation only.
+
+- **SBOM** contains a CycloneDX JSON inventory. Syft scans the unpacked, self-contained Release publish directories for Windows x64, Linux x64 and both Mac architectures together. The inventory covers the app dependencies Syft detects before bundling. It excludes installer wrappers, the AppImage runtime, Flatpak platform and host libraries. The workflow checks the product version and representative packages.
+- **AppImage** ships the Linux x64 publish with the pinned type 2 runtime. After unzipping the artifact, restore execute permission with `chmod +x BuildFinch-3.10.11-linux-x64.AppImage`. Launch it on an X11 or XWayland desktop with FUSE support. The CI check extracts the image, compares its files and smoke tests startup under Xvfb.
+- **Flatpak** contains the same Linux publish for `org.buildfinch.desktop`. After unzipping, use `flatpak install --user ./BuildFinch-3.10.11-linux-x64.flatpak` and `flatpak run org.buildfinch.desktop`. The bundle references the Freedesktop 25.08 runtime on Flathub. File chooser access depends on desktop portals. CI imports the bundle into a temporary OSTree repository and compares the application files without installing it.
+
+These CI artifacts have no update-signing credentials or release signatures. They are separate from the nine GitHub release files. Replace the AppImage or install a new Flatpak bundle to update. The archive updater is disabled in both packages. Keep the runtime and Syft downloads pinned by version and SHA-256 when updating the scripts.
+
 ## Optional Better Stack ingestion
 
 Official builds read the GitHub Actions variable `BETTERSTACK_INGESTING_HOST` (hostname only) and the secret `BETTERSTACK_SOURCE_TOKEN` in the standalone and Store packaging steps. Use a dedicated Better Stack HTTP log source. Anyone with a copy of the app can recover this ingestion token and submit events, so treat incoming events as untrusted. Monitor ingestion usage. Never substitute an account API key or a token used by other services. When rotating, configure the replacement before building and revoke the old token in Better Stack. Old clients cannot use the replacement until updated.

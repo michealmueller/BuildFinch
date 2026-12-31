@@ -5,7 +5,7 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "BuildFinch now signs SHA256SUMS.txt for manual downloads. Follow the signing guide to verify the signature before comparing your installer’s checksum. In-app updates continue to verify the signed update manifest automatically.";
+    const string ReleaseHighlights = "Inspect and compare APK, AAB and IPA packages offline in Tools. Use File verification to check hashes and detached signatures. BuildFinch now signs SHA256SUMS.txt for manual downloads.";
     string? localGuide;
 
     async Task OpenGuide(TextBlock? status = null)

@@ -33,6 +33,8 @@ Classic and Workbench start at **90%** scale with **Compact** density. Adjust bo
 
 ## Other tools
 
+Open [Developer tools](wiki/Developer-Tools.md) to inspect and compare APK, AAB and IPA files or check SHA-256 and detached signatures locally. No Expo account is required.
+
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
 ## Diagnostics
@@ -55,6 +57,10 @@ Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/do
 For manual installs, [verify the checksum signature](https://michealmueller.github.io/BuildFinch/signing/) before comparing the package hash with `SHA256SUMS.txt`.
 
 Use the MSI for standalone Windows installations. The unsigned MSIX is for Partner Center submission. Microsoft Store manages updates for the Store edition. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
+
+### Linux builds and dependency inventory
+
+The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) provides separate AppImage, Flatpak and CycloneDX JSON artifacts for 30 days. Sign in to GitHub and choose a successful main run for the commit you trust. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
 
 ## Feedback and contributions
 

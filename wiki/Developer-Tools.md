@@ -1,5 +1,21 @@
 # Developer tools
 
+## Inspect a mobile package
+
+Open **Tools → Artifact inspector**. Choose one APK, Android App Bundle (AAB) or iOS application archive (IPA), or drop it on the file area. The inspector reads local metadata and calculates SHA-256. It never runs the package or extracts its files to disk.
+
+Choose **Compare package** for a second file. The first column shows your original selection and the second shows the new file. Inspect size, hash equality and changed fields. Select **Choose package** to replace the original.
+
+Android results use the base manifest and native library paths. Labels stored as resource references may show an ID. iOS results use the main app’s Info.plist and executable header. Privacy usage keys explain requested access and do not establish granted permissions. Missing fields may be unavailable. The inspector does not authenticate the developer or validate an installer signature.
+
+## Verify a file
+
+Open **Tools → File verification** and choose or drop one file. Select **Copy SHA-256** to copy its digest. To compare a known hash, paste the 64 hexadecimal characters and choose **Verify**. BuildFinch reads the file again before verification.
+
+For a standalone BuildFinch download from 3.10.11 onward, keep the original package filename. Choose **Checksum list** and select `SHA256SUMS.txt`, then choose **Signature** and select `SHA256SUMS.txt.sig` from the same release. Leave **Public key** empty to use the embedded BuildFinch key. Choose **Verify**. Stop on any warning or mismatch. The list covers the four standalone downloads. It excludes the Store MSIX and the separate CI artifacts.
+
+For other downloads, use a trusted PEM public key and a detached ECDSA/SHA-256 signature in DER format. When a list is selected, the signature covers the list. Without a list it covers the selected file. Compare the displayed key fingerprint with a trusted source. A matching hash alone does not authenticate the publisher. For checksum lists, use one SHA-256 digest, two spaces and the exact filename on each line.
+
 ## Convert a Unix timestamp
 
 Choose **Tools → Timestamp converter**. This tool runs locally and works offline.

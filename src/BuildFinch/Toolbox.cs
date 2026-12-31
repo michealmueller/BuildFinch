@@ -28,6 +28,10 @@ partial class MainWindow
     {
         yield return new("expo", "Expo", "Browse mobile builds, downloads, analytics and costs.",
             SwitchIcon, openExpo);
+        yield return new("inspect", "Artifact inspector", "Inspect APK, AAB and IPA metadata, permissions and architectures offline.",
+            "M3 7L12 2L21 7V17L12 22L3 17Z M3 7L12 12L21 7 M12 12V22", () => openLocal(home => FileTool(home, true)));
+        yield return new("verify", "File verification", "Calculate SHA-256, check a checksum list or verify a detached signature.",
+            "M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z M7 12L11 16L17 9", () => openLocal(home => FileTool(home, false)));
         yield return new("monitor", "Service Monitor", "Track HTTP health, response times and TLS certificate expiry.",
             "M2 12H7L10 4L14 20L17 12H22", () => openLocal(ServiceMonitorView));
         yield return new("network", "Network Diagnostics", "Test a site’s DNS, proxy route and HTTPS response.",

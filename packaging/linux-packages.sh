@@ -65,6 +65,7 @@ flatpak build-finish --share=network --share=ipc --socket=x11 --device=dri \
   --talk-name=org.kde.StatusNotifierWatcher flat
 flatpak build-export repo flat stable
 flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo repo "$output.flatpak" "$id" stable
+ostree --repo=check-repo init --mode=archive-z2
 flatpak build-import-bundle check-repo "$output.flatpak"
 ostree --repo=check-repo checkout --user-mode "app/$id/x86_64/stable" unpacked
 test -x unpacked/files/bin/BuildFinch

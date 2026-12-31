@@ -2,7 +2,11 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
-## 3.10.11 Signed checksums
+## 3.10.11 Package inspection and signed checksums
+
+- Open **Tools → Artifact inspector** to inspect and compare APK, AAB and IPA files locally. Check declared permissions, versions, supported architectures and package sizes.
+- Use **Tools → File verification** to calculate SHA-256 and verify checksum lists or detached ECDSA signatures offline.
+- The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) produces AppImage and Flatpak builds for x64 Linux and a downloadable CycloneDX inventory for all four desktop targets. These are separate CI artifacts.
 
 - Manual downloads now include `SHA256SUMS.txt.sig`. Use the [signing guide](https://michealmueller.github.io/BuildFinch/signing/) to verify the checksum list before checking your standalone installer.
 - In-app updates continue to verify the signed manifest. Windows and macOS installer signing status is unchanged.
