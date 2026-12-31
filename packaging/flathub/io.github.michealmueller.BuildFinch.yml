@@ -26,24 +26,14 @@ modules:
         cp runtime.json "$config"
       - mkdir -p /app/bin
       - ln -s ../lib/BuildFinch/BuildFinch /app/bin/BuildFinch
-      - install -Dm644 BuildFinch.desktop /app/share/applications/$FLATPAK_ID.desktop
-      - install -Dm644 BuildFinch.svg /app/share/icons/hicolor/scalable/apps/$FLATPAK_ID.svg
+      - install -Dm644 packaging/BuildFinch.desktop /app/share/applications/$FLATPAK_ID.desktop
+      - install -Dm644 packaging/BuildFinch.svg /app/share/icons/hicolor/scalable/apps/$FLATPAK_ID.svg
       - |
-        install -Dm644 BuildFinch.metainfo.xml /app/share/metainfo/$FLATPAK_ID.metainfo.xml
-        sed -i 's/@VERSION@/3.10.12/g;s/@DATE@/2026-12-31/g' /app/share/metainfo/$FLATPAK_ID.metainfo.xml
+        install -Dm644 packaging/BuildFinch.metainfo.xml /app/share/metainfo/$FLATPAK_ID.metainfo.xml
+        sed -i 's/@VERSION@/3.10.13/g;s/@DATE@/2026-12-31/g' /app/share/metainfo/$FLATPAK_ID.metainfo.xml
     sources:
       - type: git
         url: https://github.com/michealmueller/BuildFinch.git
-        tag: 3.10.12
-        commit: 887c0970a92f47f37a5e6a957c641cf1118558e7
+        tag: 3.10.13
+        commit: 1259fbfc266283d1ac9b28ba254fa30223aa12f4
       - nuget-sources.json
-      # 3.10.12 predates the upstream content rating and screenshots.
-      - type: file
-        url: https://raw.githubusercontent.com/michealmueller/BuildFinch/2da0cc76edc4c920c83979a41626e85a3b915f89/packaging/BuildFinch.metainfo.xml
-        sha256: e925aeb437f557b9416c74036e728de44a7a61e83886cc055e73eb674ebafdbc
-      - type: file
-        url: https://raw.githubusercontent.com/michealmueller/BuildFinch/7ce9419196670cb39152b0d1eae7d06f45105f9f/packaging/BuildFinch.desktop
-        sha256: 136a053495d3182082576ee7dd7e7e2442adc84398fb7567a8de9b06ea6b655a
-      - type: file
-        url: https://raw.githubusercontent.com/michealmueller/BuildFinch/7ce9419196670cb39152b0d1eae7d06f45105f9f/packaging/BuildFinch.svg
-        sha256: 87624266760237ad2215029b4256be5f5c1f8eb082d5f551db6d18c62f29460a
