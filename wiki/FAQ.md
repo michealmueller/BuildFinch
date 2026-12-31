@@ -2,7 +2,7 @@
 
 ## Do I need Expo or Docker?
 
-No setup is required for [timestamp conversion](Developer-Tools.md) or [Service Monitor](Service-Monitor.md). Expo features connect directly to Expo with your token. The desktop app needs no Docker service or Expo CLI.
+No setup is required for [package inspection, file verification and timestamp conversion](Developer-Tools.md) or [Service Monitor](Service-Monitor.md). Expo features connect directly to Expo with your token. The desktop app needs no Docker service or Expo CLI.
 
 ## Can I start without connecting to Expo?
 

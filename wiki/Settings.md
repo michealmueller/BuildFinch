@@ -4,6 +4,8 @@
 
 Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a bright workspace or System to follow the desktop. **Open with Expo** controls the page that appears when you open Expo. Expo opens automatically on launch. Enable **Show Home page** to open the toolbox before connecting.
 
+Under **Builds layout**, choose **Classic** for the full table or [Workbench](Expo-Build-Manager.md) to view a build and its logs side by side. Open **Builds** to see the change.
+
 **Interface scale** defaults to 90% for both Classic and Workbench. Choose a size from 75% to 125%. The window controls keep their normal size. Choose **Compact** (default) or **Comfortable** under **Interface density** to adjust spacing.
 
 **Reset appearance** restores System theme, Frameless, Classic, 90% scale, Compact density and an expanded sidebar where space allows. Your startup choices stay unchanged. Window size, position and maximized state are saved locally outside settings backups.
@@ -18,6 +20,8 @@ Open **Settings → Appearance**. Choose Dark for the mint theme, Light for a br
 
 Open **Settings → Logs & Diagnostics**. Search by message, version or date, choose a severity, and use **Refresh logs** for new events. **Copy logs** and **Export logs** include all matching events across pages. The viewer shows up to 4,096 recent events in UTC. Select **Privacy Center → Clear diagnostic logs** to remove local events and installer traces.
 
+![Logs and Diagnostics showing a search field, severity filter, recent events and export controls](images/Logs.png)
+
 Routine automatic build refreshes stay out of the log. You can still see manual loads, failures and the first successful load after a connection problem.
 
 [Diagnostic sharing](Privacy-and-Security.md) is on by default in builds configured for Better Stack. Choose **Turn off sharing** in the startup notice or uncheck **Settings → Share diagnostics with BuildFinch**. This stops uploads and keeps local logs available.
@@ -30,7 +34,7 @@ With **Keep running when I close the window** enabled, closing the window can le
 
 ## Tune notifications
 
-![Notifications with automatic refresh, event types and environments](images/Notifications.png)
+![Notifications with build activity, automatic refresh, event types and environments](images/Notifications.png)
 
 Open **Notifications** to set the refresh interval, events and environments. Use **Test pop-up** to check desktop alerts. Turning off pop-ups still lets selected events appear in the app.
 

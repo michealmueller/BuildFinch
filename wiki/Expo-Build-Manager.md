@@ -4,6 +4,12 @@ Start on **Dashboard** for recent failures and available packages. Its totals co
 
 ![Builds table with Android and iOS packages and a failed build](images/Builds.png)
 
+## Choose a Builds layout
+
+**Classic** shows the build table above. To investigate a failure without leaving the list, choose **Settings → Builds layout → Workbench**, then open **Builds**. Select a build on the left and choose **Logs** on the right. Select a stage to narrow the results or turn on **Errors only**.
+
+![Workbench showing the selected Android build, log stages and a failed Gradle task](images/Workbench.png)
+
 ## Build automation
 
 Set a default folder in Downloads, then choose **Automation** on the same page. Enable the project rule and choose a platform and environment. New completions detected on refresh are queued without overwriting files. Startup, offline recovery, older pages and session-only mode do not trigger downloads. Changing folders pauses the rule until saved again. In Notifications, use the Automatic download completed rule for targeted alerts. Retention is optional. Select 7, 30 or 90 days and save to review older automatic files still in the download history for this project. Confirm each removal individually. Clearing history or locating a moved file removes eligibility.
@@ -33,9 +39,17 @@ On Dashboard choose Watch projects. Select up to five accessible projects and st
 
 ## Compare or share
 
-Choose **Compare builds** and select two loaded builds. Hide matching fields to focus on changes. Reopen the comparison after a refresh to see new data.
+Choose **Compare builds** and select two loaded builds. Hide matching fields to focus on changes. Reopen the comparison after a refresh to see new data. To compare two files already on your computer, use the [Artifact inspector](Developer-Tools.md).
 
-In **Details + QR**, select the QR code to enlarge it. Select it again or press Escape to return. Expand **Timing** for build durations or **Source & build ID** for commit details and the full ID.
+### Share a build with a phone
+
+Open **Details + QR** and confirm the version, build number and profile. Expand **Timing** for build durations or **Source & build ID** for commit details and the full ID.
+
+![Android preview build 84 with its configuration, collapsed detail sections and QR code](images/Details.png)
+
+Select the QR code to enlarge it for scanning. Select it again or press **Escape** to return to the same build.
+
+![Enlarged QR code for the fictional preview build with a Back to details button](images/QrZoom.png)
 
 **Details + QR** and **Copy link** share the Expo build page. The recipient may need Expo access. The link can reveal project identifiers, so share it only with authorized people.
 
@@ -43,4 +57,4 @@ In **Details + QR**, select the QR code to enlarge it. Select it again or press 
 
 Select the star next to the platform. **Favorites** has its own filters. Clearing a star leaves the Expo build intact. A favorite can still expire, so save any artifact you need before its expiration date.
 
-![Favorites showing a starred build and search controls](images/Favorites.png)
+![Favorites showing three starred builds and search controls](images/Favorites.png)

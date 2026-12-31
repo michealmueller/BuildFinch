@@ -4,13 +4,23 @@
 
 Open **Tools → Artifact inspector**. Choose one APK, Android App Bundle (AAB) or iOS application archive (IPA), or drop it on the file area. The inspector reads local metadata and calculates SHA-256. It never runs the package or extracts its files to disk.
 
+![Artifact inspector showing a sample APK’s hash, application ID, SDK versions and permissions](images/Inspector.png)
+
 Choose **Compare package** for a second file. The first column shows your original selection and the second shows the new file. Inspect size, hash equality and changed fields. Select **Choose package** to replace the original.
+
+In the example below, build 84 adds a camera permission and increases the target SDK from 34 to 35.
+
+![Package comparison showing changes to file size, version, target SDK and camera permission between two APKs](images/Comparison.png)
 
 Android results use the base manifest and native library paths. Labels stored as resource references may show an ID. iOS results use the main app’s Info.plist and executable header. Privacy usage keys explain requested access and do not establish granted permissions. Missing fields may be unavailable. The inspector does not authenticate the developer or validate an installer signature.
 
 ## Verify a file
 
 Open **Tools → File verification** and choose or drop one file. Select **Copy SHA-256** to copy its digest. To compare a known hash, paste the 64 hexadecimal characters and choose **Verify**. BuildFinch reads the file again before verification.
+
+A matching checksum confirms the file matches the hash you supplied. Check the signature separately if you need to establish who published the checksum.
+
+![File verification showing a matching SHA-256 checksum for a sample APK without a signature check](images/Verification.png)
 
 For a standalone BuildFinch download from 3.10.11 onward, keep the original package filename. Choose **Checksum list** and select `SHA256SUMS.txt`, then choose **Signature** and select `SHA256SUMS.txt.sig` from the same release. Leave **Public key** empty to use the embedded BuildFinch key. Choose **Verify**. Stop on any warning or mismatch. The list covers the MSI, both macOS packages, Linux archive, AppImage, Flatpak and CycloneDX SBOM. From 3.10.12 it also includes the AppImage `.zsync` file. It excludes the Store MSIX.
 

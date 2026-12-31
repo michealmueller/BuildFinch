@@ -19,4 +19,6 @@ Press **F1** to open the current tool’s guide. Open **About → Keyboard short
 
 Use Ctrl on Windows and Linux or Command on macOS. Combine it with **+**, **−** or the mouse wheel to zoom. Use **0** to reset to 90%, **Shift+0** for Tools or Home, **K** for Quick search, **B** to toggle the sidebar or **F** to search. In Quick search, choose a result with the arrow keys and press Enter. Escape closes the palette.
 
-To work without an Expo account, try [Network Diagnostics](Network-Diagnostics.md), the [timestamp converter](Developer-Tools.md) or [Service Monitor](Service-Monitor.md).
+![Quick search filtered by build, with the Builds page selected and matching actions below it](images/QuickSearch.png)
+
+To work without an Expo account, try [Network Diagnostics](Network-Diagnostics.md), [package inspection, file verification or timestamp conversion](Developer-Tools.md) or [Service Monitor](Service-Monitor.md).

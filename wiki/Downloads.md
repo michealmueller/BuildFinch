@@ -6,7 +6,7 @@ To install BuildFinch itself, see [Installation](Installation.md). The **Downloa
 2. Choose where to save the file. Use **Choose folder** to change where future save dialogs start.
 3. Open **Downloads** to see the queue. The default is two simultaneous downloads. Set **Parallel downloads** from one to four.
 
-![Downloads showing the queue, folder preferences and history](images/Downloads.png)
+![Downloads showing three saved files and a matching SHA-256 checksum for build 84](images/Downloads.png)
 
 ## Automatic downloads
 

@@ -2,7 +2,7 @@
 
 Use **Tools → Service Monitor** to check a service you manage. Checks run directly from this computer. A failed check can reflect a local network problem.
 
-![Service Monitor with a sample outage and a response time chart](images/Monitor.png)
+![Service Monitor showing an HTTP 503 outage, uptime and recent checks for a sample checkout API](images/Monitor.png)
 
 ## Add a check
 
