@@ -110,3 +110,38 @@ flatpak run --user org.buildfinch.desktop
 The standalone bundle's historical ID and external screenshot URLs do not
 meet Flathub repository rules. Keep them separate from the GitHub-based
 AppStream identity. A local pass does not imply store approval.
+
+## Flatpak tray and credentials
+
+Run the tray regression test from the project root on Linux. The temporary
+session bus lets the test act as the tray watcher without replacing the
+desktop's real watcher.
+
+```bash
+dbus-run-session -- env BUILDFINCH_TEST_TRAY_BUS=1 dotnet test tests/BuildFinch.Tests \
+  --filter 'FullyQualifiedName~FlatpakTray|FullyQualifiedName~TrayMonitor'
+```
+
+On a desktop with a StatusNotifier watcher, start the Flatpak, open Settings
+from its tray menu, restart the watcher in a disposable session and check
+that a single icon returns. Quit from the menu. BuildFinch registers its
+object path with the watcher using its unique bus connection. The sandbox
+does not need to own a process-specific StatusNotifierItem name.
+
+For persistent sign-in, the desktop must provide an unlocked Secret portal
+backend. Check the portal from the desktop session with
+
+```bash
+gdbus call --session --dest org.freedesktop.portal.Desktop \
+  --object-path /org/freedesktop/portal/desktop \
+  --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.Secret version
+```
+
+Flatpak's libsecret uses the portal for an app-specific keyring. Keep direct
+Secret Service access disabled. In a disposable profile, verify save, restart,
+read, update and forget with a dummy credential. A native vault test alone
+does not exercise this sandbox boundary. If the portal is unavailable, check
+the session-only warning and manual download behavior.
+
+The candidate manifest builds its pinned source commit. Confirm that the
+selected revision includes the tray host before testing a packaged fix.

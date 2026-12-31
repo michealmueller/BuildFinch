@@ -9,6 +9,7 @@ interface ITrayHost : IDisposable
     event Action? Restarted;
     bool Register(NativeMenu menu, Action restore, string tooltip);
     bool Check(string tooltip);
+    void MenuChanged() { }
 }
 
 sealed class AvaloniaTrayHost(WindowIcon icon) : ITrayHost
@@ -45,12 +46,14 @@ sealed class TrayRegistration(ITrayHost host, NativeMenu menu, Action restore) :
 {
     internal readonly DispatcherTimer Timer = new();
     public bool NativeWindows => host.NativeWindows;
+    public void MenuChanged() => host.MenuChanged();
     public bool Available { get; private set; }
     public int Recoveries { get; private set; }
     public DateTimeOffset? LastCheck { get; private set; }
     public event Action? Changed;
     string tooltip = "BuildFinch";
     bool started, disposed, checking;
+    bool initialRegistration = true;
 
     public void Start()
     {
@@ -81,17 +84,18 @@ sealed class TrayRegistration(ITrayHost host, NativeMenu menu, Action restore) :
         {
             if (!repair) repair = !host.Check(tooltip);
             if (repair) Available = host.Register(menu, restore, tooltip);
-            if (Available && repair && LastCheck != null) Recoveries++;
+            if (Available && repair && !initialRegistration) Recoveries++;
         }
         catch (Exception) { Available = false; }
         finally { checking = false; }
+        if (host is not FlatpakTrayHost { Connecting: true }) initialRegistration = false;
         LastCheck = DateTimeOffset.UtcNow;
         Timer.Interval = TimeSpan.FromSeconds(Available ? 60 : 10);
         Changed?.Invoke();
     }
 
     public string Status => LastCheck == null ? "Starting" : !Available ? "Unavailable · retrying" :
-        NativeWindows ? "Registered with Windows" : "Requested via Avalonia";
+        NativeWindows ? "Registered with Windows" : host is FlatpakTrayHost ? "Registered with desktop" : "Requested via Avalonia";
 
     public void Dispose()
     {

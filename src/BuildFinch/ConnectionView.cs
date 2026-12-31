@@ -9,8 +9,9 @@ partial class MainWindow
     readonly ICredentialStore? vault;
     readonly ContentControl sessionWarning = new();
     readonly TextBlock credentialInfo = new() { Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+    static readonly bool IsFlatpak = OperatingSystem.IsLinux() && File.Exists("/.flatpak-info");
     static string VaultName => PrivateSession.Enabled ? "session memory" : OperatingSystem.IsWindows() ? "Windows Credential Manager" :
-        OperatingSystem.IsMacOS() ? "macOS Keychain" : "Linux Secret Service";
+        OperatingSystem.IsMacOS() ? "macOS Keychain" : IsFlatpak ? "the desktop Secret portal" : "Linux Secret Service";
 
     async Task<bool> ForgetToken()
     {
@@ -79,7 +80,9 @@ partial class MainWindow
                 catch
                 {
                     sessionLog.History.Record(DiagnosticCode.CredentialReadFailed);
-                    Prompt($"Could not open {VaultName}. Unlock it or enter your token for this session.", true);
+                    Prompt(IsFlatpak
+                        ? "Secret portal unavailable. Unlock your desktop keyring or enter a token for this session."
+                        : $"Could not open {VaultName}. Unlock it or enter your token for this session.", true);
                     savedActions.IsVisible = true;
                     return;
                 }
