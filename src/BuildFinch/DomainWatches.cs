@@ -135,7 +135,13 @@ sealed class DomainWatches
                 stop.ThrowIfCancellationRequested();
                 var sample = WatchSample.Create(scan, DateTimeOffset.UtcNow);
                 var next = (w with { History = [sample, .. w.History] }).Trim(sample.At);
-                if (!Save(Items.Select(x => x == w ? next : x).ToArray()) || !w.Alerts) continue;
+                if (!Save(Items.Select(x => x == w ? next : x).ToArray()))
+                {
+                    // A later successful write clears the file warning, but this sample is still missing.
+                    failure ??= file.Warning;
+                    continue;
+                }
+                if (!w.Alerts) continue;
                 var changes = sample.Changes(w.History).ToList();
                 void Expiry(string name, DateTimeOffset? date, Func<WatchSample, DateTimeOffset?> previous)
                 {

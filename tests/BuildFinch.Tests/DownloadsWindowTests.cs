@@ -10,6 +10,34 @@ namespace BuildFinch.Tests;
 public partial class WindowTests
 {
     [AvaloniaFact]
+    public async Task OverwritingDestinationInvalidatesEarlierChecksumResult()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var dest = Path.Combine(dir.FullName, "build.apk");
+        byte payload = 0;
+        var w = Open(_ => new("expo", "mobile", [Item("one"), Item("two")]), _ => Task.FromResult<string?>(dest),
+            () => new(HttpStatusCode.OK) { Content = new ByteArrayContent([80, 75, 3, 4, ++payload]) },
+            historyFile: Path.Combine(dir.FullName, "history.json"));
+        try
+        {
+            await Until(() => Has(w, "2 of 2 loaded"));
+            Click(Buttons(w, "Download")[0]);
+            Press(w, "Downloads");
+            await Until(() => Has(w, "Local checksum recorded"));
+            Press(w, "Verify");
+            await Until(() => Has(w, "SHA-256 matches"));
+            Press(w, "Builds");
+            Click(Buttons(w, "Download")[1]);
+            Press(w, "Downloads");
+            await Until(() => Buttons(w, "Verify").Length == 2);
+            Assert.False(Has(w, "SHA-256 matches"));
+            Click(Buttons(w, "Verify")[1]);
+            await Until(() => Has(w, "Checksum mismatch"));
+        }
+        finally { w.Quit(); dir.Delete(true); }
+    }
+
+    [AvaloniaFact]
     public async Task DownloadHistorySupportsRetryVerifyAndClearWithoutDeletingFile()
     {
         var dir = Directory.CreateTempSubdirectory();
@@ -51,6 +79,11 @@ public partial class WindowTests
             Click(Assert.Single(Buttons(w, "Verify")));
             await Until(() => Has(w, "SHA-256 matches"));
             File.WriteAllText(dest, "oops");
+            File.SetLastWriteTimeUtc(dest, DateTime.UtcNow.AddMinutes(-5));
+            Press(w, "Builds");
+            Press(w, "Downloads");
+            Assert.False(Has(w, "SHA-256 matches"));
+            Assert.True(Has(w, "Local checksum recorded"));
             Click(Assert.Single(Buttons(w, "Verify")));
             await Until(() => Has(w, "Checksum mismatch"));
             Click(Assert.Single(Buttons(w, "Clear history")));

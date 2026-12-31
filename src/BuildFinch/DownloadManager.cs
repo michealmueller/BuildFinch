@@ -117,8 +117,11 @@ sealed class DownloadManager
     }
 
     public bool Active(string project, string id) => jobs.Any(j => j.Project == project && j.Build.Id == id);
+    // History is newest first. Only the last successful writer owns a destination.
     public bool Saved(string project, string id) =>
-        log.History.Any(r => r.Project == project && r.BuildId == id && r.Result != null && File.Exists(r.Destination));
+        log.History.Where(r => r.Result != null && r.State == DownloadState.Completed)
+            .DistinctBy(r => r.Destination, StringComparer.OrdinalIgnoreCase)
+            .Any(r => r.Project == project && r.BuildId == id && File.Exists(r.Destination));
 
     public DownloadRecord[] Failed(string project) => History.Where(r => r.Project == project)
         .DistinctBy(r => r.BuildId).Where(r => r.State == DownloadState.Failed && !Active(project, r.BuildId)).ToArray();
