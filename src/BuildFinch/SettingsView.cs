@@ -43,6 +43,7 @@ partial class MainWindow
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
+            AppPreferences.PortableLinux ? "Software updates   Replace AppImage or Flatpak" :
             AppPreferences.StoreBuild ? "Software updates   Microsoft Store" :
                 $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}" +
                 Environment.NewLine + SecurityReport(),
@@ -352,7 +353,9 @@ partial class MainWindow
 
     Control SetupUpdates()
     {
-        Control updates = AppPreferences.StoreBuild
+        Control updates = AppPreferences.PortableLinux
+            ? Box(Description("Update this installation by replacing the AppImage or installing the newer Flatpak bundle. The standalone archive updater cannot replace these packages."), "White", new(24), 12)
+            : AppPreferences.StoreBuild
             ? Box(Stack(false, 12, Label("Microsoft Store", 19, Ink, true),
                 Description("Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")),
                 "White", new(24), 12)

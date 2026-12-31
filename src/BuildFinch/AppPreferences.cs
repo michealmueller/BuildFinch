@@ -50,6 +50,9 @@ record AppOptions(string Theme = "System", string StartPage = "Dashboard", bool 
 
 sealed class AppPreferences
 {
+    internal static bool PortableLinux => OperatingSystem.IsLinux() &&
+        AppContext.TryGetSwitch("BuildFinch.PortableLinux", out var portable) && portable;
+    internal static bool ExternalUpdates => StoreBuild || PortableLinux;
     internal static bool StoreBuild => AppContext.TryGetSwitch("BuildFinch.Store", out var store) && store;
     public static readonly string Version = typeof(AppPreferences).Assembly.GetName().Version!.ToString(3);
     internal static readonly int[] Scales = [75, 80, 85, 90, 95, 100, 110, 125];

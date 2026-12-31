@@ -1,0 +1,56 @@
+name: Linux packages and SBOM
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install package tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak squashfs-tools desktop-file-utils
+      - name: Publish all targets for dependency inventory
+        run: |
+          for rid in linux-x64 win-x64 osx-arm64 osx-x64; do
+            dotnet publish src/BuildFinch/BuildFinch.csproj -c Release -r "$rid" --self-contained \
+              -p:DebugType=None -p:DebugSymbols=false -o "$RUNNER_TEMP/published/$rid"
+          done
+          echo "version=$(dotnet msbuild src/BuildFinch/BuildFinch.csproj -getProperty:Version)" >> "$GITHUB_ENV"
+      - name: Create CycloneDX SBOM
+        run: bash packaging/sbom.sh "$RUNNER_TEMP/published" "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: BuildFinch-${{ env.version }}-SBOM
+          path: dist/*.cdx.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Build and inspect AppImage and Flatpak
+        run: bash packaging/linux-packages.sh "$RUNNER_TEMP/published/linux-x64" "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: BuildFinch-${{ env.version }}-AppImage
+          path: dist/*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: BuildFinch-${{ env.version }}-Flatpak
+          path: dist/*.flatpak
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
