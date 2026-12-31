@@ -15,30 +15,21 @@ for file in BuildFinch BuildFinch-LICENSE.txt DnsClient-LICENSE.txt; do
 done
 cmp LICENSE "$publish/BuildFinch-LICENSE.txt"
 cmp docs/DnsClient-LICENSE.txt "$publish/DnsClient-LICENSE.txt"
-cp pages/assets/finch.svg "$work/$id.svg"
+cp packaging/BuildFinch.svg "$work/$id.svg"
+cp packaging/BuildFinch.desktop "$work/$app_id.desktop"
 sed -e "s/@VERSION@/$version/g" -e "s/@DATE@/$(date -u +%F)/g" \
   packaging/BuildFinch.metainfo.xml > "$work/$app_id.metainfo.xml"
 cd "$work"
 rsvg-convert --width 256 --height 256 --keep-aspect-ratio --page-width 256 --page-height 256 \
   --output "$id.png" "$id.svg"
-cat > "$id.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=BuildFinch
-Comment=Track Expo EAS builds and download mobile packages
-Exec=BuildFinch
-Icon=$id
-Terminal=false
-Categories=Development;
-Keywords=Expo;EAS;Android;iOS;APK;
-EOF
+sed "s/^Icon=.*/Icon=$id/" "$app_id.desktop" > "$id.desktop"
 desktop-file-validate "$id.desktop"
 mkdir -p AppDir/usr/bin
 cp -a "$publish/." AppDir/usr/bin/
 config=AppDir/usr/bin/BuildFinch.runtimeconfig.json
 jq -e '.runtimeOptions.configProperties["BuildFinch.PortableLinux"] = true' "$publish/BuildFinch.runtimeconfig.json" > "$config"
 chmod +x AppDir/usr/bin/BuildFinch
-sed "s/^Icon=.*/Icon=$app_id/" "$id.desktop" > "AppDir/$app_id.desktop"
+cp "$app_id.desktop" AppDir/
 desktop-file-validate "AppDir/$app_id.desktop"
 cp "$id.png" "AppDir/$app_id.png"
 ln -s "$app_id.png" AppDir/.DirIcon

@@ -33,14 +33,16 @@ function Draw-Finch([Drawing.Graphics]$Graphics, [Drawing.Brush]$Brush, [int]$Si
     } finally { $teal.Dispose(); $pen.Dispose() }
 }
 if (!$SignatureOnly -and !$WindowsOnly) {
-    @"
+    $svg = @"
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 270">
   <path fill="#60F0CB" d="$body"/>
   <path fill="#00C5B2" d="$wing"/>
   <circle cx="259" cy="42" r="11" fill="#041213"/>
   <path d="$check" fill="none" stroke="#041213" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
-"@ | Set-Content "$PSScriptRoot/../pages/assets/finch.svg" -Encoding utf8
+"@
+    $svg | Set-Content "$PSScriptRoot/../pages/assets/finch.svg" -Encoding utf8
+    $svg.Replace('0 0 324 270', '0 -27 324 324') | Set-Content "$PSScriptRoot/BuildFinch.svg" -Encoding utf8
 }
 if ($SignatureOnly) {
     # One high-resolution wordmark for Avalonia, Windows Installer and the Mac welcome page.
