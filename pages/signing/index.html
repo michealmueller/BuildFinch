@@ -19,14 +19,14 @@
     <h1>Code signing policy</h1>
     <p>BuildFinch signs the update manifest and, starting with 3.10.11, the checksum list for manual downloads. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
 
-    <h2>What’s signed in 3.10.11</h2>
+    <h2>What’s signed in 3.10.12</h2>
     <p><b>Windows</b> · The MSI has no Authenticode publisher signature. Use the x64 MSI for standalone Windows installations. Any unsigned MSIX on GitHub is for Partner Center submission only.</p>
     <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
     <p><b>Linux</b> · The signed update manifest includes the size and SHA-256 checksum of the x64 archive.</p>
     <p>For other versions, check the <a href="https://github.com/michealmueller/BuildFinch/releases">release notes</a>. If you need a verified publisher, wait for a release that meets that requirement.</p>
 
     <h2>How to check a manual download</h2>
-    <p>Open the <a href="https://github.com/michealmueller/BuildFinch/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The list covers the MSI, both macOS packages and the Linux archive. From 3.10.11 it also covers the AppImage, Flatpak and CycloneDX SBOM. The Store MSIX is separate. You can also <a href="../docs/Developer-Tools.html#verify-a-file">verify files in BuildFinch</a> with its embedded key.</p>
+    <p>Open the <a href="https://github.com/michealmueller/BuildFinch/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The list covers the MSI, both macOS packages and the Linux archive. From 3.10.11 it also covers the AppImage, Flatpak and CycloneDX SBOM. From 3.10.12 the list also covers the AppImage <code>.zsync</code> file. The Store MSIX is separate. You can also <a href="../docs/Developer-Tools.html#verify-a-file">verify files in BuildFinch</a> with its embedded key.</p>
     <h3>1. Verify the checksum list</h3>
     <p>Starting with 3.10.11, also download <code>SHA256SUMS.txt.sig</code> from that release. Save the <a href="buildfinch.pem" download>BuildFinch public key</a> as <code>buildfinch.pem</code> in the same folder. Keep the original file names and line endings. For earlier releases, skip to step 2. Those releases have no separate checksum signature.</p>
     <p>On Windows, macOS or Linux with OpenSSL installed, run each command separately. Compare the SHA-256 fingerprint of the DER public key with a trusted copy, such as one you recorded from a trusted source checkout. A fingerprint from the same download site alone cannot protect against that site being compromised.</p>

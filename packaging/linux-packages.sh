@@ -2,7 +2,11 @@
 set -euo pipefail
 publish=$(realpath "$1")
 version=$2
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 id=org.buildfinch.desktop
+app_id=io.github.michealmueller.BuildFinch
+image="BuildFinch-$version-x86_64.AppImage"
+dist="$PWD/dist"
 mkdir -p dist
 output="$PWD/dist/BuildFinch-$version-linux-x64"
 work=$(mktemp -d)
@@ -12,7 +16,11 @@ done
 cmp LICENSE "$publish/BuildFinch-LICENSE.txt"
 cmp docs/DnsClient-LICENSE.txt "$publish/DnsClient-LICENSE.txt"
 cp pages/assets/finch.svg "$work/$id.svg"
+sed -e "s/@VERSION@/$version/g" -e "s/@DATE@/$(date -u +%F)/g" \
+  packaging/BuildFinch.metainfo.xml > "$work/$app_id.metainfo.xml"
 cd "$work"
+rsvg-convert --width 256 --height 256 --keep-aspect-ratio --page-width 256 --page-height 256 \
+  --output "$id.png" "$id.svg"
 cat > "$id.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -28,8 +36,14 @@ cp -a "$publish/." AppDir/usr/bin/
 config=AppDir/usr/bin/BuildFinch.runtimeconfig.json
 jq -e '.runtimeOptions.configProperties["BuildFinch.PortableLinux"] = true' "$publish/BuildFinch.runtimeconfig.json" > "$config"
 chmod +x AppDir/usr/bin/BuildFinch
-cp "$id.desktop" "$id.svg" AppDir/
-ln -s "$id.svg" AppDir/.DirIcon
+sed "s/^Icon=.*/Icon=$app_id/" "$id.desktop" > "AppDir/$app_id.desktop"
+desktop-file-validate "AppDir/$app_id.desktop"
+cp "$id.png" "AppDir/$app_id.png"
+ln -s "$app_id.png" AppDir/.DirIcon
+install -Dm644 "$id.png" "AppDir/usr/share/icons/hicolor/256x256/apps/$app_id.png"
+install -Dm644 "AppDir/$app_id.desktop" "AppDir/usr/share/applications/$app_id.desktop"
+install -Dm644 "$app_id.metainfo.xml" "AppDir/usr/share/metainfo/$app_id.metainfo.xml"
+appstreamcli validate-tree --no-net AppDir
 cat > AppDir/AppRun <<'EOF'
 #!/bin/sh
 exec "$APPDIR/usr/bin/BuildFinch" "$@"
@@ -37,10 +51,25 @@ EOF
 chmod +x AppDir/AppRun
 curl -fsSL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o runtime
 echo '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime' | sha256sum -c -
+# Fill the runtime's reserved ELF section in place. Keep the SquashFS offset unchanged.
+update='gh-releases-zsync|michealmueller|BuildFinch|latest|BuildFinch-*-x86_64.AppImage.zsync'
+read -r size offset < <(objdump -h runtime | awk '$2 == ".upd_info" {print $3, $6}')
+(( 16#$size > ${#update} ))
+printf '%s\0' "$update" | dd of=runtime bs=1 seek=$((16#$offset)) conv=notrunc status=none
 mksquashfs AppDir filesystem -noappend -all-root -comp gzip -no-progress
-cat runtime filesystem > "$output.AppImage"
-chmod +x "$output.AppImage"
-"$output.AppImage" --appimage-extract >/dev/null
+cat runtime filesystem > "$dist/$image"
+chmod +x "$dist/$image"
+test "$("$dist/$image" --appimage-updateinformation)" = "$update"
+(
+  cd "$dist"
+  url="https://github.com/michealmueller/BuildFinch/releases/download/$version/$image"
+  zsyncmake -u "$url" -o "$image.zsync" "$image"
+  grep -aFxq "Filename: $image" "$image.zsync"
+  grep -aFxq "URL: $url" "$image.zsync"
+  grep -aFxq "Length: $(stat -c %s "$image")" "$image.zsync"
+  grep -aFxq "SHA-1: $(sha1sum "$image" | cut -d' ' -f1)" "$image.zsync"
+)
+"$dist/$image" --appimage-extract >/dev/null
 test -x squashfs-root/AppRun
 test -x squashfs-root/usr/bin/BuildFinch
 diff -qr AppDir squashfs-root
@@ -53,8 +82,7 @@ if [[ $exit_code != 124 ]]; then echo "Unexpected startup exit: $exit_code"; exi
 mkdir -p flat/files/{bin,share/applications,share/icons/hicolor/256x256/apps}
 cp -a AppDir/usr/bin/. flat/files/bin/
 cp "$id.desktop" flat/files/share/applications/
-rsvg-convert --width 256 --height 256 --keep-aspect-ratio --page-width 256 --page-height 256 \
-  --output "flat/files/share/icons/hicolor/256x256/apps/$id.png" "$id.svg"
+cp "$id.png" "flat/files/share/icons/hicolor/256x256/apps/$id.png"
 cat > flat/metadata <<EOF
 [Application]
 name=$id

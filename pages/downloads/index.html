@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://michealmueller.github.io/BuildFinch/downloads/">
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="../assets/finch.svg">
-  <link rel="stylesheet" href="../assets/site.css?v=31011b">
-  <script type="module" src="../assets/site.js?v=31011b"></script>
+  <link rel="stylesheet" href="../assets/site.css?v=31012">
+  <script type="module" src="../assets/site.js?v=31012"></script>
 </head>
 <body>
   <header><div class="bar wrap">
@@ -28,7 +28,7 @@
         <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
         <article id="mac"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
         <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#linux"/></svg><div><h2>Linux <small>x64</small></h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">tar.gz <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a>
-          <div data-extended hidden><a data-file="linux-x64.AppImage" href="https://github.com/michealmueller/BuildFinch/releases/latest">AppImage</a> <a data-file="linux-x64.flatpak" href="https://github.com/michealmueller/BuildFinch/releases/latest">Flatpak</a></div>
+          <div data-extended hidden><a data-file="x86_64.AppImage" href="https://github.com/michealmueller/BuildFinch/releases/latest">AppImage</a> <a data-file="linux-x64.flatpak" href="https://github.com/michealmueller/BuildFinch/releases/latest">Flatpak</a></div>
         </div></article>
       </div>
       <p class="release"><a href="../#monitoring">Monitoring &amp; Diagnostics</a> · Includes the .NET runtime · <a href="https://github.com/michealmueller/BuildFinch/releases/latest" data-version>Latest release</a> · <a href="https://github.com/michealmueller/BuildFinch/releases">Release history</a></p>
@@ -55,7 +55,7 @@
       <div data-extended hidden>
         <p><b>AppImage</b> · On Linux with FUSE, make the file executable with <code>chmod +x FILE.AppImage</code>, then run <code>./FILE.AppImage</code>. Substitute the downloaded filename.</p>
         <p><b>Flatpak</b> · Run <code>flatpak install --user ./FILE.flatpak</code> with the downloaded filename, then <code>flatpak run org.buildfinch.desktop</code>.</p>
-        <p>To update either format, download and verify a new copy. Replace the AppImage or install the new Flatpak bundle.</p>
+        <p>If you use the 3.10.11 AppImage, download and verify a new copy manually. Starting with 3.10.12, AppImageUpdate can find future versions using the matching <code>.zsync</code> file on GitHub. Install new Flatpak bundles manually.</p>
       </div>
       <p><a href="../#guide">Connect your first Expo project</a></p>
     </section>

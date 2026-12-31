@@ -20,9 +20,9 @@ const signing = new URL('signing/index.html', home);
 const downloads = new URL('downloads/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
-const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz', 'linux-x64.AppImage', 'linux-x64.flatpak'];
+const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz', 'x86_64.AppImage', 'linux-x64.flatpak'];
 const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig',
-  'SHA256SUMS.txt.sig', 'BuildFinch-4.0.1.cdx.json', 'BuildFinch-4.0.1-win-x64.msix'];
+  'SHA256SUMS.txt.sig', 'BuildFinch-4.0.1.cdx.json', 'BuildFinch-4.0.1-win-x64.msix', 'BuildFinch-4.0.1-x86_64.AppImage.zsync'];
 const assets = names.map(name => ({ name, size: 123, state: 'uploaded', browser_download_url: 'https://example.org' }));
 const release = { tag_name: '4.0.1', assets };
 
@@ -37,8 +37,8 @@ test('six downloads and verification files use the project origin and exclude th
   assert.equal(Object.keys(links).length, 9);
 });
 
-test('preserve older downloads and require all twelve uploaded assets from 3.10.11', () => {
-  for (const tag of ['3.10.10', '3.10.11', '3.11.0', '4.0.0']) {
+test('preserve 3.10.10 and 3.10.11 downloads and require the zsync file from 3.10.12', () => {
+  for (const tag of ['3.10.10', '3.10.11', '3.10.12', '3.11.0', '4.0.0']) {
     const list = assets.map(a => ({ ...a, name: a.name.replace('4.0.1', tag) }));
     const links = assets => releaseLinks({ tag_name: tag, assets });
     if (tag === '3.10.10') {
@@ -47,6 +47,13 @@ test('preserve older downloads and require all twelve uploaded assets from 3.10.
       assert.ok(old['linux-x64.tar.gz'].endsWith('3.10.10-linux-x64.tar.gz'));
       assert.equal(old.sbom, undefined);
       continue;
+    }
+    if (tag === '3.10.11') {
+      list.pop(); // First AppImage release predates zsync and the new architecture suffix.
+      assert.equal(links(list), undefined);
+      const image = list.find(a => a.name.endsWith('.AppImage'));
+      image.name = 'BuildFinch-3.10.11-linux-x64.AppImage';
+      assert.ok(links(list)['x86_64.AppImage'].endsWith('/' + image.name));
     }
     assert.ok(links(list));
     for (const asset of list) {
@@ -75,7 +82,7 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
 test('downloads page offers the same six packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
-  assert.match(page, /src="\.\.\/assets\/site\.js\?v=31011b"/);
+  assert.match(page, /src="\.\.\/assets\/site\.js\?v=31012"/);
   assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), [...expected, 'checksums', 'signature', 'sbom']);
   for (const feature of ['Artifact inspector', 'File verification']) assert.ok(html.includes(feature));
   for (const label of ['CycloneDX JSON', 'SHA256SUMS.txt.sig', 'flatpak install', 'chmod +x']) assert.ok(page.includes(label));

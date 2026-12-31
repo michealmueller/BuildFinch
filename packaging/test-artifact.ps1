@@ -102,7 +102,10 @@ if ($Targets[0] -eq 'osx-x64') {
     New-Fixture '3.10.2'
     Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } 'secret is unavailable'
     $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
-    Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } '9 regular build files'
+    Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } '10 regular build files'
+    $names = Get-PortableNames '3.10.2'
+    Confirm-Artifact ($names[0] -ceq 'BuildFinch-3.10.2-x86_64.AppImage' -and
+        $names[1] -ceq "$($names[0]).zsync") 'AppImage and matching update filename'
     $hashes = foreach ($name in Get-PortableNames '3.10.2') {
         [IO.File]::WriteAllText("$dir/$name", $name)
         (Get-FileHash "$dir/$name").Hash.ToLowerInvariant()
@@ -111,7 +114,7 @@ if ($Targets[0] -eq 'osx-x64') {
     $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
     Expect-Rejection { & "$tools/sign-artifact.ps1" $dir } 'Missing portable SHA-256'
     $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
-    Expect-Rejection { & "$tools/sign-artifact.ps1" $dir -PortableHashes (($hashes[2],$hashes[1],$hashes[0]) -join ',') } 'Portable checksum mismatch'
+    Expect-Rejection { & "$tools/sign-artifact.ps1" $dir -PortableHashes (($hashes[2],$hashes[1],$hashes[0],$hashes[3]) -join ',') } 'Portable checksum mismatch'
     Expect-Rejection { New-PipelineSignature ([byte[]]@(1)) 'another-key' $secret } 'does not match'
     $env:BUILDFINCH_UPDATE_SIGNING_KEY = $secret
     [IO.File]::AppendAllText("$dir/SHA256SUMS.txt", "`n")
@@ -128,8 +131,8 @@ if ($Targets[0] -eq 'osx-x64') {
     & "$tools/sign-artifact.ps1" $dir -PortableHashes $portableHashes
     $checks = @(Get-Content "$dir/SHA256SUMS.txt")
     $manifest = Get-Content "$dir/updates.json" -Raw | ConvertFrom-Json
-    Confirm-Artifact ($checks.Count -eq 7 -and $manifest.files.Count -eq 4 -and
-        $manifest.targets.Count -eq 4 -and !($manifest.files.name -match 'AppImage|flatpak|cdx')) 'seven signed downloads and four update targets'
+    Confirm-Artifact ($checks.Count -eq 8 -and $manifest.files.Count -eq 4 -and
+        $manifest.targets.Count -eq 4 -and !($manifest.files.name -match 'AppImage|flatpak|cdx')) 'eight signed downloads and four update targets'
     foreach ($name in Get-PortableNames '3.10.2') {
         $file = "$dir/$name"
         [IO.File]::AppendAllText($file, 'tampered')
@@ -198,7 +201,7 @@ if ($Targets[0] -eq 'osx-x64') {
     $checksumPath = "$dir/SHA256SUMS.txt.sig"
     $savedSignature = [IO.File]::ReadAllBytes($checksumPath)
     [IO.File]::Delete($checksumPath)
-    Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'eleven regular release files'
+    Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'twelve regular release files'
     [IO.File]::WriteAllBytes($checksumPath, $savedSignature)
     $inputs.StoreArtifactId=0
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Missing Store artifact'
@@ -210,15 +213,15 @@ if ($Targets[0] -eq 'osx-x64') {
     & "$tools/new-draft.ps1" @inputs
     $msix = @($mock.release.assets | Where-Object name -CEQ $storeName)
     Confirm-Artifact ($msix.Count -eq 1 -and $msix[0].digest -eq "sha256:$storeHash" -and
-        $mock.release.body -match 'unsigned MSIX' -and $mock.uploads -eq 12) 'verified MSIX in draft'
+        $mock.release.body -match 'unsigned MSIX' -and $mock.uploads -eq 13) 'verified MSIX in draft'
     Assert-ReleaseFiles $dir '3.10.2' $pin @{}
     & "$tools/new-draft.ps1" @inputs
-    Confirm-Artifact ($mock.uploads -eq 12 -and $mock.release.draft) 'retry without replacing assets or publishing'
+    Confirm-Artifact ($mock.uploads -eq 13 -and $mock.release.draft) 'retry without replacing assets or publishing'
     $msix[0].digest='sha256:wrong'
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Draft mismatch'
     $mock.release.assets=@($mock.release.assets | Where-Object name -CNE $storeName)
     & "$tools/new-draft.ps1" @inputs
-    Confirm-Artifact ($mock.uploads -eq 13 -and $mock.release.assets.Count -eq 12) 'resume just the missing MSIX'
+    Confirm-Artifact ($mock.uploads -eq 14 -and $mock.release.assets.Count -eq 13) 'resume just the missing MSIX'
     $mock.release.draft=$false
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'existing release'
 } finally {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.michealmueller.BuildFinch</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>BuildFinch</name>
+  <summary>Track Expo EAS builds and download mobile packages</summary>
+  <description>
+    <p>Follow Android and iOS builds across Expo projects. Review logs, inspect
+    failed builds and download finished packages by platform and environment.</p>
+    <p>Compare two APK, AAB or IPA files locally to see changes in size,
+    version and permissions. Verify downloads with SHA-256 checksums and
+    detached signatures without uploading your files.</p>
+  </description>
+  <launchable type="desktop-id">io.github.michealmueller.BuildFinch.desktop</launchable>
+  <url type="homepage">https://michealmueller.github.io/BuildFinch/</url>
+  <url type="bugtracker">https://github.com/michealmueller/BuildFinch/issues</url>
+  <url type="vcs-browser">https://github.com/michealmueller/BuildFinch</url>
+  <developer id="io.github.michealmueller">
+    <name>BuildFinch contributors</name>
+  </developer>
+  <provides><binary>BuildFinch</binary></provides>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

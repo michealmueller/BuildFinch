@@ -49,7 +49,7 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
     $expected += $portable
     $items = @(Get-ChildItem -Force -LiteralPath $Directory)
     if ($items.Count -ne $expected.Count -or ($items | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
-        throw 'Expected only the eleven regular release files.'
+        throw 'Expected only the twelve regular release files.'
     }
     $manifest = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json'))
     $signature = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json.sig'))
@@ -73,7 +73,7 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
     if ($listing.product -cne 'BuildFinch' -or $listing.version -cne $Version -or
         $listing.targets.Count -ne 4 -or $listing.files.Count -ne 4) { throw 'Invalid release metadata.' }
     $lines = [Text.Encoding]::ASCII.GetString($checks).TrimEnd("`n").Split("`n")
-    if ($lines.Count -ne 7) { throw 'Incomplete checksum list.' }
+    if ($lines.Count -ne 8) { throw 'Incomplete checksum list.' }
     foreach ($name in $portable) {
         $file = Get-Item -LiteralPath (Join-Path $Directory $name)
         $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
@@ -107,8 +107,8 @@ function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory, [stri
     $store = Get-VerifiedStorePackage $StorePackage $Version $StoreSha256
     $files = @(Get-ChildItem -Force -LiteralPath $Directory) + $store
     if ($Draft.draft -isnot [bool] -or !$Draft.draft -or $Draft.prerelease -isnot [bool] -or
-        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 12 -or $Draft.assets.Count -ne 12) {
-        throw 'Expected a matching stable draft with twelve assets.'
+        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 13 -or $Draft.assets.Count -ne 13) {
+        throw 'Expected a matching stable draft with thirteen assets.'
     }
     foreach ($file in $files) {
         $assets = @($Draft.assets | Where-Object name -CEQ $file.Name)

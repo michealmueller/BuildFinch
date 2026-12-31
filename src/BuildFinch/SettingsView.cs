@@ -318,7 +318,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.11  ·  Package inspection and signed checksums", ReleaseHighlights),
+            Note("3.10.12  ·  Linux AppImage updates", ReleaseHighlights),
+            Note("3.10.11  ·  Package inspection and signed checksums", PackageInspectionHighlights),
             Note("3.10.10  ·  Build details and QR zoom", "Details + QR now shows build settings beside the QR code. Select the code to enlarge it, then press Escape to return. Expand Timing or Source & build ID for more information."),
             Note("3.10.9  ·  Faster release builds", "BuildFinch now builds all four desktop packages in parallel. Each release still checks every package before signing the update manifest. You can install updates as usual."),
             Note("3.10.8  ·  Quieter refresh logs", "Routine automatic refreshes no longer fill your logs. Failures and recoveries stay visible. When diagnostic sharing is on, BuildFinch sends a refresh count with the next batch of events."),

@@ -10,8 +10,12 @@ export function releaseLinks(release) {
   const files = { checksums: 'SHA256SUMS.txt' };
   const required = ['updates.json', 'updates.json.sig'];
   const [major, minor, patch] = tag.split('.').map(Number);
-  if (major > 3 || (major === 3 && (minor > 10 || (minor === 10 && patch >= 11)))) {
-    packages.push('linux-x64.AppImage', 'linux-x64.flatpak');
+  const atLeast = level => major > 3 || (major === 3 && (minor > 10 || (minor === 10 && patch >= level)));
+  if (atLeast(11)) {
+    const image = stem + (atLeast(12) ? '-x86_64.AppImage' : '-linux-x64.AppImage');
+    files['x86_64.AppImage'] = image;
+    if (atLeast(12)) required.push(image + '.zsync');
+    packages.push('linux-x64.flatpak');
     files.sbom = stem + '.cdx.json';
     files.signature = 'SHA256SUMS.txt.sig';
     required.push(stem + '-win-x64.msix');

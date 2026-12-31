@@ -4,10 +4,10 @@ on:
   workflow_call:
     outputs:
       artifacts:
-        description: Artifact IDs for the two Linux bundles and CycloneDX inventory
+        description: Artifact IDs for the Linux bundles, AppImage update file and CycloneDX inventory
         value: ${{ jobs.portable.outputs.artifacts }}
       hashes:
-        description: SHA-256 of AppImage, Flatpak and SBOM in that order
+        description: SHA-256 of AppImage, zsync, Flatpak and SBOM in that order
         value: ${{ jobs.portable.outputs.hashes }}
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
       - name: Install package tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak squashfs-tools desktop-file-utils librsvg2-bin ostree xvfb xauth libice6 libsm6 libfontconfig1 libx11-6 libxrandr2 libxi6 libxcursor1 libxext6
+          sudo apt-get install -y appstream binutils zsync flatpak squashfs-tools desktop-file-utils librsvg2-bin ostree xvfb xauth libice6 libsm6 libfontconfig1 libx11-6 libxrandr2 libxi6 libxcursor1 libxext6
       - name: Publish all targets for dependency inventory
         run: |
           for rid in linux-x64 win-x64 osx-arm64 osx-x64; do
@@ -55,13 +55,15 @@ jobs:
         shell: bash
         run: |
           stem="dist/BuildFinch-$version"
-          hashes=$(sha256sum "$stem-linux-x64.AppImage" "$stem-linux-x64.flatpak" "$stem.cdx.json" | cut -d' ' -f1 | paste -sd, -)
+          hashes=$(sha256sum "$stem-x86_64.AppImage" "$stem-x86_64.AppImage.zsync" "$stem-linux-x64.flatpak" "$stem.cdx.json" | cut -d' ' -f1 | paste -sd, -)
           echo "hashes=$hashes" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         id: appimage
         with:
           name: BuildFinch-${{ env.version }}-AppImage-${{ github.run_attempt }}
-          path: dist/*.AppImage
+          path: |
+            dist/*.AppImage
+            dist/*.AppImage.zsync
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
