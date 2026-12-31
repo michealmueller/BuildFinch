@@ -1,0 +1,37 @@
+name: Flatpak candidate
+on:
+  pull_request:
+    paths:
+      - 'packaging/flathub/**'
+      - '.github/workflows/flatpak-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install Flatpak Builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak dbus-user-session
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.flatpak.Builder
+      - name: Build and lint the x86_64 candidate
+        working-directory: packaging/flathub
+        run: |
+          dbus-run-session -- bash -euo pipefail <<'BUILD'
+          id=io.github.michealmueller.BuildFinch
+          jq -e '.["only-arches"] == ["x86_64"]' flathub.json
+          flatpak run --filesystem="$PWD" --command=flatpak-builder-lint org.flatpak.Builder manifest "$id.yml"
+          flatpak run --filesystem="$PWD" --command=flathub-build org.flatpak.Builder "$id.yml"
+          test -x builddir/files/bin/BuildFinch
+          sha256sum builddir/files/share/applications/"$id.desktop" builddir/files/share/icons/hicolor/scalable/apps/"$id.svg"
+          flatpak run --filesystem="$PWD" --command=flatpak-builder-lint org.flatpak.Builder repo repo
+          BUILD
