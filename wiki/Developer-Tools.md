@@ -12,7 +12,7 @@ Android results use the base manifest and native library paths. Labels stored as
 
 Open **Tools → File verification** and choose or drop one file. Select **Copy SHA-256** to copy its digest. To compare a known hash, paste the 64 hexadecimal characters and choose **Verify**. BuildFinch reads the file again before verification.
 
-For a standalone BuildFinch download from 3.10.11 onward, keep the original package filename. Choose **Checksum list** and select `SHA256SUMS.txt`, then choose **Signature** and select `SHA256SUMS.txt.sig` from the same release. Leave **Public key** empty to use the embedded BuildFinch key. Choose **Verify**. Stop on any warning or mismatch. The list covers the MSI, both macOS packages, Linux archive, AppImage, Flatpak and CycloneDX SBOM. It excludes the Store MSIX.
+For a standalone BuildFinch download from 3.10.11 onward, keep the original package filename. Choose **Checksum list** and select `SHA256SUMS.txt`, then choose **Signature** and select `SHA256SUMS.txt.sig` from the same release. Leave **Public key** empty to use the embedded BuildFinch key. Choose **Verify**. Stop on any warning or mismatch. The list covers the MSI, both macOS packages, Linux archive, AppImage, Flatpak and CycloneDX SBOM. From 3.10.12 it also includes the AppImage `.zsync` file. It excludes the Store MSIX.
 
 For other downloads, use a trusted PEM public key and a detached ECDSA/SHA-256 signature in DER format. When a list is selected, the signature covers the list. Without a list it covers the selected file. Compare the displayed key fingerprint with a trusted source. A matching hash alone does not authenticate the publisher. For checksum lists, use one SHA-256 digest, two spaces and the exact filename on each line.
 

@@ -60,7 +60,7 @@ try {
     $msix=@{name=(Split-Path $store -Leaf); state='uploaded'; size=5; digest="sha256:$storeHash"}
     $draft = @{ draft=$true; prerelease=$false; tag_name=$version; assets=$assets }
     function Test-Draft { Assert-ReleaseDraft $draft $version $dir $store $storeHash }
-    Assert-Refused { Test-Draft } 'twelve assets'
+    Assert-Refused { Test-Draft } 'thirteen assets'
     $draft.assets=$assets + $msix
     Test-Draft
     Assert-Refused { Get-VerifiedStorePackage $store '8.0.0' $storeHash } 'Unexpected Store MSIX'
@@ -69,7 +69,7 @@ try {
     Assert-Refused { Test-Draft } 'Draft does not match'
     $msix.state='uploaded'
     $draft.assets=$assets + $msix + $msix
-    Assert-Refused { Test-Draft } 'twelve assets'
+    Assert-Refused { Test-Draft } 'thirteen assets'
     $draft.assets=$assets + $msix
     Write-Output 'Passed complete signed release and matching draft'
     $draft.assets[0].digest = 'sha256:wrong'
@@ -106,11 +106,11 @@ try {
     [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$signature)
     Assert-Refused { Test-Bundle } 'Invalid checksum signature'
     [IO.File]::Delete("$dir/SHA256SUMS.txt.sig")
-    Assert-Refused { Test-Bundle } 'eleven regular release files'
+    Assert-Refused { Test-Bundle } 'twelve regular release files'
     [IO.File]::WriteAllBytes("$dir/SHA256SUMS.txt.sig",$checksumSignature)
     Test-Bundle
     [IO.File]::Delete("$dir/updates.json.sig")
-    Assert-Refused { Test-Bundle } 'eleven regular release files'
+    Assert-Refused { Test-Bundle } 'twelve regular release files'
 
     function Get-AuthenticodeSignature { return $fakeSignature }
     $fakeSignature = @{Status='NotSigned'}

@@ -5,7 +5,7 @@ function Test-CompatibleRelease([version]$Version) {
 # These downloads belong to the signed checksum list only. Match the portable job's digest order.
 function Get-PortableNames([string]$Version) {
     $stem = Get-PackageStem $Version
-    return @("$stem-linux-x64.AppImage", "$stem-linux-x64.flatpak", "$stem.cdx.json")
+    return @("$stem-x86_64.AppImage", "$stem-x86_64.AppImage.zsync", "$stem-linux-x64.flatpak", "$stem.cdx.json")
 }
 
 # Published manifests bind each version to one exact set of filenames.

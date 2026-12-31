@@ -2,6 +2,11 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.12 Linux AppImage updates
+
+- The Linux download is now `BuildFinch-3.10.12-x86_64.AppImage`. It includes a PNG icon and AppStream metadata for desktop catalogs.
+- Download this version manually if you use the 3.10.11 AppImage. External tools such as AppImageUpdate can discover future releases through GitHub. The matching `.zsync` file is included in the signed checksum list.
+
 ## 3.10.11 Package inspection and signed checksums
 
 - Open **Tools → Artifact inspector** to inspect and compare APK, AAB and IPA files locally. Check declared permissions, versions, supported architectures and package sizes.

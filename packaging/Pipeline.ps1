@@ -99,7 +99,7 @@ function Assert-BuildArtifact([string]$Directory, [string]$Version, [switch]$For
     if (!$ForSigning) { return }
 
     # Validate the Linux job's outputs without executing them. Only sign filenames derived from the version.
-    if ($PortableHashes -cnotmatch '\A[0-9a-f]{64}(,[0-9a-f]{64}){2}\z') { throw 'Missing portable SHA-256 values.' }
+    if ($PortableHashes -cnotmatch '\A[0-9a-f]{64}(,[0-9a-f]{64}){3}\z') { throw 'Missing portable SHA-256 values.' }
     $hashes = $PortableHashes.Split(',')
     $i = 0
     $extra = foreach ($name in Get-PortableNames $Version) {

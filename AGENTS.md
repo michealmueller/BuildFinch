@@ -102,9 +102,9 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
 - The Store job builds and validates a separate x64 MSIX from the same commit.
   Keep the three public Store identity values in repository variables. Version
   bumps require the Store job before drafting. Attach its exact unsigned MSIX
-  as the twelfth release asset for manual Partner Center upload. The draft job
-  verifies its SHA-256 against the Store job. Keep it outside the eleven other release files.
-  The signed checksums cover six packages and the SBOM. The update manifest covers only MSI, both PKGs and tar.gz.. The Actions copy expires after 30 days.
+  as the thirteenth release asset for manual Partner Center upload. The draft job
+  verifies its SHA-256 against the Store job. Keep it outside the twelve other release files.
+  The signed checksums cover six packages, the AppImage .zsync file and the SBOM. The update manifest covers only MSI, both PKGs and tar.gz. The Actions copy expires after 30 days.
   Never resubmit an unchanged version from an ordinary validation build.
 - Version bumps automatically sign the manifest and checksum list and create a draft.
   Set PreviousRelease to the latest published stable version. Do not rebuild
@@ -114,13 +114,13 @@ packaging and key changes carefully. Keep action references pinned to full SHAs.
 ## Publish on GitHub
 
 Wait for both Secret scan and Build installers to pass for the release commit.
-Verify the annotated tag points to the reviewed SHA and all twelve draft assets
+Verify the annotated tag points to the reviewed SHA and all thirteen draft assets
 passed the digest checks. Review generated release notes, platform requirements
 and OS signing status. Never publish a partial draft. Rerun a failed draft job
 against its original artifacts. Do not move existing tags or replace files.
 
 Only with explicit release approval, publish the verified draft as latest stable.
-Confirm the public latest endpoint, twelve expected assets and update detection.
+Confirm the public latest endpoint, thirteen expected assets and update detection.
 Rely on the successful draft job for digest checks. Only download packages for
 independent verification when requested or investigating a discrepancy.
 Leave installation to the user unless separately requested.
