@@ -1,7 +1,8 @@
 # Creates or resumes a draft for this exact commit. There is no publish operation here.
 param([Parameter(Mandatory)][string]$Directory,
       [Parameter(Mandatory)][long]$StoreArtifactId,
-      [Parameter(Mandatory)][string]$StoreSha256)
+      [Parameter(Mandatory)][string]$StoreSha256,
+      [switch]$Recover31012)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 . "$PSScriptRoot/Pipeline.ps1"
@@ -19,6 +20,34 @@ $version = $project.Version
 $previous = $project.PreviousRelease
 $sha = git rev-parse HEAD
 if ((git status --porcelain) -or $sha -cne (Read-GitHub 'branches/main').commit.sha) { throw 'Expected a clean checkout at public main.' }
+if ($Recover31012) {
+    # Only the reviewed 3.10.12 build may be recovered, never an operator-supplied ref.
+    $release = '887c0970a92f47f37a5e6a957c641cf1118558e7'
+    if ($version -cne '3.10.12' -or $previous -cne '3.10.11' -or
+        $StoreArtifactId -ne 18295649487 -or
+        $StoreSha256 -ne 'FFC9AC2B84B4D2364541E496154970B6FEDD20FB2DA468C4A8CE0F5DB0E782E8') {
+        throw 'Unexpected recovery version or Store package.'
+    }
+    git merge-base --is-ancestor $release HEAD
+    if ($LASTEXITCODE) { throw 'Release is not an ancestor of main.' }
+    $allowed = @('tests/BuildFinch.Tests/UpdateWindowTests.cs', 'packaging/new-draft.ps1',
+        'packaging/test-artifact.ps1', '.github/workflows/recover-3.10.12.yml')
+    $changes = git diff --no-renames --name-only $release HEAD --
+    if ($LASTEXITCODE -or ($changes | Where-Object { $_ -cnotlike 'wiki/*' -and $_ -cnotin $allowed })) {
+        throw 'Unexpected changes since the signed release.'
+    }
+    foreach ($id in 18297762206, $StoreArtifactId) {
+        $artifact = Read-GitHub "actions/artifacts/$id"
+        if ($id -eq 18297762206 -and $artifact.digest -ne 'sha256:1008b5da9aea01c996174823a7c6dcf6e2f008e6d14410b48881a9423a1f1674') {
+            throw 'Unexpected signed archive digest.'
+        }
+        if ($artifact.expired -or $artifact.workflow_run.id -ne 52885241560 -or
+            $artifact.workflow_run.head_sha -cne $release -or $artifact.workflow_run.head_branch -cne 'main') {
+            throw 'Unexpected or expired recovery artifact.'
+        }
+    }
+    $sha = $release
+}
 if ((Read-GitHub 'releases/latest').tag_name -cne $previous -or [version]$version -le [version]$previous) { throw 'Stale release or wrong upgrade source.' }
 $runs = (Read-GitHub "actions/workflows/secret-scan.yml/runs?head_sha=$sha&branch=main&event=push").workflow_runs
 if (!$runs -or $runs[0].conclusion -ne 'success') { throw 'Wait for the main Secret scan to pass before drafting.' }
