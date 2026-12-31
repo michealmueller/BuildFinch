@@ -227,6 +227,7 @@ public partial class WindowTests
         {
             await Until(() => Has(w, $"{f.Version} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.13  ·  Flatpak desktop integration"));
             Assert.True(Has(w, "3.10.12  ·  Linux AppImage updates"));
             Assert.True(Has(w, "3.10.11  ·  Package inspection and signed checksums"));
             Assert.True(Has(w, "3.10.10  ·  Build details and QR zoom"));

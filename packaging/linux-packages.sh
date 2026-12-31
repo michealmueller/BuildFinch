@@ -15,28 +15,21 @@ for file in BuildFinch BuildFinch-LICENSE.txt DnsClient-LICENSE.txt; do
 done
 cmp LICENSE "$publish/BuildFinch-LICENSE.txt"
 cmp docs/DnsClient-LICENSE.txt "$publish/DnsClient-LICENSE.txt"
-cp pages/assets/finch.svg "$work/$id.svg"
+cp packaging/BuildFinch.svg "$work/$id.svg"
+cp packaging/BuildFinch.desktop "$work/$app_id.desktop"
 sed -e "s/@VERSION@/$version/g" -e "s/@DATE@/$(date -u +%F)/g" \
   packaging/BuildFinch.metainfo.xml > "$work/$app_id.metainfo.xml"
 cd "$work"
 rsvg-convert --width 256 --height 256 --keep-aspect-ratio --page-width 256 --page-height 256 \
   --output "$id.png" "$id.svg"
-cat > "$id.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=BuildFinch
-Exec=BuildFinch
-Icon=$id
-Terminal=false
-Categories=Development;
-EOF
+sed "s/^Icon=.*/Icon=$id/" "$app_id.desktop" > "$id.desktop"
 desktop-file-validate "$id.desktop"
 mkdir -p AppDir/usr/bin
 cp -a "$publish/." AppDir/usr/bin/
 config=AppDir/usr/bin/BuildFinch.runtimeconfig.json
 jq -e '.runtimeOptions.configProperties["BuildFinch.PortableLinux"] = true' "$publish/BuildFinch.runtimeconfig.json" > "$config"
 chmod +x AppDir/usr/bin/BuildFinch
-sed "s/^Icon=.*/Icon=$app_id/" "$id.desktop" > "AppDir/$app_id.desktop"
+cp "$app_id.desktop" AppDir/
 desktop-file-validate "AppDir/$app_id.desktop"
 cp "$id.png" "AppDir/$app_id.png"
 ln -s "$app_id.png" AppDir/.DirIcon
@@ -83,6 +76,19 @@ mkdir -p flat/files/{bin,share/applications,share/icons/hicolor/256x256/apps}
 cp -a AppDir/usr/bin/. flat/files/bin/
 cp "$id.desktop" flat/files/share/applications/
 cp "$id.png" "flat/files/share/icons/hicolor/256x256/apps/$id.png"
+# Preserve the standalone Flatpak's existing ID and profile. Its launcher and
+# metadata must match that ID even though the AppImage uses the GitHub ID.
+mkdir -p flat/files/share/metainfo
+sed -e "s|<id>.*</id>|<id>$id</id>|" \
+    -e "s|<launchable type=\"desktop-id\">.*</launchable>|<launchable type=\"desktop-id\">$id.desktop</launchable>|" \
+  "$app_id.metainfo.xml" > "flat/files/share/metainfo/$id.metainfo.xml"
+appstreamcli validate-tree --no-net flat/files
+appstreamcli compose --no-net --prefix=/ --origin="$id" \
+  --data-dir=flat/files/share/app-info/xmls --icons-dir=flat/files/share/app-info/icons/flatpak flat/files
+test -s "flat/files/share/app-info/xmls/$id.xml.gz"
+for size in 64x64 128x128; do
+  test -s "flat/files/share/app-info/icons/flatpak/$size/$id.png"
+done
 cat > flat/metadata <<EOF
 [Application]
 name=$id
@@ -97,5 +103,8 @@ ostree --repo=check-repo init --mode=archive-z2
 flatpak build-import-bundle check-repo "$output.flatpak"
 ostree --repo=check-repo checkout --user-mode "app/$id/x86_64/stable" unpacked
 test -x unpacked/files/bin/BuildFinch
-diff -qr flat/files/bin unpacked/files/bin
+jq -e '.runtimeOptions.configProperties |
+  ."BuildFinch.PortableLinux" == true and ."BuildFinch.Store" != true' \
+  unpacked/files/bin/BuildFinch.runtimeconfig.json >/dev/null
+diff -qr flat/files unpacked/files
 test -s "$output.flatpak"

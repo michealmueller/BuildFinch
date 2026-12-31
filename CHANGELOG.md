@@ -2,6 +2,12 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.13 Flatpak desktop integration
+
+- Fixed a startup crash on Linux desktops with a system tray. The Flatpak tray menu can reconnect when the desktop restarts its tray service.
+- Flatpak sign-in explains when the desktop Secret portal is unavailable. You can still connect for the current session.
+- Linux packages share a desktop entry and square icon. The Flatpak catalog includes screenshots and a content rating.
+
 ## 3.10.12 Linux AppImage updates
 
 - The Linux download is now `BuildFinch-3.10.12-x86_64.AppImage`. It includes a PNG icon and AppStream metadata for desktop catalogs.

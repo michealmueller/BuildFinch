@@ -1,6 +1,6 @@
 # Installation
 
-Install BuildFinch 3.10.12 or use **Updates** in an MSI, PKG or tar.gz installation from 3.10.2 through 3.10.11. If you are moving from an incompatible installation, quit it, install manually and reconnect to Expo. Your previous profile and credentials stay separate.
+Install BuildFinch 3.10.13 or use **Updates** in an MSI, PKG or tar.gz installation from 3.10.2 through 3.10.12. If you are moving from an incompatible installation, quit it, install manually and reconnect to Expo. Your previous profile and credentials stay separate.
 
 [Download BuildFinch](https://michealmueller.github.io/BuildFinch/downloads/) for your system. The standalone packages include the .NET runtime. Before upgrading, finish downloads and quit the running app from the tray.
 
@@ -9,8 +9,8 @@ Install BuildFinch 3.10.12 or use **Updates** in an MSI, PKG or tar.gz installat
 - **Windows x64** — Run the MSI and open BuildFinch from Start. The unsigned MSIX on GitHub is for Partner Center submission only.
 - **macOS 15 or later** — Check About This Mac. Choose the Apple silicon PKG for an Apple chip or the Intel PKG for an Intel processor. Open the installer, then start BuildFinch from Applications. The bundle path remains `/Applications/BuildFinch.app`.
 - **Linux x64** — Extract the tar.gz into a directory you control. From its parent folder run `./BuildFinch/BuildFinch`. Keep the extracted directory together.
-- **AppImage (Linux x64)** — On a desktop with FUSE, run `chmod +x BuildFinch-3.10.12-x86_64.AppImage` and launch the file.
-- **Flatpak (Linux x64)** — Run `flatpak install --user ./BuildFinch-3.10.12-linux-x64.flatpak`, then `flatpak run org.buildfinch.desktop`.
+- **AppImage (Linux x64)** — On a desktop with FUSE, run `chmod +x BuildFinch-3.10.13-x86_64.AppImage` and launch the file.
+- **Flatpak (Linux x64)** — Run `flatpak install --user ./BuildFinch-3.10.13-linux-x64.flatpak`, then `flatpak run org.buildfinch.desktop`.
 
 ## Verify the download
 

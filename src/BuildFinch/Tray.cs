@@ -47,7 +47,7 @@ partial class MainWindow
         Add("Quit BuildFinch", (_, _) => Quit());
         host ??= OperatingSystem.IsWindows() && this.TryGetPlatformHandle()?.HandleDescriptor == "HWND"
             ? new WindowsTrayHost(this)
-            : new AvaloniaTrayHost(Icon!);
+            : IsFlatpak ? new FlatpakTrayHost(Icon!) : new AvaloniaTrayHost(Icon!);
         tray = new TrayRegistration(host, menu, RestoreFromTray);
         tray.Changed += TrayChanged;
         Opened += (_, _) => tray.Start();
@@ -117,6 +117,7 @@ partial class MainWindow
             });
             item.Menu = menu;
         }
+        tray.MenuChanged();
     }
 
     internal void ShowTrayQr(Build build)

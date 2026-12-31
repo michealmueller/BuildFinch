@@ -84,7 +84,7 @@ MSI, PKG and tar.gz installations from 3.10.2 onward can update in the app. Earl
 
 Use the MSI on Windows x64, the matching arm64 or x64 PKG on macOS 15 or later, or extract the Linux x64 archive and run ./BuildFinch/BuildFinch.
 
-On Linux x64 you can also mark the AppImage executable and launch it, or install the Flatpak bundle. Download 3.10.12 manually if you use the 3.10.11 AppImage. Starting with 3.10.12, AppImageUpdate can discover future releases using the matching .zsync file. Install new Flatpak bundles manually. The CycloneDX JSON file lists detected software dependencies across all four desktop targets.
+On Linux x64 you can also mark the AppImage executable and launch it, or install the Flatpak bundle. Download the latest version manually if you use the 3.10.11 AppImage. Starting with 3.10.12, AppImageUpdate can discover future releases using the matching .zsync file. Install new Flatpak bundles manually. The CycloneDX JSON file lists detected software dependencies across all four desktop targets.
 
 The unsigned MSIX is for Microsoft Store submission through Partner Center only. Store installations receive updates through Microsoft Store.
 

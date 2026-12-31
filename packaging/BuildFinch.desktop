@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BuildFinch
+Comment=Track Expo EAS builds and download mobile packages
+Exec=BuildFinch
+Icon=io.github.michealmueller.BuildFinch
+Terminal=false
+Categories=Development;
+Keywords=Expo;EAS;Android;iOS;APK;

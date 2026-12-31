@@ -46,6 +46,19 @@ try {
         }
         throw "Expected MSIX validation failure for $Reason"
     }
+    # A Linux packaging ID must never become the Store package or application ID.
+    foreach ($linuxId in 'org.buildfinch.desktop','io.github.michealmueller.BuildFinch') {
+        $template.Package.Identity.Name = $linuxId
+        $template.Save("$folder/AppxManifest.xml")
+        Confirm-StoreRejection $expected 'MSIX identity mismatch'
+        $template.Package.Identity.Name = $expected.IdentityName
+        $template.Package.Applications.Application.Id = $linuxId
+        $template.Save("$folder/AppxManifest.xml")
+        Confirm-StoreRejection $expected 'Unexpected MSIX app'
+        $template.Package.Applications.Application.Id = 'BuildFinch'
+    }
+    $template.Save("$folder/AppxManifest.xml")
+    Assert-StoreLayout @expected
     foreach ($key in 'Version','IdentityName','Publisher','PublisherDisplayName') {
         $wrong = $expected.Clone()
         $wrong[$key] += '.other'
