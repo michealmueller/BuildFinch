@@ -4,6 +4,8 @@ Version 3.10.12 pins 3.10.11 as the previous stable release for upgrade checks a
 
 ## Linux bundles and SBOM
 
+See [Linux package testing](../docs/LINUX-TESTING.md) for the Ubuntu and WSL setup, offline .NET checks and desktop smoke tests. The AppImage uses `io.github.michealmueller.BuildFinch` for AppStream. The standalone Flatpak keeps `org.buildfinch.desktop` and its existing profile. Its launcher, MetaInfo and catalog use that same ID. Neither Linux ID is a Store identity.
+
 The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) runs on pull requests and main in a read-only Ubuntu job. It uses no release credentials. It also supports manual runs. Use GitHub Releases for permanent downloads. Actions retains separate validation copies for 30 days. Use a reviewed main commit for distribution. Pull request artifacts are for validation only.
 
 - **SBOM** contains a CycloneDX JSON inventory. Syft scans the unpacked, self-contained Release publish directories for Windows x64, Linux x64 and both Mac architectures together. The inventory covers the app dependencies Syft detects before bundling. It excludes installer wrappers, the AppImage runtime, Flatpak platform and host libraries. The workflow checks the product version and representative packages.

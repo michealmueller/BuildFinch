@@ -31,7 +31,7 @@ jobs:
       - name: Install package tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y appstream binutils zsync flatpak squashfs-tools desktop-file-utils librsvg2-bin ostree xvfb xauth libice6 libsm6 libfontconfig1 libx11-6 libxrandr2 libxi6 libxcursor1 libxext6
+          sudo apt-get install -y appstream appstream-compose binutils zsync flatpak squashfs-tools desktop-file-utils librsvg2-bin ostree xvfb xauth libice6 libsm6 libfontconfig1 libx11-6 libxrandr2 libxi6 libxcursor1 libxext6
       - name: Publish all targets for dependency inventory
         run: |
           for rid in linux-x64 win-x64 osx-arm64 osx-x64; do
