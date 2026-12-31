@@ -1,33 +1,38 @@
 # BuildFinch user guide
 
-BuildFinch brings Expo builds, network diagnostics, service checks and time conversion to one desktop. Choose a task below. Only the Expo tools need an Expo account.
-
-![Home with four tools, search and pin controls](images/Home.png)
+BuildFinch opens Expo by default. [Connect your first project](Getting-Started.md) to follow Android and iOS builds, or choose **Tools** in the sidebar to work without an Expo account.
 
 ## Start here
 
-- [Install or upgrade](Installation.md) on Windows, macOS or Linux.
-- [Get started](Getting-Started.md) with your first project and keyboard shortcuts.
-- [Inspect domain health](Domain-Health.md) and check a sending IP’s reputation.
-- [Test a connection](Network-Diagnostics.md) and interpret DNS, proxy and HTTPS results.
-- [Check an endpoint](Service-Monitor.md) or [convert a Unix timestamp](Developer-Tools.md).
+- [Install BuildFinch](Installation.md) for Windows, macOS or Linux.
+- [Verify your download](Code-Signing.md) before opening an installer.
+- [Check for updates](Updates.md) if you already have BuildFinch.
 
 ## Work with Expo
 
-- [Find and compare builds](Expo-Build-Manager.md), share a QR code or star a release.
-- [Download and verify files](Downloads.md) and retry interrupted transfers.
-- [Investigate failures and spending](Insights.md) with analytics and budget alerts.
+- [Browse Expo builds](Expo-Build-Manager.md) in Classic or Workbench. Compare builds, read logs or enlarge a QR code to scan it from a phone.
+- [Save build artifacts](Downloads.md), set up automatic downloads and check files you have already saved.
+- [Review analytics and costs](Insights.md) to investigate failures, compare build times and set a monthly budget.
 
-## Manage the app
+## Use Tools without signing in
 
-- [Settings and notifications](Settings.md) covers appearance, refresh and tray behavior.
-- [Updates](Updates.md) explains verification and rollback.
-- [Code signing](Code-Signing.md) covers installer signatures and download verification.
-- [Privacy and security](Privacy-and-Security.md) explains what stays on your device.
-- [Troubleshooting](Troubleshooting.md) and [frequently asked questions](FAQ.md) cover common problems.
+Press **Ctrl+K** on Windows or Linux, or **Command+K** on macOS, and type a tool name. To start here every time, enable **Settings → Show Home page**.
 
-Screenshots use fictional projects and services. Your available controls depend on your platform, release and Expo permissions.
+![Tools with search, the operations dashboard and seven cards including Artifact inspector and File verification](images/Home.png)
+
+- [Inspect and compare mobile packages](Developer-Tools.md) to see what changed between APK, AAB or IPA files. Use **File verification** to check a hash or signature and **Timestamp converter** to interpret log times. All three work offline.
+- [Monitor a service](Service-Monitor.md) to track availability, response times and certificate expiry.
+- [Diagnose a connection](Network-Diagnostics.md) with DNS, proxy and HTTPS checks.
+- [Check a domain](Domain-Health.md) for DNS records, email policies and sending IP reputation.
 
 ## Operations dashboard
 
-Expand the health summary to customize the Tools dashboard, review recent failures, check upcoming dates and select a service for charts. Pin tools for shortcuts. Loaded builds and downloaded files are separate sources. Registration dates come from successful optional RDAP lookups during this session.
+In **Tools**, expand **Operations dashboard** and select **Customize**. Choose which incidents, expirations, build and download failures, or service charts to display. Pin your most-used tools to put shortcuts at the top of the dashboard.
+
+## Manage the app
+
+- [Customize settings and notifications](Settings.md), choose a startup screen or review diagnostic logs.
+- [Review privacy and security](Privacy-and-Security.md) to control token storage, session-only mode and cleanup.
+- [Troubleshooting](Troubleshooting.md) and [frequently asked questions](FAQ.md) cover common problems.
+
+Screenshots show fictional projects and services. Available controls depend on your platform, installation and Expo permissions.
