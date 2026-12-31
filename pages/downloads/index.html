@@ -8,8 +8,8 @@
   <link rel="canonical" href="https://michealmueller.github.io/BuildFinch/downloads/">
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="../assets/finch.svg">
-  <link rel="stylesheet" href="../assets/site.css">
-  <script type="module" src="../assets/site.js?v=31011"></script>
+  <link rel="stylesheet" href="../assets/site.css?v=31011b">
+  <script type="module" src="../assets/site.js?v=31011b"></script>
 </head>
 <body>
   <header><div class="bar wrap">
@@ -21,22 +21,42 @@
       <p class="kicker">Free and open source</p>
       <h1>Download BuildFinch</h1>
       <p>Track Expo builds, check logs and save new packages automatically. <a href="../#guide">Connect your first project</a> after installation.</p>
-      <p>Already using BuildFinch 3.10.2 or later? Open <strong>Updates</strong> in the app to check for a new release.</p>
+      <p>Using the MSI, PKG or Linux archive from 3.10.2 or later? Open <strong>Updates</strong> in the app to check for a new release.</p>
     </div>
     <section aria-label="Desktop downloads">
       <div class="packages">
         <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
         <article id="mac"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
-        <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#linux"/></svg><div><h2>Linux <small>x64</small></h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">tar.gz <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></a>
+          <div data-extended hidden><a data-file="linux-x64.AppImage" href="https://github.com/michealmueller/BuildFinch/releases/latest">AppImage</a> <a data-file="linux-x64.flatpak" href="https://github.com/michealmueller/BuildFinch/releases/latest">Flatpak</a></div>
+        </div></article>
       </div>
       <p class="release"><a href="../#monitoring">Monitoring &amp; Diagnostics</a> · Includes the .NET runtime · <a href="https://github.com/michealmueller/BuildFinch/releases/latest" data-version>Latest release</a> · <a href="https://github.com/michealmueller/BuildFinch/releases">Release history</a></p>
     </section>
     <section class="policy wrap">
+      <h2 id="verification">Verify your download</h2>
+      <p>Use the files from the same release as your download. <a href="https://github.com/michealmueller/BuildFinch/releases/latest">Browse all release files on GitHub</a>.</p>
+      <p class="release-files">
+        <a data-file="checksums" href="https://github.com/michealmueller/BuildFinch/releases/latest">SHA256SUMS.txt</a>
+        <span data-extended hidden><a data-file="signature" href="https://github.com/michealmueller/BuildFinch/releases/latest">SHA256SUMS.txt.sig</a></span>
+        <a href="../signing/buildfinch.pem" download>Public key</a>
+      </p>
+      <p>In BuildFinch 3.10.11 or later, open <a href="../docs/Developer-Tools.html#verify-a-file">Tools → File verification</a>. Choose the file, checksum list and signature. Leave the public key blank to use the built-in BuildFinch key.</p>
+      <div data-extended hidden>
+        <h2>Software bill of materials</h2>
+        <p>Review dependencies detected in the Windows, macOS and Linux app builds before packaging. The signed checksums cover this inventory and all six desktop downloads.</p>
+        <p><a data-file="sbom" href="https://github.com/michealmueller/BuildFinch/releases/latest">Download SBOM (CycloneDX JSON)</a></p>
+      </div>
       <h2>Code signing policy</h2>
       <p>The current Windows MSI has no publisher signature. The macOS installers lack Developer ID signatures and Apple notarization.</p>
       <p>For 3.10.11 and later, verify <code>SHA256SUMS.txt.sig</code> before comparing your file’s SHA-256 checksum with the entry in <code>SHA256SUMS.txt</code> from the same release. Our <a href="../signing/">code signing policy</a> includes commands for each platform and explains how BuildFinch verifies in-app updates.</p>
       <h2>Installation</h2>
-      <p>Quit any running copy of BuildFinch, including the tray app. On Windows, run the MSI. On macOS, choose the package for your Mac’s processor and open the PKG. On Linux, extract the archive and run <code>./BuildFinch/BuildFinch</code>.</p>
+      <p>Quit any running copy of BuildFinch, including the tray app. On Windows, run the MSI. On macOS, choose the package for your Mac’s processor and open the PKG. For the Linux tar.gz, extract the archive and run <code>./BuildFinch/BuildFinch</code>.</p>
+      <div data-extended hidden>
+        <p><b>AppImage</b> · On Linux with FUSE, make the file executable with <code>chmod +x FILE.AppImage</code>, then run <code>./FILE.AppImage</code>. Substitute the downloaded filename.</p>
+        <p><b>Flatpak</b> · Run <code>flatpak install --user ./FILE.flatpak</code> with the downloaded filename, then <code>flatpak run org.buildfinch.desktop</code>.</p>
+        <p>To update either format, download and verify a new copy. Replace the AppImage or install the new Flatpak bundle.</p>
+      </div>
       <p><a href="../#guide">Connect your first Expo project</a></p>
     </section>
   </main>

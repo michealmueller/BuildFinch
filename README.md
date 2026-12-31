@@ -51,6 +51,8 @@ Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/do
 | --- | --- | --- |
 | Windows x64 | BuildFinch-3.10.11-win-x64.msi | Program Files with a Start menu shortcut |
 | Linux x64 | BuildFinch-3.10.11-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| Linux x64 | BuildFinch-3.10.11-linux-x64.AppImage | Make executable and run with FUSE |
+| Linux x64 | BuildFinch-3.10.11-linux-x64.flatpak | Install with Flatpak |
 | macOS 15+ on Apple silicon | BuildFinch-3.10.11-osx-arm64.pkg | /Applications/BuildFinch.app |
 | macOS 15+ on Intel | BuildFinch-3.10.11-osx-x64.pkg | /Applications/BuildFinch.app |
 
@@ -60,7 +62,7 @@ Use the MSI for standalone Windows installations. The unsigned MSIX is for Partn
 
 ### Linux builds and dependency inventory
 
-The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) provides separate AppImage, Flatpak and CycloneDX JSON artifacts for 30 days. Sign in to GitHub and choose a successful main run for the commit you trust. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
+From 3.10.11, [Downloads](https://michealmueller.github.io/BuildFinch/downloads/#verification) includes the AppImage, Flatpak and CycloneDX inventory (`BuildFinch-3.10.11.cdx.json`). Signed checksums cover all six desktop packages and the SBOM. Update the AppImage and Flatpak manually. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
 
 ## Feedback and contributions
 

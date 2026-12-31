@@ -63,6 +63,11 @@ header a:hover, footer a:hover { color: var(--mint) }
 .packages small { font-size: .55em; letter-spacing: 0 }
 .packages a { display: inline-block; color: var(--mint); font-size: .92rem; padding: 6px 0 }
 .packages a + a { margin-left: 12px }
+.release-files { display: flex; flex-wrap: wrap; gap: 6px 20px }
+.local-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-bottom: 48px }
+.local-tools article { padding: clamp(20px, 3vw, 36px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px }
+.local-tools h2 { font-size: 1.5rem }
+.local-tools p { margin: 12px 0 20px; color: var(--muted) }
 .packages a:hover { text-decoration: underline }
 .release { text-align: center; margin-top: 16px; font-size: .88rem }
 #demo { max-width: min(960px, 126vh); margin-top: clamp(36px, 5vw, 72px) }

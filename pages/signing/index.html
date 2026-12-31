@@ -26,7 +26,7 @@
     <p>For other versions, check the <a href="https://github.com/michealmueller/BuildFinch/releases">release notes</a>. If you need a verified publisher, wait for a release that meets that requirement.</p>
 
     <h2>How to check a manual download</h2>
-    <p>Open the <a href="https://github.com/michealmueller/BuildFinch/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The checksum list covers the MSI, both macOS packages and the Linux archive.</p>
+    <p>Open the <a href="https://github.com/michealmueller/BuildFinch/releases/latest">latest GitHub release</a> and download your standalone package and <code>SHA256SUMS.txt</code> from the same release. The list covers the MSI, both macOS packages and the Linux archive. From 3.10.11 it also covers the AppImage, Flatpak and CycloneDX SBOM. The Store MSIX is separate. You can also <a href="../docs/Developer-Tools.html#verify-a-file">verify files in BuildFinch</a> with its embedded key.</p>
     <h3>1. Verify the checksum list</h3>
     <p>Starting with 3.10.11, also download <code>SHA256SUMS.txt.sig</code> from that release. Save the <a href="buildfinch.pem" download>BuildFinch public key</a> as <code>buildfinch.pem</code> in the same folder. Keep the original file names and line endings. For earlier releases, skip to step 2. Those releases have no separate checksum signature.</p>
     <p>On Windows, macOS or Linux with OpenSSL installed, run each command separately. Compare the SHA-256 fingerprint of the DER public key with a trusted copy, such as one you recorded from a trusted source checkout. A fingerprint from the same download site alone cannot protect against that site being compromised.</p>

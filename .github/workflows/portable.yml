@@ -1,8 +1,14 @@
 name: Linux packages and SBOM
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+    outputs:
+      artifacts:
+        description: Artifact IDs for the two Linux bundles and CycloneDX inventory
+        value: ${{ jobs.portable.outputs.artifacts }}
+      hashes:
+        description: SHA-256 of AppImage, Flatpak and SBOM in that order
+        value: ${{ jobs.portable.outputs.hashes }}
   workflow_dispatch:
 
 permissions:
@@ -12,6 +18,9 @@ jobs:
   portable:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      artifacts: ${{ steps.appimage.outputs.artifact-id }},${{ steps.flatpak.outputs.artifact-id }},${{ steps.sbom.outputs.artifact-id }}
+      hashes: ${{ steps.digests.outputs.hashes }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -33,23 +42,33 @@ jobs:
       - name: Create CycloneDX SBOM
         run: bash packaging/sbom.sh "$RUNNER_TEMP/published" "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: sbom
         with:
-          name: BuildFinch-${{ env.version }}-SBOM
+          name: BuildFinch-${{ env.version }}-SBOM-${{ github.run_attempt }}
           path: dist/*.cdx.json
           retention-days: 30
           if-no-files-found: error
       - name: Build and inspect AppImage and Flatpak
         run: bash packaging/linux-packages.sh "$RUNNER_TEMP/published/linux-x64" "$version"
+      - name: Record hashes of verified release files
+        id: digests
+        shell: bash
+        run: |
+          stem="dist/BuildFinch-$version"
+          hashes=$(sha256sum "$stem-linux-x64.AppImage" "$stem-linux-x64.flatpak" "$stem.cdx.json" | cut -d' ' -f1 | paste -sd, -)
+          echo "hashes=$hashes" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: appimage
         with:
-          name: BuildFinch-${{ env.version }}-AppImage
+          name: BuildFinch-${{ env.version }}-AppImage-${{ github.run_attempt }}
           path: dist/*.AppImage
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: flatpak
         with:
-          name: BuildFinch-${{ env.version }}-Flatpak
+          name: BuildFinch-${{ env.version }}-Flatpak-${{ github.run_attempt }}
           path: dist/*.flatpak
           if-no-files-found: error
           compression-level: 0

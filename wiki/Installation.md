@@ -9,6 +9,8 @@ Install BuildFinch 3.10.11 or use **Updates** in 3.10.2 through 3.10.10. If you 
 - **Windows x64** — Run the MSI and open BuildFinch from Start. The unsigned MSIX on GitHub is for Partner Center submission only.
 - **macOS 15 or later** — Check About This Mac. Choose the Apple silicon PKG for an Apple chip or the Intel PKG for an Intel processor. Open the installer, then start BuildFinch from Applications. The bundle path remains `/Applications/BuildFinch.app`.
 - **Linux x64** — Extract the tar.gz into a directory you control. From its parent folder run `./BuildFinch/BuildFinch`. Keep the extracted directory together.
+- **AppImage (Linux x64)** — On a desktop with FUSE, run `chmod +x BuildFinch-3.10.11-linux-x64.AppImage` and launch the file.
+- **Flatpak (Linux x64)** — Run `flatpak install --user ./BuildFinch-3.10.11-linux-x64.flatpak`, then `flatpak run org.buildfinch.desktop`.
 
 ## Verify the download
 
@@ -16,6 +18,6 @@ Get `SHA256SUMS.txt` and its signature `SHA256SUMS.txt.sig` (starting with 3.10.
 
 ## Uninstall
 
-If you want to remove your saved Expo credential, use **Settings → Forget token** first. Quit the app. Use Installed apps on Windows, remove the `BuildFinch.app` bundle from Applications on macOS or remove the extracted app folder on Linux. Review [local data](Privacy-and-Security.md) separately.
+If you want to remove your saved Expo credential, use **Settings → Forget token** first. Quit the app. Use Installed apps on Windows, remove the `BuildFinch.app` bundle from Applications on macOS or remove the extracted app folder or AppImage on Linux. For Flatpak use `flatpak uninstall --user org.buildfinch.desktop`. Review [local data](Privacy-and-Security.md) separately.
 
 Next, [open your first tool](Getting-Started.md).

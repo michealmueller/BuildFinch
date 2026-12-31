@@ -79,12 +79,13 @@ function Get-PreviousPackages([string]$Directory, [string]$Previous) {
     }
 }
 
-function Assert-BuildArtifact([string]$Directory, [string]$Version, [switch]$PassThru) {
+function Assert-BuildArtifact([string]$Directory, [string]$Version, [switch]$ForSigning, [string]$PortableHashes) {
     $names = Get-PackageNames $Version
     $files = @(Get-ChildItem -Force -LiteralPath $Directory)
     $expected = $names + @('SHA256SUMS.txt','updates.json')
-    if ($files.Count -ne 6 -or ($files | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
-        throw 'Expected exactly six regular build files.'
+    if ($ForSigning) { $expected += Get-PortableNames $Version }
+    if ($files.Count -ne $expected.Count -or ($files | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
+        throw "Expected exactly $($expected.Count) regular build files."
     }
     # Regenerate both signing inputs from the four downloaded packages.
     . "$PSScriptRoot/UpdateManifest.ps1"
@@ -95,7 +96,21 @@ function Assert-BuildArtifact([string]$Directory, [string]$Version, [switch]$Pas
     }
     $actual = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json'))
     if (![Linq.Enumerable]::SequenceEqual([byte[]]$expectedBytes, $actual)) { throw 'Build manifest mismatch.' }
-    if ($PassThru) { return @{ Manifest = $expectedBytes; Checksums = $checks } }
+    if (!$ForSigning) { return }
+
+    # Validate the Linux job's outputs without executing them. Only sign filenames derived from the version.
+    if ($PortableHashes -cnotmatch '\A[0-9a-f]{64}(,[0-9a-f]{64}){2}\z') { throw 'Missing portable SHA-256 values.' }
+    $hashes = $PortableHashes.Split(',')
+    $i = 0
+    $extra = foreach ($name in Get-PortableNames $Version) {
+        $file = Get-Item -LiteralPath (Join-Path $Directory $name)
+        if ($file.Length -le 0 -or $file.Length -gt 512MB) { throw "Invalid size for $name." }
+        $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        if ($hash -ne $hashes[$i++]) { throw "Portable checksum mismatch for $name." }
+        "$hash  $name"
+    }
+    $additional = [Text.Encoding]::ASCII.GetBytes(($extra -join "`n") + "`n")
+    return @{ Manifest = $expectedBytes; Checksums = [byte[]]($checks + $additional) }
 }
 
 function New-PipelineSignature([byte[]]$Bytes, [string]$PublicKey, [string]$Secret,

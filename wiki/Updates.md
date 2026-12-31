@@ -1,6 +1,6 @@
 # Updates
 
-For the Microsoft Store edition, check for updates in the Store library. GitHub downloads and rollback are available only in standalone installations.
+For the Microsoft Store edition, check for updates in the Store library. For AppImage and Flatpak, verify the new download, then replace the AppImage or install the new Flatpak bundle. In-app updates and rollback are available for the MSI, PKGs and Linux tar.gz.
 
 ## Standalone updates
 
