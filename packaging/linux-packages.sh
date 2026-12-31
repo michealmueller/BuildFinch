@@ -44,12 +44,17 @@ chmod +x "$output.AppImage"
 test -x squashfs-root/AppRun
 test -x squashfs-root/usr/bin/BuildFinch
 diff -qr AppDir squashfs-root
+# Launch the extracted AppImage without FUSE or a real desktop profile.
+exit_code=0
+HOME="$work" APPDIR="$work/squashfs-root" xvfb-run -a timeout 8s squashfs-root/AppRun || exit_code=$?
+if [[ $exit_code != 124 ]]; then echo "Unexpected startup exit: $exit_code"; exit 1; fi
 
 # The self-contained publish needs no SDK or compiler inside the sandbox.
-mkdir -p flat/files/{bin,share/applications,share/icons/hicolor/scalable/apps}
+mkdir -p flat/files/{bin,share/applications,share/icons/hicolor/256x256/apps}
 cp -a AppDir/usr/bin/. flat/files/bin/
 cp "$id.desktop" flat/files/share/applications/
-cp "$id.svg" flat/files/share/icons/hicolor/scalable/apps/
+rsvg-convert --width 256 --height 256 --keep-aspect-ratio --page-width 256 --page-height 256 \
+  --output "flat/files/share/icons/hicolor/256x256/apps/$id.png" "$id.svg"
 cat > flat/metadata <<EOF
 [Application]
 name=$id
@@ -61,6 +66,7 @@ flatpak build-finish --share=network --share=ipc --socket=x11 --device=dri \
 flatpak build-export repo flat stable
 flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo repo "$output.flatpak" "$id" stable
 flatpak build-import-bundle check-repo "$output.flatpak"
-flatpak build-update-repo check-repo
-flatpak repo --branches check-repo | grep -F "app/$id/x86_64/stable"
+ostree --repo=check-repo checkout --user-mode "app/$id/x86_64/stable" unpacked
+test -x unpacked/files/bin/BuildFinch
+diff -qr flat/files/bin unpacked/files/bin
 test -s "$output.flatpak"
