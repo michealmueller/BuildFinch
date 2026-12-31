@@ -41,20 +41,20 @@ You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health
 
 Use [Settings → Logs & Diagnostics](wiki/Settings.md#review-activity-and-errors) to search, filter or export recent activity and errors. Builds configured for Better Stack [share new activity and error events by default](wiki/Privacy-and-Security.md#diagnostic-sharing). Choose **Turn off sharing** in the startup notice or uncheck **Share diagnostics with BuildFinch** in Settings. Raw Windows installer traces stay local.
 
-## Install BuildFinch 3.10.12
+## Install BuildFinch 3.10.13
 
-**Updating an MSI, PKG or tar.gz installation from 3.10.2 through 3.10.11?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
+**Updating an MSI, PKG or tar.gz installation from 3.10.2 through 3.10.12?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.12-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.12-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| Linux x64 | BuildFinch-3.10.12-x86_64.AppImage | Make executable and run with FUSE |
-| Linux x64 | BuildFinch-3.10.12-linux-x64.flatpak | Install with Flatpak |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.12-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.12-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.13-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.13-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| Linux x64 | BuildFinch-3.10.13-x86_64.AppImage | Make executable and run with FUSE |
+| Linux x64 | BuildFinch-3.10.13-linux-x64.flatpak | Install with Flatpak |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.13-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.13-osx-x64.pkg | /Applications/BuildFinch.app |
 
 For manual installs, [verify the checksum signature](https://michealmueller.github.io/BuildFinch/signing/) before comparing the package hash with `SHA256SUMS.txt`.
 
@@ -62,7 +62,7 @@ Use the MSI for standalone Windows installations. The unsigned MSIX is for Partn
 
 ### Linux builds and dependency inventory
 
-From 3.10.11, [Downloads](https://michealmueller.github.io/BuildFinch/downloads/#verification) includes the AppImage, Flatpak and CycloneDX inventory (`BuildFinch-3.10.12.cdx.json`). Signed checksums cover all six desktop packages, the SBOM and the AppImage `.zsync` file. Download 3.10.12 manually if you have the 3.10.11 AppImage. AppImageUpdate can then discover future releases. Update Flatpak manually. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
+From 3.10.11, [Downloads](https://michealmueller.github.io/BuildFinch/downloads/#verification) includes the AppImage, Flatpak and CycloneDX inventory (`BuildFinch-3.10.13.cdx.json`). Signed checksums cover all six desktop packages, the SBOM and the AppImage `.zsync` file. Download the latest version manually if you have the 3.10.11 AppImage. AppImageUpdate can then discover future releases. Update Flatpak manually. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
 
 ## Feedback and contributions
 
