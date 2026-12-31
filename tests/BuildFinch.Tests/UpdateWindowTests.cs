@@ -60,12 +60,15 @@ public partial class WindowTests
             using var bitmap = SKBitmap.Decode(stream.ToArray());
             var banner = Find<Image>(w).Single(i => AutomationProperties.GetName(i) == "BuildFinch software updates");
             Assert.InRange(banner.Bounds.Width / banner.Bounds.Height, 4.9, 5.1);
-            var origin = banner.TranslatePoint(default, w)!.Value;
-            SKColor Pixel(double x, double y) => bitmap.GetPixel(
-                (int)((origin.X + x * banner.Bounds.Width) * w.RenderScaling),
-                (int)((origin.Y + y * banner.Bounds.Height) * w.RenderScaling));
+            SKColor Pixel(double x, double y)
+            {
+                // Translate the whole point so the interface scale applies to the offsets too.
+                var point = banner.TranslatePoint(new(x * banner.Bounds.Width, y * banner.Bounds.Height), w)!.Value;
+                return bitmap.GetPixel((int)(point.X * w.RenderScaling), (int)(point.Y * w.RenderScaling));
+            }
             Assert.Equal(new SKColor(5, 12, 13), Pixel(.02, .5));
-            Assert.Equal(new SKColor(96, 240, 203), Pixel(.12, .55));
+            // Sample inside the solid mint area, away from the antialiased edge at narrow widths.
+            Assert.Equal(new SKColor(96, 240, 203), Pixel(.13, .50));
             Assert.True(Has(w, "GitHub Releases"));
             Assert.True(Assert.Single(Buttons(w, "Update & Restart")).IsEffectivelyVisible);
             var remind = Assert.Single(Buttons(w, "Remind me tomorrow"));

@@ -161,13 +161,22 @@ if ($Targets[0] -eq 'osx-x64') {
         }
         [IO.File]::WriteAllBytes($OutFile,$mock.bytes)
     }
-    function git { if ($args[0] -eq 'rev-parse') { return $mock.sha }; if ($args[0] -ne 'status') { throw 'Unexpected git operation' } }
+    function git {
+        switch ($args[0]) {
+            'rev-parse' { return $mock.sha }
+            'status' { return }
+            'merge-base' { $global:LASTEXITCODE = 0 }
+            'diff' { return $mock.changes }
+            default { throw 'Unexpected git operation' }
+        }
+    }
     function Invoke-RestMethod($Uri,$Headers,$Method,$Body,$MaximumRedirection,$ContentType,$InFile) {
         if ($Method -and $Method -ne 'Post') { throw 'Unexpected HTTP method' }
         switch -Wildcard ($Uri) {
             '*/branches/main' { return @{commit=@{sha=$mock.sha}} }
-            '*/releases/latest' { return @{tag_name='3.5.1'} }
-            '*/actions/workflows/*' { return @{workflow_runs=@(@{conclusion=$mock.scan})} }
+            '*/releases/latest' { return @{tag_name=$mock.latest} }
+            '*/actions/artifacts/*' { return $mock.artifact }
+            '*/actions/workflows/*' { $mock.scanUri=$Uri; return @{workflow_runs=@(@{conclusion=$mock.scan})} }
             '*/releases?per_page=*' { return $mock.release }
             '*/git/matching-refs/*' { return $mock.tag }
             '*/git/tags' { return @{sha='tag-sha'} }
@@ -196,6 +205,23 @@ if ($Targets[0] -eq 'osx-x64') {
         }
     }
     $mock.scan='failure'
+    $mock.latest='3.10.11'
+    $fixture = Get-Content "$src/../BuildFinch.csproj" -Raw
+    Set-Content "$src/../BuildFinch.csproj" '<Project><PropertyGroup><Version>3.10.12</Version><PreviousRelease>3.10.11</PreviousRelease></PropertyGroup></Project>'
+    $recovery = @{Directory=$dir; Recover31012=$true; StoreArtifactId=18295649487
+        StoreSha256='FFC9AC2B84B4D2364541E496154970B6FEDD20FB2DA468C4A8CE0F5DB0E782E8'}
+    $mock.changes='src/BuildFinch/Program.cs'
+    Expect-Rejection { & "$tools/new-draft.ps1" @recovery } 'Unexpected changes'
+    $mock.changes='wiki/Home.md','packaging/new-draft.ps1'
+    $original='887c0970a92f47f37a5e6a957c641cf1118558e7'
+    $mock.artifact=@{expired=$false; workflow_run=@{id=1; head_sha=$original; head_branch='main'}
+        digest='sha256:1008b5da9aea01c996174823a7c6dcf6e2f008e6d14410b48881a9423a1f1674'}
+    Expect-Rejection { & "$tools/new-draft.ps1" @recovery } 'Unexpected or expired'
+    $mock.artifact.workflow_run.id=52885241560
+    Expect-Rejection { & "$tools/new-draft.ps1" @recovery } 'Secret scan'
+    Confirm-Artifact ($mock.scanUri.Contains("head_sha=$original&") -and !$mock.tag -and !$mock.release) 'recovery checks the signed commit before writes'
+    Set-Content "$src/../BuildFinch.csproj" $fixture
+    $mock.latest='3.5.1'
     Expect-Rejection { & "$tools/new-draft.ps1" @inputs } 'Secret scan'
     $mock.scan='success'
     $checksumPath = "$dir/SHA256SUMS.txt.sig"
