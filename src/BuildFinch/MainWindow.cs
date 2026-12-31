@@ -132,12 +132,11 @@ partial class MainWindow : Window
         monitor = new(configuration.Folder, lifetime.Token, serviceProbe);
         monitor.Alert += TryPopup;
         monitor.CheckCompleted += up => sessionLog.History.Record(up ? DiagnosticCode.ServiceCheck : DiagnosticCode.ServiceCheckFailed);
-        var pruneTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1) };
-        pruneTimer.Tick += (_, _) => monitor.Prune();
+        PruneTimer.Tick += (_, _) => monitor.Prune();
         void SchedulePrune()
         {
-            if (monitor.Options.RetentionDays > 0 && !lifetime.IsCancellationRequested) pruneTimer.Start();
-            else pruneTimer.Stop();
+            if (monitor.Options.RetentionDays > 0 && !lifetime.IsCancellationRequested) PruneTimer.Start();
+            else PruneTimer.Stop();
         }
         monitor.Changed += SchedulePrune;
         watches = new(configuration.Folder, domainChecks ?? DomainHealth.Create(), lifetime.Token);
@@ -148,12 +147,10 @@ partial class MainWindow : Window
             watchTimer.Stop();
             await watches.Run();
             ScheduleWatches();
-            SchedulePrune();
         };
         void ScheduleWatches()
         {
             watchTimer.Stop();
-            pruneTimer.Stop();
             if (watches.NextDelay(DateTimeOffset.UtcNow) is not { } delay) return;
             watchTimer.Interval = delay;
             watchTimer.Start();
@@ -274,6 +271,7 @@ partial class MainWindow : Window
         RefreshTimer.Tick += async (_, _) => await AutoRefresh();
         Opened += (_, _) =>
         {
+            SchedulePrune();
             ScheduleWatches();
             _ = watches.Run();
             ScheduleUpdates(true);
@@ -314,6 +312,7 @@ partial class MainWindow : Window
             updateTimer.Stop();
             reminderTimer.Stop();
             ServiceTimer.Stop();
+            PruneTimer.Stop();
             watchTimer.Stop();
             lifetime.Cancel();
             updates.Dispose();

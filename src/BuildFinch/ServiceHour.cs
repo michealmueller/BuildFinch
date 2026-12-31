@@ -17,6 +17,13 @@ record ServiceHour(long Hour, int Count, int Success, int Responses, long TotalM
         bool responded = reading.Status.HasValue;
         var next = new ServiceHour(key, old.Count + 1, old.Success + (reading.Up ? 1 : 0),
             old.Responses + (responded ? 1 : 0), old.TotalMs + (responded ? reading.Milliseconds : 0));
+        // A clock correction can put the next reading before an existing bucket.
+        if (hours.Length > 0 && key < hours[^1].Hour)
+        {
+            long cutoff = hours[^1].Hour - 720;
+            if (key <= cutoff) return hours;
+            return hours.Where(h => h.Hour > cutoff && h.Hour != key).Append(next).OrderBy(h => h.Hour).ToArray();
+        }
         return [.. hours.Where(h => h.Hour > key - 720 && h.Hour < key), next];
     }
 

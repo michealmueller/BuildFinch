@@ -16,7 +16,16 @@ partial class MainWindow
     readonly StackPanel activeRows = new() { Spacing = 8 };
     readonly StackPanel historyRows = new() { Spacing = 1 };
     readonly Dictionary<DownloadJob, (TextBlock Text, ProgressBar Bar)> meters = [];
-    readonly Dictionary<DownloadRecord, string> checks = [];
+    sealed class FileCheck(FileInfo file)
+    {
+        readonly long length = file.Length;
+        readonly DateTime modified = file.LastWriteTimeUtc;
+        public string? Result { get; set; }
+        public DateTime CheckedAt { get; set; }
+        public bool Matches(FileInfo current) =>
+            current.Exists && current.Length == length && current.LastWriteTimeUtc == modified;
+    }
+    readonly Dictionary<DownloadRecord, FileCheck> checks = [];
     readonly Button retryFailed = ActionButton("Retry failed");
     DownloadRecord[] retrySelection = [];
     readonly Button clearHistory = ActionButton("Clear history");
@@ -127,6 +136,10 @@ partial class MainWindow
         downloads.Finished += record =>
         {
             if (closing) return;
+            if (record.State == DownloadState.Completed)
+                foreach (var entry in checks.Keys.Where(e => !downloads.History.Contains(e) ||
+                    string.Equals(e.Destination, record.Destination, StringComparison.OrdinalIgnoreCase)).ToArray())
+                    checks.Remove(entry);
             sessionLog.Download(record);
             if (current == Section.Settings) UpdateDiagnostics();
             if (record.Project == path)
@@ -257,8 +270,16 @@ partial class MainWindow
         if (entry.Result is { } result)
         {
             bool exists = File.Exists(entry.Destination);
-            var statusText = !exists ? "File missing or moved" : checks.GetValueOrDefault(entry) ?? "Local checksum recorded";
-            var verified = Label($"{TransferProgress.Size(result.Bytes)}   ·   {statusText}", 13,
+            var check = checks.GetValueOrDefault(entry);
+            if (check != null && (!exists || !check.Matches(new FileInfo(entry.Destination))))
+            {
+                checks.Remove(entry);
+                check = null;
+            }
+            var statusText = !exists ? "File missing or moved" : check == null ? "Local checksum recorded" :
+                check.Result ?? "Checking SHA-256…";
+            var checkedAt = check?.Result == null ? "" : $"   ·   Checked {check.CheckedAt:g}";
+            var verified = Label($"{TransferProgress.Size(result.Bytes)}   ·   {statusText}{checkedAt}", 13,
                 !exists || statusText is "Checksum mismatch" or "Cannot read file" ? "#AC3041" : "#087253", true);
             info.Children.Add(verified);
             var copy = ActionButton("Copy SHA-256");
@@ -270,13 +291,16 @@ partial class MainWindow
             verify.IsEnabled = exists && statusText != "Checking SHA-256…";
             verify.Click += async (_, _) =>
             {
-                checks[entry] = "Checking SHA-256…";
+                var current = new FileInfo(entry.Destination);
+                if (!current.Exists) { DrawDownloads(); return; }
+                // Completion updates only this attempt. A replacement can evict it while hashing.
+                var attempt = checks[entry] = new FileCheck(current);
                 verify.IsEnabled = false;
-                verified.Text = checks[entry];
+                verified.Text = "Checking SHA-256…";
                 try
                 {
-                    var status = await entry.Verify(lifetime.Token);
-                    if (downloads.History.Contains(entry)) checks[entry] = status;
+                    attempt.Result = await entry.Verify(lifetime.Token);
+                    attempt.CheckedAt = DateTime.Now;
                     if (showingDownloads) DrawDownloads();
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }

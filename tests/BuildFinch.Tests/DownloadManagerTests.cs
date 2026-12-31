@@ -7,6 +7,25 @@ namespace BuildFinch.Tests;
 
 public sealed class DownloadManagerTests : IDisposable
 {
+    [AvaloniaFact]
+    public async Task SavedTracksLatestSuccessfulWriterAcrossProjects()
+    {
+        var dest = FileAt("app.apk");
+        byte payload = 0;
+        using var client = Client(_ => new(HttpStatusCode.OK) { Content = new ByteArrayContent([++payload]) });
+        var manager = new DownloadManager(client, Log);
+        Assert.True(manager.Enqueue(Project, Item("one"), dest));
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
+        Assert.True(manager.Enqueue("other", Item("two"), dest));
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
+        Assert.True(manager.Enqueue(Project, Item("three"), dest, overwrite: false));
+        await WindowTests.Until(() => manager.Jobs.Count == 0);
+        var restored = new DownloadManager(client, Log);
+        Assert.Equal(DownloadState.Failed, restored.History[0].State);
+        Assert.True(restored.Saved("other", "two"));
+        Assert.False(restored.Saved(Project, "one"));
+    }
+
     const string Project = "projects/demo/builds";
     readonly DirectoryInfo dir = Directory.CreateTempSubdirectory();
     string FileAt(string name) => Path.Combine(dir.FullName, name);

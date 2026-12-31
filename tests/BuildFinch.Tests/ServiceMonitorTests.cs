@@ -14,6 +14,36 @@ namespace BuildFinch.Tests;
 
 public sealed class ServiceMonitorTests : IDisposable
 {
+    [Fact]
+    public async Task MutingDuringBatchLeavesUnsentOutageEligibleForNextAlert()
+    {
+        var healthy = new ServiceReading(DateTimeOffset.UtcNow, "HTTP 200", 200, 5, null);
+        var failed = healthy with { Result = "Timeout", Status = null };
+        var slow = new TaskCompletionSource<ServiceReading>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var outage = false;
+        var monitor = new ServiceMonitor(folder.FullName, default, (uri, _) =>
+            !outage ? Task.FromResult(healthy) : uri.Host == "slow.test" ? slow.Task : Task.FromResult(failed));
+        var alerts = new List<ActivityItem>();
+        monitor.Alert += alerts.Add;
+        monitor.Configure(5, true);
+        Assert.Null(monitor.Add("First", "https://first.test"));
+        Assert.Null(monitor.Add("Slow", "https://slow.test"));
+        outage = true;
+        var batch = monitor.CheckAll();
+        Assert.Equal("Down", monitor.Options.Services[0].State);
+        monitor.SetMaintenance(true);
+        slow.SetResult(healthy);
+        await batch;
+        Assert.Empty(alerts);
+        Assert.False(new ServiceMonitor(folder.FullName, default).Options.Services[0].Outage!.Announced);
+        monitor.SetMaintenance(false);
+        await monitor.CheckAll();
+        await monitor.CheckAll();
+        outage = false;
+        await monitor.CheckAll();
+        Assert.Equal(["Service down", "Service recovered"], alerts.Select(a => a.Title));
+    }
+
     readonly DirectoryInfo folder = Directory.CreateTempSubdirectory();
     public void Dispose() => folder.Delete(true);
 
@@ -479,6 +509,33 @@ public sealed class ServiceMonitorTests : IDisposable
 
 public partial class WindowTests
 {
+    [AvaloniaFact]
+    public async Task RetentionTimerSurvivesRemovingLastDomainWatchWithPausedServices()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var service = new MonitoredService("Paused", "https://paused.test/", true, []);
+        Assert.True(new LocalFile<MonitorOptions>(dir.FullName, "service-monitor.json")
+            .Save(new([service]) { RetentionDays = 1 }));
+        Assert.True(new LocalFile<DomainWatch[]>(dir.FullName, "domain-watches.json")
+            .Save([new("demo.test", "", 6, 7, false, false, true, [])]));
+        var w = Launch(new Vault { FailRead = true }, dir, openExpo: false);
+        try
+        {
+            Assert.False(w.ServiceTimer.IsEnabled);
+            Assert.True(w.PruneTimer.IsEnabled);
+            Assert.Equal(TimeSpan.FromHours(1), w.PruneTimer.Interval);
+            Press(w, "Open Domain Health");
+            Find<Expander>(w).Single(e => Equals(e.Header, "Scheduled domain monitoring")).IsExpanded = true;
+            await Until(() => Buttons(w, "Remove").Length == 1);
+            Press(w, "Remove");
+            Press(w, "Delete history and stop");
+            Assert.Empty(Buttons(w, "Remove"));
+            Assert.True(w.PruneTimer.IsEnabled);
+        }
+        finally { w.Quit(); dir.Delete(true); }
+        Assert.False(w.PruneTimer.IsEnabled);
+    }
+
     [AvaloniaFact]
     public async Task ServiceMonitorGroupsFiltersAndChecksOnlyTheSelectedService()
     {

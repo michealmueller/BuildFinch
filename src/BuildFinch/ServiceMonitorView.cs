@@ -8,6 +8,7 @@ namespace BuildFinch;
 partial class MainWindow
 {
     readonly ServiceMonitor monitor;
+    internal readonly DispatcherTimer PruneTimer = new() { Interval = TimeSpan.FromHours(1) };
     internal readonly DispatcherTimer ServiceTimer = new();
     long nextCheck;
     void ScheduleNextCheck() => nextCheck = Environment.TickCount64 + (long)ServiceTimer.Interval.TotalMilliseconds;

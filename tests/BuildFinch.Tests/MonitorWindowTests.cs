@@ -3,6 +3,23 @@ namespace BuildFinch.Tests;
 public class MonitorWindowTests
 {
     [Fact]
+    public void EarlierReadingPreservesLaterHourAndBoundsHistoryByNewestHour()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        ServiceHour[] hours = [];
+        void Add(int offset) => hours = ServiceHour.Add(hours, new(start.AddHours(offset), "OK", 200, 5, null));
+        Add(0);
+        Add(1);
+        Add(0);
+        Add(2);
+        Assert.Equal([2, 1, 1], hours.Select(h => h.Count));
+        Assert.Equal(20, hours.Sum(h => h.TotalMs));
+        Add(720);
+        Add(0);
+        Assert.Equal([1L, 2L, 720L], hours.Select(h => h.Hour - ServiceHour.Index(start)));
+    }
+
+    [Fact]
     public void HourWindowsExcludeOlderSamplesAndPreserveGaps()
     {
         var now = DateTimeOffset.UtcNow;

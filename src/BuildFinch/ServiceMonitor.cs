@@ -300,13 +300,20 @@ sealed class ServiceMonitor
     public Task CheckAll() => CheckBatch(Options.Services);
     public Task CheckFailed() => CheckBatch(Options.Services.Where(s => s.State == "Down"));
 
+    record PendingFailure(string Url, ServiceOutage Outage, ActivityItem Notice);
+
     // Coalesce transport failures within a single sweep. HTTP and certificate alerts stay independent.
     async Task CheckBatch(IEnumerable<MonitoredService> services)
     {
-        var failures = new List<(string Url, ActivityItem Notice)>();
+        var failures = new List<PendingFailure>();
         await Task.WhenAll(services.Select(s => Check(s, failures)));
         if (Muted || !Options.Alerts || stop.IsCancellationRequested) return;
-        failures.RemoveAll(f => Current(f.Url)?.Outage?.Announced != true);
+        // A newer check or a re-added service may have superseded the queued reading.
+        failures.RemoveAll(f => !ReferenceEquals(Current(f.Url)?.Outage, f.Outage));
+        if (failures.Count == 0) return;
+        var announced = failures.Select(f => f.Url).ToHashSet();
+        Save(Options with { Services = Options.Services.Select(s => announced.Contains(s.Url)
+            ? s with { Outage = s.Outage! with { Announced = true } } : s).ToArray() });
         if (failures.Select(f => new Uri(f.Url).IdnHost).Distinct().Count() > 1)
             Alert?.Invoke(new("Possible connection problem",
                 $"{failures.Count} services could not be reached. Check your network or VPN in Network Diagnostics.",
@@ -316,7 +323,7 @@ sealed class ServiceMonitor
 
     public Task CheckOne(string url) => Current(url) is { } service ? Check(service) : Task.CompletedTask;
 
-    async Task Check(MonitoredService service, List<(string Url, ActivityItem Notice)>? batch = null)
+    async Task Check(MonitoredService service, List<PendingFailure>? batch = null)
     {
         if (stop.IsCancellationRequested || service.Paused || pending.ContainsKey(service.Url)) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -350,14 +357,15 @@ sealed class ServiceMonitor
         CheckCompleted?.Invoke(result.Up);
     }
 
-    void Record(MonitoredService service, ServiceReading result, List<(string Url, ActivityItem Notice)>? batch)
+    void Record(MonitoredService service, ServiceReading result, List<PendingFailure>? batch)
     {
         // Track the incident separately so truncating the chart never repeats an alert.
         var previous = service.Outage;
         var failures = (previous?.Failures ?? 0) + 1;
         bool down = !result.Up && !Muted && Options.Alerts && previous?.Announced != true && failures >= service.Rules.AlertAfter;
+        bool defer = down && batch != null && result.Result is "DNS failure" or "Connection failed" or "Timeout";
         ServiceOutage? outage = result.Up ? null : new(previous?.FirstFailure ?? result.At, failures,
-            down || previous?.Announced == true, previous?.LastSuccess ?? service.History.LastOrDefault(r => r.Up)?.At);
+            (down && !defer) || previous?.Announced == true, previous?.LastSuccess ?? service.History.LastOrDefault(r => r.Up)?.At);
         bool near = result.NearExpiry(service.Rules.CertificateDays);
         bool expiring = near && result.Expires != service.WarnedExpiry;
         Replace(service, service with { History = [.. service.History.TakeLast(59), result], Outage = outage,
@@ -388,8 +396,7 @@ sealed class ServiceMonitor
         var expiry = near ? $" · Certificate expires {result.Expires:yyyy-MM-dd}" : "";
         var notice = new ActivityItem(title, $"{service.Name}{group} · {result.Result}{detail}{expiry}",
             result.At, !result.Up || near);
-        if (down && batch != null && result.Result is "DNS failure" or "Connection failed" or "Timeout")
-            batch.Add((service.Url, notice));
+        if (defer) batch!.Add(new(service.Url, outage!, notice));
         else Alert?.Invoke(notice);
     }
 }

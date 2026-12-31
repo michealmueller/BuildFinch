@@ -5,6 +5,48 @@ namespace BuildFinch.Tests;
 public partial class OperationsTests
 {
     [Fact]
+    public async Task FailedWatchSaveRemainsVisibleAfterLaterSuccessInSameRun()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "domain-watches.json");
+            bool blockFirstSave = true;
+            var engine = new DomainHealth((_, _, _, _) => Task.FromResult(new DomainAnswer(DnsState.Missing)),
+                (uri, _) =>
+                {
+                    // Block the first atomic move, then restore storage for the next watch.
+                    if (uri.Host == "first.test" && blockFirstSave)
+                    {
+                        blockFirstSave = false;
+                        File.Delete(path);
+                        Directory.CreateDirectory(path);
+                    }
+                    else if (Directory.Exists(path)) Directory.Delete(path);
+                    return Task.FromResult(new ServiceReading(DateTimeOffset.UtcNow, "OK", 200, 5, null));
+                });
+            var watches = new DomainWatches(folder.FullName, engine, TestContext.Current.CancellationToken);
+            Assert.True(watches.Put(new("second.test", "", 6, 7, false, false, false, [])));
+            Assert.True(watches.Put(new("first.test", "", 6, 7, false, false, false, [])));
+            var results = new List<bool>();
+            watches.CheckCompleted += results.Add;
+            await watches.Run();
+            Assert.Empty(watches.Items[0].History);
+            Assert.Single(watches.Items[1].History);
+            Assert.Equal([false], results);
+            Assert.Contains("Could not update", watches.Warning);
+            Assert.True(watches.NextDelay(DateTimeOffset.UtcNow) > TimeSpan.FromMinutes(59));
+            await watches.Run("first.test");
+            Assert.Equal([false, true], results);
+            Assert.Null(watches.Warning);
+            var restored = new DomainWatches(folder.FullName, engine, TestContext.Current.CancellationToken);
+            Assert.Equal(2, restored.Items.Length);
+            Assert.All(restored.Items, w => Assert.Single(w.History));
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
     public async Task DomainScheduleIsOptInRetainedAndRedacted()
     {
         var folder = Directory.CreateTempSubdirectory();
