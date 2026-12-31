@@ -125,3 +125,23 @@ Rely on the successful draft job for digest checks. Only download packages for
 independent verification when requested or investigating a discrepancy.
 Leave installation to the user unless separately requested.
 Report actual OS installation tests separately from structural checks.
+
+## Keep the Flatpak candidate current
+
+After every stable release is published, compare the latest GitHub release with
+[`packaging/flathub/io.github.michealmueller.BuildFinch.yml`](packaging/flathub/io.github.michealmueller.BuildFinch.yml).
+Check the tag, the commit it points to, and the version and UTC publication
+date used for MetaInfo. Verify that the desktop entry, square icon and MetaInfo
+come from the tagged `packaging/` directory. Never guess a future release SHA.
+
+If the manifest is stale, report the differences to the maintainer for a manual
+update under [Flathub's AI policy](https://docs.flathub.org/docs/for-app-authors/requirements#generative-ai-policy).
+Recheck `nuget-sources.json` when dependencies or the SDK change. Keep
+`flathub.json` limited to x86_64 unless architecture support is expanded.
+
+Use a follow-up BuildFinch PR from current `main` for the maintainer's changes.
+No app version bump is needed for a manifest-only sync. Verify the
+[Flatpak candidate workflow](.github/workflows/flatpak-candidate.yml) passes
+manifest lint, the default Ubuntu build and repository lint for the new pin.
+Report any pending update or failed check in the release handoff. Keep the
+Flathub submission separate from this repository maintenance.
