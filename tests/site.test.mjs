@@ -1,7 +1,7 @@
 // Requires Node.js 22.7+ and PowerShell 7. Run node --test tests/site.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import { readFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -20,20 +20,46 @@ const signing = new URL('signing/index.html', home);
 const downloads = new URL('downloads/index.html', home);
 const html = readFileSync(home, 'utf8');
 const files = [...html.matchAll(/data-file="([^"]+)"/g)].map(match => match[1]);
-const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
-const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'];
+const expected = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz', 'linux-x64.AppImage', 'linux-x64.flatpak'];
+const names = [...expected.map(file => 'BuildFinch-4.0.1-' + file), 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig',
+  'SHA256SUMS.txt.sig', 'BuildFinch-4.0.1.cdx.json', 'BuildFinch-4.0.1-win-x64.msix'];
 const assets = names.map(name => ({ name, size: 123, state: 'uploaded', browser_download_url: 'https://example.org' }));
 const release = { tag_name: '4.0.1', assets };
 
-test('four desktop downloads follow the stable release on the project origin', () => {
+test('six downloads and verification files use the project origin and exclude the Store upload', () => {
   assert.deepEqual(files, expected);
-  assert.deepEqual(releaseLinks(release, files), expected.map(file =>
-    'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/BuildFinch-4.0.1-' + file));
+  const links = releaseLinks(release);
+  const base = 'https://github.com/michealmueller/BuildFinch/releases/download/4.0.1/';
+  for (const file of expected) assert.equal(links[file], base + 'BuildFinch-4.0.1-' + file);
+  assert.equal(links.sbom, base + 'BuildFinch-4.0.1.cdx.json');
+  assert.equal(links.checksums, base + 'SHA256SUMS.txt');
+  assert.equal(links.signature, base + 'SHA256SUMS.txt.sig');
+  assert.equal(Object.keys(links).length, 9);
+});
+
+test('preserve older downloads and require all twelve uploaded assets from 3.10.11', () => {
+  for (const tag of ['3.10.10', '3.10.11', '3.11.0', '4.0.0']) {
+    const list = assets.map(a => ({ ...a, name: a.name.replace('4.0.1', tag) }));
+    const links = assets => releaseLinks({ tag_name: tag, assets });
+    if (tag === '3.10.10') {
+      const old = links(list.filter(a => !/AppImage|flatpak|cdx|txt\.sig/.test(a.name)));
+      assert.equal(Object.keys(old).length, 5);
+      assert.ok(old['linux-x64.tar.gz'].endsWith('3.10.10-linux-x64.tar.gz'));
+      assert.equal(old.sbom, undefined);
+      continue;
+    }
+    assert.ok(links(list));
+    for (const asset of list) {
+      assert.equal(links(list.filter(a => a !== asset)), undefined);
+      assert.equal(links([...list, asset]), undefined);
+      assert.equal(links(list.map(a => a === asset ? { ...a, size: 0 } : a)), undefined);
+    }
+  }
 });
 
 test('download links reject another product with the same version', () => {
   const other = assets.map(a => ({ ...a, name: a.name.replace('BuildFinch-', 'OtherApp-') }));
-  assert.equal(releaseLinks({ ...release, assets: other }, files), undefined);
+  assert.equal(releaseLinks({ ...release, assets: other }), undefined);
 });
 
 test('keep the HTML fallback for invalid, incomplete or unpublished releases', () => {
@@ -42,15 +68,17 @@ test('keep the HTML fallback for invalid, incomplete or unpublished releases', (
     { assets: assets.slice(1) }, { assets: assets.slice(0, -1) },
     { assets: [{ ...assets[0], size: 0 }, ...assets.slice(1)] },
     { assets: [{ ...assets[0], state: 'open' }, ...assets.slice(1)] }
-  ]) assert.equal(releaseLinks({ ...release, ...patch }, files), undefined);
-  assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g).length, 4);
+  ]) assert.equal(releaseLinks({ ...release, ...patch }), undefined);
+  assert.equal(html.match(/data-file="[^"]+" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g).length, 6);
 });
 
-test('downloads page offers the same four packages and explains installer signature status', () => {
+test('downloads page offers the same six packages and explains installer signature status', () => {
   const page = readFileSync(downloads, 'utf8');
   assert.match(html, /href="downloads\/">Downloads/);
-  assert.match(page, /src="\.\.\/assets\/site\.js\?v=3101"/);
-  assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), expected);
+  assert.match(page, /src="\.\.\/assets\/site\.js\?v=31011b"/);
+  assert.deepEqual([...page.matchAll(/data-file="([^"]+)" href="https:\/\/github.com\/michealmueller\/BuildFinch\/releases\/latest"/g)].map(match => match[1]), [...expected, 'checksums', 'signature', 'sbom']);
+  for (const feature of ['Artifact inspector', 'File verification']) assert.ok(html.includes(feature));
+  for (const label of ['CycloneDX JSON', 'SHA256SUMS.txt.sig', 'flatpak install', 'chmod +x']) assert.ok(page.includes(label));
   for (const content of [html, page, readFileSync(signing, 'utf8')]) {
     assert.match(content, /(?:lack|no)(?: Authenticode)? publisher signature/);
     assert.doesNotMatch(content, /subject to approval/i);
@@ -237,6 +265,16 @@ test('monitoring previews link to guides and release links stay current', () => 
     assert.doesNotMatch(content, /whats-new|releases\/tag\/|3\.7\.4/);
     assert.ok(content.includes('releases/latest" data-version'));
   }
+});
+
+test('manual verification uses the updater public key and its SHA-256 fingerprint', () => {
+  const pem = readFileSync(new URL('buildfinch.pem', signing));
+  const der = createPublicKey(pem).export({ type: 'spki', format: 'der' });
+  const pin = readFileSync(new URL('src/BuildFinch/Updates/actions-public-key.txt', root), 'utf8').trim();
+  assert.equal(der.toString('base64'), pin);
+  const guide = readFileSync(signing, 'utf8');
+  assert.ok(guide.includes(createHash('sha256').update(der).digest('hex').toUpperCase()));
+  assert.ok(guide.includes('openssl dgst -sha256 -verify buildfinch.pem -signature SHA256SUMS.txt.sig SHA256SUMS.txt'));
 });
 
 test('signing guidance identifies the release it covers', () => {

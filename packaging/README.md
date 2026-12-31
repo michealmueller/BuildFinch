@@ -1,6 +1,16 @@
 # Desktop packaging
 
-Version 3.10.10 pins 3.10.9 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+Version 3.10.11 pins 3.10.10 as the previous stable release for upgrade checks and rollback. The standalone packages, app data, credential target and signed manifests use BuildFinch.
+
+## Linux bundles and SBOM
+
+The [Linux packages and SBOM workflow](https://github.com/michealmueller/BuildFinch/actions/workflows/portable.yml) runs on pull requests and main in a read-only Ubuntu job. It uses no release credentials. It also supports manual runs. Use GitHub Releases for permanent downloads. Actions retains separate validation copies for 30 days. Use a reviewed main commit for distribution. Pull request artifacts are for validation only.
+
+- **SBOM** contains a CycloneDX JSON inventory. Syft scans the unpacked, self-contained Release publish directories for Windows x64, Linux x64 and both Mac architectures together. The inventory covers the app dependencies Syft detects before bundling. It excludes installer wrappers, the AppImage runtime, Flatpak platform and host libraries. The workflow checks the product version and representative packages.
+- **AppImage** ships the Linux x64 publish with the pinned type 2 runtime. Set execute permission with `chmod +x BuildFinch-3.10.11-linux-x64.AppImage`. Launch it on an X11 or XWayland desktop with FUSE support. The CI check extracts the image, compares its files and smoke tests startup under Xvfb.
+- **Flatpak** contains the same Linux publish for `org.buildfinch.desktop`. Use `flatpak install --user ./BuildFinch-3.10.11-linux-x64.flatpak` and `flatpak run org.buildfinch.desktop`. The bundle references the Freedesktop 25.08 runtime on Flathub. File chooser access depends on desktop portals. CI imports the bundle into a temporary OSTree repository and compares the application files without installing it.
+
+From 3.10.11 the release includes these three files in the signed checksum list. The Linux job has no signing credentials. Replace the AppImage or install a new Flatpak bundle to update. The archive updater is disabled in both packages. Keep the runtime and Syft downloads pinned by version and SHA-256 when updating the scripts.
 
 ## Optional Better Stack ingestion
 
@@ -76,8 +86,8 @@ creating a key or submitting a package. Run the platform checks before signing.
 The release scripts require publisher signatures by default. While publisher
 credentials are unavailable, explicitly pass `-AllowUnsignedInstallers` to
 the release readiness check, signed verification and every release check.
-This permits missing OS signatures only. The release still requires a valid
-BuildFinch signature. Disclose the unsigned installers in release notes.
+This permits missing OS signatures only. The release still requires valid
+BuildFinch signatures on both the manifest and the checksum list. Disclose the unsigned installers in release notes.
 Run `./packaging/test-security.ps1` for offline failure and recovery tests.
 
 ## Microsoft Store MSIX
@@ -120,8 +130,7 @@ Increase the project version for each new submission.
 
 Store installations use Store updates. The standalone GitHub updater and
 rollback controls are disabled in that build. The Store job has no signing
-credentials. The signed update manifest and SHA256SUMS.txt cover only the four
-standalone packages. Use the Windows MSI for standalone installation.
+credentials. The signed update manifest covers four packages. The signed checksum list also covers the AppImage, Flatpak and SBOM. Both exclude the MSIX. Use the Windows MSI for standalone installation.
 
 To exercise packaging locally with PowerShell 7.3+ and the Windows SDK, run
 from the repository root.
@@ -134,14 +143,14 @@ from the repository root.
 ## Signed GitHub updates
 
 [Build installers](../.github/workflows/installers.yml) runs on pushes to protected
-main. Three Windows runners start independently at the same commit. The
+main. Three Windows runners and one Ubuntu runner start independently at the same commit. The
 `tests` job runs the desktop, transfer and packaging checks. The `installers`
 runner builds Windows x64, macOS arm64, macOS x64 and Linux x64 concurrently
 in four PowerShell processes. Each process has its own .NET build directory
 and packaging workspace. A failure stops the job. Once all four succeed,
 the runner verifies the set together and creates one manifest. The `store`
 job builds and validates the MSIX. Both packaging jobs read the first parent with a checkout
-depth of two to distinguish version bumps from validation builds. All three
+depth of two to distinguish version bumps from validation builds. The Ubuntu workflow builds the Linux bundles and SBOM. All four
 jobs must succeed before signing. An uploaded artifact alone does not indicate
 a successful run. Every successful build stores the installers, SHA256SUMS.txt and
 updates.json together for seven days. The artifact name identifies the commit
@@ -149,19 +158,25 @@ and attempt. CI never reads Expo credentials. The interactive tray test stays lo
 
 When the project version increases from the first parent, the workflow checks
 the previous stable release and compares upgrade metadata for compatible versions starting with 3.10.2. A fresh
-runner downloads the exact artifact ID, recomputes the manifest and checksums,
-checks the signing key against actions-public-key.txt and signs the original
-manifest bytes with ECDSA P-256 and SHA-256. The detached P1363 signature is
-64 bytes. Only that signing step receives BUILDFINCH_UPDATE_SIGNING_KEY from
+runner downloads all four artifacts by ID, regenerates the manifest and initial checksum list,
+compares both files byte for byte and verifies each additional file against the Linux job’s SHA-256 output.
+It appends the three verified entries and checks the signing key against
+`actions-public-key.txt`. It signs both files with ECDSA P-256 and SHA-256.
+The updater still uses the 64-byte P1363 signature in `updates.json.sig`.
+Starting with 3.10.11, `SHA256SUMS.txt.sig` uses DER encoding for OpenSSL.
+Preserve the ASCII checksum list with LF line endings exactly as downloaded.
+The [verification guide](https://michealmueller.github.io/BuildFinch/signing/)
+provides the public key and its SHA-256 fingerprint over the DER SubjectPublicKeyInfo.
+Only that signing step receives BUILDFINCH_UPDATE_SIGNING_KEY from
 the main-only update-signing environment. Never expose the key to PRs or build
 tools. Rotating or losing it requires a new trusted transition or manual updates.
 
 The draft job has release write access and no signing key. It verifies the
-seven standalone files and successful main Secret scan, downloads the raw MSIX
+eleven non-Store files and successful main Secret scan, downloads the raw MSIX
 by the Store job's artifact ID and checks its SHA-256 before creating a tag.
-It labels the MSIX for Partner Center and compares all eight uploaded digests.
+It labels the MSIX for Partner Center and compares all twelve uploaded digests.
 Use that result for routine releases. If independent verification is needed,
-pass the seven standalone files in
+pass the eleven non-Store files in
 `-Directory`, the separate MSIX path in `-StorePackage` and the Store job's
 SHA-256 in `-StoreSha256` to `test-release.ps1` with `-DraftId`. The user reviews
 and publishes in GitHub Releases. A draft alone does not trigger app updates.
@@ -175,7 +190,7 @@ Run `./packaging/test-signing.ps1` to test the signing command sequence, timesta
 
 Verification writes `dist/updates.json` and `dist/SHA256SUMS.txt` for the four evaluation packages. To test locally, choose **Updates → Update settings → Browse**, select `dist`, then **Save & check**. GitHub is the default when no update source has been saved. A saved choice in the user's `update-source.json` overrides this default.
 
-For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.10-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
+For a manual mirror, place the final verified files in one trusted HTTPS directory or read-only share. Publish the listing last. Include only targets that are actually present. The listing is limited to 16 KiB, with a three-part numeric version and standard filenames such as `BuildFinch-3.10.11-osx-arm64.pkg`. HTTPS redirects, credentials in the address, query strings and fragments are unsupported. The app constructs package links from the configured directory, version and platform. Anyone able to replace files in the directory can offer an update, so restrict write access. Verify publisher signatures before installing.
 
 ```json
 {"product":"BuildFinch","version":"3.0.0","targets":["win-x64","osx-arm64","osx-x64","linux-x64"]}
@@ -206,8 +221,7 @@ favorites and recent projects retain their existing keys.
 ## Distribution checks
 
 Run `./packaging/test-readiness.ps1` on the staged tree and confirm the
-release workflow passed for the reviewed commit. Share only the four current packages, their checksum list
-and the matching update feed. Exclude personal profiles, private operator notes,
+release workflow passed for the reviewed commit. Distribute the six packages, SBOM, checksum list, update manifest and both signatures together. Reserve the MSIX for Partner Center. Exclude personal profiles, private operator notes,
 local build folders, backups and previous packages. Keep credential material
 outside the repository. Publishing a release requires a separate decision.
 

@@ -2,14 +2,29 @@ const repository = 'michealmueller/BuildFinch';
 const releases = 'https://github.com/' + repository + '/releases';
 
 // Only use complete, stable releases. Construct links on the repository's own origin.
-export function releaseLinks(release, targets) {
+export function releaseLinks(release) {
   const tag = release.tag_name;
   if (release.draft || release.prerelease || typeof tag !== 'string' || !/^\d+\.\d+\.\d+$/.test(tag)) return;
-  const prefix = 'BuildFinch-';
-  const files = targets.map(target => prefix + tag + '-' + target);
-  const names = release.assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name);
-  if (![...files, 'SHA256SUMS.txt', 'updates.json', 'updates.json.sig'].every(file => names.includes(file))) return;
-  return files.map(file => releases + '/download/' + tag + '/' + file);
+  const stem = 'BuildFinch-' + tag;
+  const packages = ['win-x64.msi', 'osx-arm64.pkg', 'osx-x64.pkg', 'linux-x64.tar.gz'];
+  const files = { checksums: 'SHA256SUMS.txt' };
+  const required = ['updates.json', 'updates.json.sig'];
+  const [major, minor, patch] = tag.split('.').map(Number);
+  if (major > 3 || (major === 3 && (minor > 10 || (minor === 10 && patch >= 11)))) {
+    packages.push('linux-x64.AppImage', 'linux-x64.flatpak');
+    files.sbom = stem + '.cdx.json';
+    files.signature = 'SHA256SUMS.txt.sig';
+    required.push(stem + '-win-x64.msix');
+  }
+  for (const target of packages) files[target] = stem + '-' + target;
+  required.push(...Object.values(files));
+  if (!Array.isArray(release.assets)) return;
+  for (const name of required) {
+    const matches = release.assets.filter(asset => asset.name === name);
+    if (matches.length !== 1 || matches[0].state !== 'uploaded' || !(matches[0].size > 0)) return;
+  }
+  return Object.fromEntries(Object.entries(files).map(([key, name]) =>
+    [key, releases + '/download/' + tag + '/' + name]));
 }
 
 async function loadDownloads(platform) {
@@ -20,9 +35,13 @@ async function loadDownloads(platform) {
     });
     if (!response.ok) return;
     const release = await response.json();
-    const links = releaseLinks(release, buttons.map(button => button.dataset.file));
+    const links = releaseLinks(release);
     if (!links) return;
-    buttons.forEach((button, i) => { button.href = links[i]; });
+    for (const button of buttons) {
+      const url = links[button.dataset.file];
+      if (url) button.href = url;
+    }
+    if (links.sbom) document.querySelectorAll('[data-extended]').forEach(group => { group.hidden = false; });
     if (platform?.file) document.querySelector('#primary').href = document.querySelector(`[data-file="${platform.file}"]`).href;
     document.querySelectorAll('[data-version]').forEach(label => {
       label.textContent = 'v' + release.tag_name + ' release notes';

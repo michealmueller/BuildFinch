@@ -1,10 +1,10 @@
 # Updates
 
-For the Microsoft Store edition, check for updates in the Store library. GitHub downloads and rollback are available only in standalone installations.
+For the Microsoft Store edition, check for updates in the Store library. For AppImage and Flatpak, verify the new download, then replace the AppImage or install the new Flatpak bundle. In-app updates and rollback are available for the MSI, PKGs and Linux tar.gz.
 
 ## Standalone updates
 
-Use **Updates** in 3.10.2 through 3.10.9 to get 3.10.10. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
+Use **Updates** in 3.10.2 through 3.10.10 to get 3.10.11. For a fresh installation, choose your platform on [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Reconnect to Expo in the new profile.
 
 Open **Updates** to review the installed version and available release.
 

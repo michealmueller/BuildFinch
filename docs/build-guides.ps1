@@ -29,6 +29,15 @@ if ($images.Name -cmatch '[^a-zA-Z0-9.-]') { throw 'Use simple screenshot names.
 
 New-Item -ItemType Directory -Path $wiki | Out-Null
 Copy-Item -LiteralPath "$root/pages" -Destination $site -Recurse
+# Publish the same public key the desktop updater trusts.
+$key = [Security.Cryptography.ECDsa]::Create()
+try {
+    $pin = [Convert]::FromBase64String((Get-Content "$root/src/BuildFinch/Updates/actions-public-key.txt" -Raw))
+    $consumed = 0
+    $key.ImportSubjectPublicKeyInfo($pin, [ref]$consumed)
+    if ($consumed -ne $pin.Length -or $key.KeySize -ne 256) { throw 'Unexpected release public key.' }
+    [IO.File]::WriteAllText("$site/signing/buildfinch.pem", $key.ExportSubjectPublicKeyInfoPem())
+} finally { $key.Dispose() }
 New-Item -ItemType Directory -Path $guides | Out-Null
 Copy-Item "$source/images" $guides -Recurse
 Copy-Item "$source/images" $wiki -Recurse

@@ -66,7 +66,7 @@ try {
     foreach ($job in [regex]::Matches($workflow, '(?ms)^  ([\w-]+):\r?\n(.*?)(?=^  \S|\z)')) {
         $jobs[$job.Groups[1].Value] = $job.Groups[2].Value
     }
-    foreach ($name in 'tests','installers','store') {
+    foreach ($name in 'tests','installers','store','portable') {
         Confirm-ReleaseCheck ($jobs[$name] -and
             $jobs[$name] -notmatch '(?m)^    needs:|needs\.|UPDATE_SIGNING_KEY|contents: write|continue-on-error: true') "independent $name job without signing or release permissions"
     }
@@ -78,11 +78,16 @@ try {
     }
     Confirm-ReleaseCheck ($jobs.tests -notmatch 'secrets\.|dotnet test .*--filter') 'unfiltered test suite without release secrets'
     $sign = $jobs.sign -split '\r?\n'
+    $portable = Get-Content -Raw .github/workflows/portable.yml
+    Confirm-ReleaseCheck ($jobs.portable.Contains('uses: ./.github/workflows/portable.yml') -and
+        $portable.Contains('workflow_call:') -and $portable -notmatch 'secrets\.|contents: write|UPDATE_SIGNING_KEY' -and
+        $jobs.sign.Contains('needs.portable.outputs.artifacts') -and $jobs.sign.Contains('needs.portable.outputs.hashes') -and
+        $jobs.draft.Contains('needs.sign.outputs.signed')) 'portable builds supply exact artifacts and digests before signing'
     $draft = $jobs.draft -split '\r?\n'
-    Confirm-ReleaseCheck ($sign -contains '    needs: [tests, installers, store]' -and
+    Confirm-ReleaseCheck ($sign -contains '    needs: [tests, installers, store, portable]' -and
         $sign -contains "    if: success() && (needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition')" -and
-        $sign -contains '    environment: update-signing') 'signing waits for tests and both packaging jobs'
-    Confirm-ReleaseCheck ($draft -contains '    needs: [tests, installers, store, sign]' -and
+        $sign -contains '    environment: update-signing') 'signing waits for tests and all packaging jobs'
+    Confirm-ReleaseCheck ($draft -contains '    needs: [tests, installers, store, portable, sign]' -and
         $draft -contains "    if: success() && needs.installers.outputs.mode == 'draft'" -and
         $jobs.draft -notmatch 'UPDATE_SIGNING_KEY') 'draft requires successful signing and a version bump'
     if ($CleanBaseline) {

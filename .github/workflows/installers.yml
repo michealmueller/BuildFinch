@@ -138,39 +138,45 @@ jobs:
           "" >> $env:GITHUB_STEP_SUMMARY
           "SHA-256: $env:SHA256" >> $env:GITHUB_STEP_SUMMARY
 
+  portable:
+    uses: ./.github/workflows/portable.yml
+
   sign:
-    needs: [tests, installers, store]
+    needs: [tests, installers, store, portable]
     if: success() && (needs.installers.outputs.mode == 'draft' || needs.installers.outputs.mode == 'transition')
     environment: update-signing
     runs-on: windows-2025
     timeout-minutes: 10
     outputs:
-      signature: ${{ steps.signature.outputs.artifact-id }}
+      signed: ${{ steps.signed.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.installers.outputs.packages }}
+          artifact-ids: ${{ needs.installers.outputs.packages }},${{ needs.portable.outputs.artifacts }}
+          merge-multiple: true
           path: dist/artifact
-      - name: Verify the pinned key and sign the release manifest
+      - name: Verify the pinned key and sign the manifest and checksums
         shell: pwsh
         env:
+          PORTABLE_HASHES: ${{ needs.portable.outputs.hashes }}
           BUILDFINCH_UPDATE_SIGNING_KEY: ${{ secrets.QUANTUMOPS_UPDATE_SIGNING_KEY }}
-        run: ./packaging/sign-artifact.ps1 -Directory (Resolve-Path dist/artifact).Path
-      - name: Save detached signature
+        run: ./packaging/sign-artifact.ps1 -Directory (Resolve-Path dist/artifact).Path -PortableHashes $env:PORTABLE_HASHES
+      - name: Save the verified release files and both signatures
         if: needs.installers.outputs.mode == 'draft'
-        id: signature
+        id: signed
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: signature-${{ github.sha }}-${{ github.run_attempt }}
-          path: dist/artifact/updates.json.sig
+          name: signed-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist/artifact/
+          compression-level: 0
           if-no-files-found: error
           retention-days: 7
 
   draft:
-    needs: [tests, installers, store, sign]
+    needs: [tests, installers, store, portable, sign]
     if: success() && needs.installers.outputs.mode == 'draft'
     runs-on: windows-2025
     timeout-minutes: 15
@@ -183,8 +189,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.installers.outputs.packages }},${{ needs.sign.outputs.signature }}
-          merge-multiple: true
+          artifact-ids: ${{ needs.sign.outputs.signed }}
           path: dist/artifact
       - name: Verify and stage the release for approval
         shell: pwsh

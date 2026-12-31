@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'pages/**'
+      - 'src/BuildFinch/Updates/actions-public-key.txt'
       - 'wiki/**'
       - 'docs/build-guides.ps1'
       - 'tests/site.test.mjs'

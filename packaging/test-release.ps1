@@ -10,7 +10,7 @@ $version = ([xml](Get-Content "$PSScriptRoot/../src/BuildFinch/BuildFinch.csproj
 $publicKey = Get-ReleasePublicKey $version
 $publishers = Get-ReleasePublishers $folder $version -AllowUnsignedInstallers:$AllowUnsignedInstallers
 Assert-ReleaseFiles $folder $version $publicKey $publishers
-Write-Output "Verified the seven standalone files for $version."
+Write-Output "Verified the eleven release files outside the Store package for $version."
 if ($StorePackage -or $StoreSha256 -or $DraftId -gt 0) {
     $null = Get-VerifiedStorePackage $StorePackage $version $StoreSha256
     Write-Output "Verified the Store MSIX for $version."

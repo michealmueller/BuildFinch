@@ -43,11 +43,13 @@ function Get-ReleasePublishers([string]$Directory, [string]$Version, [switch]$Al
 
 function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$PublicKey, [hashtable]$Pins) {
     $targets = [ordered]@{'win-x64'='msi';'osx-arm64'='pkg';'osx-x64'='pkg';'linux-x64'='tar.gz'}
-    $expected = @('updates.json','updates.json.sig','SHA256SUMS.txt')
+    $expected = @('updates.json','updates.json.sig','SHA256SUMS.txt','SHA256SUMS.txt.sig')
     foreach ($rid in $targets.Keys) { $expected += "$(Get-PackageStem $Version)-$rid.$($targets[$rid])" }
+    $portable = Get-PortableNames $Version
+    $expected += $portable
     $items = @(Get-ChildItem -Force -LiteralPath $Directory)
-    if ($items.Count -ne 7 -or ($items | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
-        throw 'Expected only the seven regular release files.'
+    if ($items.Count -ne $expected.Count -or ($items | Where-Object { $_.PSIsContainer -or $_.LinkType -or $_.Name -cnotin $expected })) {
+        throw 'Expected only the eleven regular release files.'
     }
     $manifest = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json'))
     $signature = [IO.File]::ReadAllBytes((Join-Path $Directory 'updates.json.sig'))
@@ -60,12 +62,25 @@ function Assert-ReleaseFiles([string]$Directory, [string]$Version, [string]$Publ
             $manifest.Length -gt 16384 -or !$key.VerifyData($manifest,$signature,[Security.Cryptography.HashAlgorithmName]::SHA256)) {
             throw 'Invalid release manifest signature.'
         }
+        $checks = [IO.File]::ReadAllBytes("$Directory/SHA256SUMS.txt")
+        $checksSignature = [IO.File]::ReadAllBytes("$Directory/SHA256SUMS.txt.sig")
+        if (!$key.VerifyData($checks, $checksSignature, [Security.Cryptography.HashAlgorithmName]::SHA256,
+            [Security.Cryptography.DSASignatureFormat]::Rfc3279DerSequence)) {
+            throw 'Invalid checksum signature.'
+        }
     } finally { $key.Dispose() }
     $listing = [Text.Encoding]::UTF8.GetString($manifest) | ConvertFrom-Json
     if ($listing.product -cne 'BuildFinch' -or $listing.version -cne $Version -or
         $listing.targets.Count -ne 4 -or $listing.files.Count -ne 4) { throw 'Invalid release metadata.' }
-    $lines = @(Get-Content -LiteralPath (Join-Path $Directory 'SHA256SUMS.txt'))
-    if ($lines.Count -ne 4) { throw 'Incomplete checksum list.' }
+    $lines = [Text.Encoding]::ASCII.GetString($checks).TrimEnd("`n").Split("`n")
+    if ($lines.Count -ne 7) { throw 'Incomplete checksum list.' }
+    foreach ($name in $portable) {
+        $file = Get-Item -LiteralPath (Join-Path $Directory $name)
+        $digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        if ($file.Length -le 0 -or $file.Length -gt 512MB -or "$digest  $name" -cnotin $lines) {
+            throw "Invalid signed download for $name."
+        }
+    }
     foreach ($rid in $targets.Keys) {
         $name = "$(Get-PackageStem $Version)-$rid.$($targets[$rid])"
         $entry = @($listing.files | Where-Object platform -CEQ $rid)
@@ -92,8 +107,8 @@ function Assert-ReleaseDraft($Draft, [string]$Version, [string]$Directory, [stri
     $store = Get-VerifiedStorePackage $StorePackage $Version $StoreSha256
     $files = @(Get-ChildItem -Force -LiteralPath $Directory) + $store
     if ($Draft.draft -isnot [bool] -or !$Draft.draft -or $Draft.prerelease -isnot [bool] -or
-        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 8 -or $Draft.assets.Count -ne 8) {
-        throw 'Expected a matching stable draft with eight assets.'
+        $Draft.prerelease -or $Draft.tag_name -cne $Version -or $files.Count -ne 12 -or $Draft.assets.Count -ne 12) {
+        throw 'Expected a matching stable draft with twelve assets.'
     }
     foreach ($file in $files) {
         $assets = @($Draft.assets | Where-Object name -CEQ $file.Name)

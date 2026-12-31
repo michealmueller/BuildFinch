@@ -15,8 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050c0d">
   <link rel="icon" href="assets/finch.svg">
-  <link rel="stylesheet" href="assets/site.css?v=finch">
-  <script type="module" src="assets/site.js?v=3101"></script>
+  <link rel="stylesheet" href="assets/site.css?v=31011b">
+  <script type="module" src="assets/site.js?v=31011b"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -70,9 +70,11 @@
       <div class="packages">
         <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#windows"/></svg><div><h2>Windows</h2><a data-file="win-x64.msi" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 MSI <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
         <article id="mac"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#apple"/></svg><div><h2>macOS <small>15+</small></h2><a data-file="osx-arm64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Apple silicon <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a> <a data-file="osx-x64.pkg" href="https://github.com/michealmueller/BuildFinch/releases/latest">Intel <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
-        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux</h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">x64 tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a></div></article>
+        <article><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#linux"/></svg><div><h2>Linux <small>x64</small></h2><a data-file="linux-x64.tar.gz" href="https://github.com/michealmueller/BuildFinch/releases/latest">tar.gz <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg></a>
+          <div data-extended hidden><a data-file="linux-x64.AppImage" href="https://github.com/michealmueller/BuildFinch/releases/latest">AppImage</a> <a data-file="linux-x64.flatpak" href="https://github.com/michealmueller/BuildFinch/releases/latest">Flatpak</a></div>
+        </div></article>
       </div>
-      <p class="release"><a href="downloads/">All downloads</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/BuildFinch/releases">Release history</a></p>
+      <p class="release"><a href="downloads/">All downloads</a> · <a href="downloads/#verification">Checksums &amp; SBOM</a> · <a href="signing/">Installation &amp; signing</a> · <a href="https://github.com/michealmueller/BuildFinch/releases">Release history</a></p>
     </section>
     <section class="wrap" id="demo" aria-label="BuildFinch video demo">
       <button type="button" hidden>
@@ -299,6 +301,18 @@
         </div>
       </article>
       </div>
+    </section>
+    <section class="wrap local-tools" aria-label="Local developer tools">
+      <article>
+        <h2>Artifact inspector</h2>
+        <p>Open an APK, AAB or IPA and choose a second file to see what changed between builds. Compare package sizes, metadata and SHA-256 hashes side by side.</p>
+        <a href="docs/Developer-Tools.html#inspect-a-mobile-package">Compare two builds</a>
+      </article>
+      <article>
+        <h2>File verification</h2>
+        <p>Check a download against a known SHA-256 hash or a signed checksum list. Both tools work locally, so your files stay on your device.</p>
+        <a href="docs/Developer-Tools.html#verify-a-file">Verify a download</a>
+      </article>
     </section>
     <section class="wrap">
       <details id="signing" open><summary>Installer signatures</summary>

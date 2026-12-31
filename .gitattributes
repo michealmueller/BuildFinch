@@ -4,3 +4,5 @@ tests/wiki-sync.sh text eol=lf
 wiki/*.md text eol=lf
 packaging/macos/postinstall text eol=lf
 packaging/test-postinstall.sh text eol=lf
+packaging/linux-packages.sh text eol=lf
+packaging/sbom.sh text eol=lf

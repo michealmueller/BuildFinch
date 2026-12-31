@@ -33,26 +33,36 @@ Classic and Workbench start at **90%** scale with **Compact** density. Adjust bo
 
 ## Other tools
 
+Open [Developer tools](wiki/Developer-Tools.md) to inspect and compare APK, AAB and IPA files or check SHA-256 and detached signatures locally. No Expo account is required.
+
 You can also [monitor services](wiki/Service-Monitor.md), [inspect domain health](wiki/Domain-Health.md), [diagnose network problems](wiki/Network-Diagnostics.md) and [convert timestamps](wiki/Developer-Tools.md) without an Expo account.
 
 ## Diagnostics
 
 Use [Settings → Logs & Diagnostics](wiki/Settings.md#review-activity-and-errors) to search, filter or export recent activity and errors. Builds configured for Better Stack [share new activity and error events by default](wiki/Privacy-and-Security.md#diagnostic-sharing). Choose **Turn off sharing** in the startup notice or uncheck **Share diagnostics with BuildFinch** in Settings. Raw Windows installer traces stay local.
 
-## Install BuildFinch 3.10.10
+## Install BuildFinch 3.10.11
 
-**Updating from 3.10.2 through 3.10.9?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
+**Updating from 3.10.2 through 3.10.10?** Open **Updates** in BuildFinch. For a fresh installation, choose the package for your platform below.
 
 Choose a package from [Downloads](https://michealmueller.github.io/BuildFinch/downloads/). Each includes the .NET runtime. Quit the app before upgrading. Check the [signing policy](https://michealmueller.github.io/BuildFinch/signing/) before installing. The standalone Windows MSI and macOS PKGs lack publisher signatures.
 
 | Target | Package | Install location |
 | --- | --- | --- |
-| Windows x64 | BuildFinch-3.10.10-win-x64.msi | Program Files with a Start menu shortcut |
-| Linux x64 | BuildFinch-3.10.10-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
-| macOS 15+ on Apple silicon | BuildFinch-3.10.10-osx-arm64.pkg | /Applications/BuildFinch.app |
-| macOS 15+ on Intel | BuildFinch-3.10.10-osx-x64.pkg | /Applications/BuildFinch.app |
+| Windows x64 | BuildFinch-3.10.11-win-x64.msi | Program Files with a Start menu shortcut |
+| Linux x64 | BuildFinch-3.10.11-linux-x64.tar.gz | Extract and run `./BuildFinch/BuildFinch` |
+| Linux x64 | BuildFinch-3.10.11-linux-x64.AppImage | Make executable and run with FUSE |
+| Linux x64 | BuildFinch-3.10.11-linux-x64.flatpak | Install with Flatpak |
+| macOS 15+ on Apple silicon | BuildFinch-3.10.11-osx-arm64.pkg | /Applications/BuildFinch.app |
+| macOS 15+ on Intel | BuildFinch-3.10.11-osx-x64.pkg | /Applications/BuildFinch.app |
+
+For manual installs, [verify the checksum signature](https://michealmueller.github.io/BuildFinch/signing/) before comparing the package hash with `SHA256SUMS.txt`.
 
 Use the MSI for standalone Windows installations. The unsigned MSIX is for Partner Center submission. Microsoft Store manages updates for the Store edition. See [installation](wiki/Installation.md) and [updates](wiki/Updates.md) for details.
+
+### Linux builds and dependency inventory
+
+From 3.10.11, [Downloads](https://michealmueller.github.io/BuildFinch/downloads/#verification) includes the AppImage, Flatpak and CycloneDX inventory (`BuildFinch-3.10.11.cdx.json`). Signed checksums cover all six desktop packages and the SBOM. Update the AppImage and Flatpak manually. See [package instructions](packaging/README.md#linux-bundles-and-sbom) for verification scope and installation.
 
 ## Feedback and contributions
 

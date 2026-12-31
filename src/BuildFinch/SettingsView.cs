@@ -43,6 +43,7 @@ partial class MainWindow
             $"Last success   {lastRefresh?.ToString("u") ?? "None"}",
             $"Builds loaded   {builds.Count}",
             $"Downloads in queue   {downloads.Jobs.Count}",
+            AppPreferences.PortableLinux ? "Software updates   Replace AppImage or Flatpak" :
             AppPreferences.StoreBuild ? "Software updates   Microsoft Store" :
                 $"Software updates   {update.State}   ·   {(!configuration.Value.AutoUpdates ? "Manual" : configuration.Value.WeeklyUpdates ? "Weekly" : "Daily")}" +
                 Environment.NewLine + SecurityReport(),
@@ -317,7 +318,8 @@ partial class MainWindow
         Control Note(string title, string text) => Stack(false, 6, Label(title, 16, Ink, true),
             new TextBlock { Text = text, FontSize = 14, Foreground = Color(Muted), TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
         var history = Stack(false, 16, Label("What’s new in 3.10", 19, Ink, true),
-            Note("3.10.10  ·  Build details and QR zoom", ReleaseHighlights),
+            Note("3.10.11  ·  Package inspection and signed checksums", ReleaseHighlights),
+            Note("3.10.10  ·  Build details and QR zoom", "Details + QR now shows build settings beside the QR code. Select the code to enlarge it, then press Escape to return. Expand Timing or Source & build ID for more information."),
             Note("3.10.9  ·  Faster release builds", "BuildFinch now builds all four desktop packages in parallel. Each release still checks every package before signing the update manifest. You can install updates as usual."),
             Note("3.10.8  ·  Quieter refresh logs", "Routine automatic refreshes no longer fill your logs. Failures and recoveries stay visible. When diagnostic sharing is on, BuildFinch sends a refresh count with the next batch of events."),
             Note("3.10.7  ·  Windows installer dialogs", "Windows Setup now includes error and files-in-use dialogs. Search and export recent events under Logs & Diagnostics. Configured builds share activity and errors with Better Stack by default. Turn sharing off in Settings."),
@@ -351,7 +353,9 @@ partial class MainWindow
 
     Control SetupUpdates()
     {
-        Control updates = AppPreferences.StoreBuild
+        Control updates = AppPreferences.PortableLinux
+            ? Box(Description("Update this installation by replacing the AppImage or installing the newer Flatpak bundle. The standalone archive updater cannot replace these packages."), "White", new(24), 12)
+            : AppPreferences.StoreBuild
             ? Box(Stack(false, 12, Label("Microsoft Store", 19, Ink, true),
                 Description("Microsoft Store manages this installation. Check the Store library for updates. GitHub updates and rollback apply only to standalone installations.")),
                 "White", new(24), 12)

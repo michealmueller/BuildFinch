@@ -44,10 +44,18 @@ function New-ManifestBytes([string]$Directory, [string]$Version, [hashtable]$Pin
     return ,([Text.Encoding]::UTF8.GetBytes(($listing | ConvertTo-Json -Depth 5)))
 }
 
+function New-ChecksumBytes([byte[]]$Manifest) {
+    $listing = [Text.Encoding]::UTF8.GetString($Manifest) | ConvertFrom-Json
+    $lines = foreach ($file in $listing.files) { "$($file.sha256)  $($file.name)" }
+    # LF and no BOM so the signature and checksum tools see identical bytes on every OS.
+    return ,([Text.Encoding]::ASCII.GetBytes(($lines -join "`n") + "`n"))
+}
+
 function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$SignUpdates, [hashtable]$Pins) {
     if ($SignUpdates -and [version]$Version -gt [version]'3.5.1') { throw 'Use the GitHub signing workflow after 3.5.1.' }
     if ($SignUpdates -and !$Pins) { throw 'Verify publisher status before signing.' }
     $bytes = New-ManifestBytes $Directory $Version $Pins
+    if (Test-Path -LiteralPath "$Directory/SHA256SUMS.txt.sig") { throw 'Choose a fresh output directory for checksums.' }
     $signaturePath = "$Directory/updates.json.sig"
     if ($SignUpdates) {
         $signer = Get-UpdateSigner
@@ -60,4 +68,5 @@ function Write-UpdateManifest([string]$Directory, [string]$Version, [switch]$Sig
         } finally { $signer.Dispose() }
     } elseif (Test-Path -LiteralPath $signaturePath) { throw 'Choose a new output folder or sign the update manifest.' }
     [IO.File]::WriteAllBytes("$Directory/updates.json", $bytes)
+    [IO.File]::WriteAllBytes("$Directory/SHA256SUMS.txt", (New-ChecksumBytes $bytes))
 }
