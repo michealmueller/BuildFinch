@@ -13,6 +13,7 @@ namespace BuildFinch.Tests;
 public partial class WindowTests
 {
     [Theory]
+    [InlineData("3.10.14", "win-x64", "Current")]
     [InlineData("3.10.13", "win-x64", "Current")]
     [InlineData("3.10.12", "win-x64", "Current")]
     [InlineData("3.10.11", "win-x64", "Current")]
@@ -70,7 +71,7 @@ public partial class WindowTests
     [InlineData("3.1.0", "win-x64", "Current")]
     [InlineData("3.0.0", "win-x64", "Current")]
     [InlineData("2.99.99", "win-x64", "Current")]
-    [InlineData("3.10.14", "osx-arm64", "Available")]
+    [InlineData("3.10.15", "osx-arm64", "Available")]
     [InlineData("8.0.0", "osx-x64", "Available")]
     [InlineData("8.0.0", "linux-x64", "Available")]
     [InlineData("10.0.1", "win-x64", "Available")]
@@ -178,6 +179,7 @@ public partial class WindowTests
             Press(w, "Updates");
             Assert.True(Has(w, $"{next} is available"));
             Press(w, "About");
+            Assert.True(Has(w, "3.10.14  ·  Service alerts and download history"));
             Assert.True(Has(w, "3.10.13  ·  Flatpak desktop integration"));
             Assert.True(Has(w, "3.10.12  ·  Linux AppImage updates"));
             Assert.True(Has(w, "3.10.11  ·  Package inspection and signed checksums"));

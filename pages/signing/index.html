@@ -19,7 +19,7 @@
     <h1>Code signing policy</h1>
     <p>BuildFinch signs the update manifest and, starting with 3.10.11, the checksum list for manual downloads. Windows and macOS check installer publishers separately. Both systems may warn you or block installation of the current standalone packages.</p>
 
-    <h2>What’s signed in 3.10.13</h2>
+    <h2>What’s signed in 3.10.14</h2>
     <p><b>Windows</b> · The MSI has no Authenticode publisher signature. Use the x64 MSI for standalone Windows installations. Any unsigned MSIX on GitHub is for Partner Center submission only.</p>
     <p><b>macOS</b> · The app has a local ad hoc signature. Neither the Apple silicon nor the Intel installer has a Developer ID signature or Apple notarization.</p>
     <p><b>Linux</b> · The signed update manifest includes the size and SHA-256 checksum of the x64 archive.</p>

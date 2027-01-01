@@ -2,6 +2,12 @@
 
 See [GitHub Releases](https://github.com/michealmueller/BuildFinch/releases) for available packages. Read the [user guide](wiki/Home.md) for current instructions.
 
+## 3.10.14 Service alerts and download history
+
+- Muting alerts during a service check no longer prevents a later alert for an ongoing outage. Service history still expires on schedule when monitoring is paused and you remove the last domain watch.
+- Domain watches keep save errors visible even if a later save succeeds during the same check.
+- Downloads shows when you last checked a file and clears the old checksum result when you replace it. If multiple projects save to the same path, only the latest successful download shows “Saved locally”.
+
 ## 3.10.13 Flatpak desktop integration
 
 - Fixed a startup crash on Linux desktops with a system tray. The Flatpak tray menu can reconnect when the desktop restarts its tray service.

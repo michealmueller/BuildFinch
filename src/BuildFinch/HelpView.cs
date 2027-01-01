@@ -5,7 +5,8 @@ namespace BuildFinch;
 
 partial class MainWindow
 {
-    const string ReleaseHighlights = "The Flatpak now starts reliably on desktops with a system tray. If the desktop Secret portal is unavailable, you can still connect to Expo for this session.";
+    const string ReleaseHighlights = "You can still receive an outage alert after unmuting. Downloads shows when you last checked a file and clears the old checksum result when you replace it.";
+    const string FlatpakHighlights = "The Flatpak now starts reliably on desktops with a system tray. If the desktop Secret portal is unavailable, you can still connect to Expo for this session.";
     const string AppImageHighlights = "The Linux AppImage now includes a PNG icon and AppStream metadata. If you use the 3.10.11 AppImage, download this version manually once to use AppImageUpdate for future releases.";
     const string PackageInspectionHighlights = "Inspect and compare APK, AAB and IPA packages offline in Tools. Use File verification to check hashes and detached signatures. BuildFinch now signs SHA256SUMS.txt for manual downloads.";
     string? localGuide;
