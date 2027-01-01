@@ -4,29 +4,31 @@
       !location.pathname.startsWith('/BuildFinch/')) return;
 
   const key = 'BuildFinch.analytics.v1';
-  const readChoice = () => {
-    try { return localStorage.getItem(key); }
-    catch { return null; }
-  };
-  const notice = document.createElement('section');
-  notice.className = 'analytics-choice wrap';
-  notice.setAttribute('aria-label', 'Website analytics');
-  notice.innerHTML = `
-    <p>May we use Better Stack to measure page visits and performance?
-      <a href="/BuildFinch/privacy/#website">Privacy details</a></p>
-    <button type="button">Allow analytics</button>
-    <button type="button">Keep off</button>`;
-  const [allow, decline] = notice.querySelectorAll('button');
   const settings = document.createElement('button');
   settings.type = 'button';
-  document.querySelector('footer .wrap').append(settings);
-  document.querySelector('header').after(notice);
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+  document.querySelector('footer .wrap').append(settings, status);
+
+  function readChoice() {
+    try {
+      const choice = localStorage.getItem(key);
+      if (choice !== null) return choice;
+      // Verify we can save an opt-out before starting on a first visit.
+      localStorage.setItem(key, 'default');
+      return 'default';
+    } catch {
+      return null;
+    }
+  }
 
   let started = false;
   function render(choice) {
-    const enabled = choice === 'yes';
-    notice.hidden = enabled || choice === 'no';
-    settings.textContent = enabled ? 'Turn off analytics' : 'Analytics settings';
+    const enabled = choice === 'default' || choice === 'yes';
+    settings.textContent = enabled ? 'Turn off analytics' : 'Turn on analytics';
+    status.hidden = choice !== null;
+    status.textContent = status.hidden ? '' : 'Analytics are off because browser storage is unavailable.';
     if (started && !enabled) {
       // Reload without the SDK to stop its listeners, including in other open tabs.
       location.reload();
@@ -44,22 +46,18 @@
     }
   }
 
-  function choose(choice) {
-    try { localStorage.setItem(key, choice); }
-    catch {
-      notice.querySelector('p').textContent = 'Your browser could not save your choice. Analytics require browser storage.';
+  settings.onclick = () => {
+    const choice = started ? 'no' : 'yes';
+    try {
+      localStorage.setItem(key, choice);
+    } catch {
+      status.hidden = false;
+      status.textContent = started
+        ? 'Could not save your choice. Analytics are still on.'
+        : 'Could not save your choice. Analytics are still off.';
       return;
     }
     render(choice);
-  }
-  allow.onclick = () => choose('yes');
-  decline.onclick = () => choose('no');
-  settings.onclick = () => {
-    if (started) choose('no');
-    else {
-      notice.hidden = false;
-      allow.focus();
-    }
   };
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) render(readChoice());
