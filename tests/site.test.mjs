@@ -112,45 +112,76 @@ test('only configured Pages builds include the browser tag on every page and gui
   }
 });
 
-test('analytics require consent and stop on withdrawal', () => {
+function analyticsPage(choice = null, { blocked = false, origin = 'https://michealmueller.github.io' } = {}) {
   const code = readFileSync(new URL('assets/monitoring.js', home), 'utf8');
-  const scripts = [];
-  const listeners = {};
-  const allow = { focus() {} }, decline = {}, settings = {};
-  const notice = { setAttribute() {}, querySelectorAll: () => [allow, decline], querySelector: () => ({}) };
+  const key = 'BuildFinch.analytics.v1';
+  const page = { choice, blocked, scripts: [], reloads: 0 };
   const document = {
     currentScript: { dataset: { tag: 'fictional-tag' } },
-    createElement: type => ({ section: notice, button: settings }[type] ?? {}),
-    querySelector: () => ({ append() {}, after() {} }),
-    head: { append: script => scripts.push(script) }
+    createElement: type => ({ type, setAttribute() {} }),
+    querySelector(selector) {
+      assert.equal(selector, 'footer .wrap');
+      return { append(button, status) { Object.assign(page, { button, status }); } };
+    },
+    head: { append: script => page.scripts.push(script.src) }
   };
-  const window = { addEventListener: (name, handler) => { listeners[name] = handler; } };
-  let choice = null, reloads = 0;
-  const localStorage = { getItem: () => choice, setItem: (_, value) => { choice = value; } };
-  const location = { origin: 'https://michealmueller.github.io', pathname: '/BuildFinch/docs/', reload: () => reloads++ };
-  const visit = () => runInNewContext(code, { window, document, localStorage, location });
-  visit();
-  assert.equal(notice.hidden, false);
-  decline.onclick();
-  visit();
-  assert.equal(notice.hidden, true);
-  assert.equal(scripts.length, 0);
-  settings.onclick();
-  assert.equal(notice.hidden, false);
-  allow.onclick();
-  listeners.pageshow({ persisted: true });
-  assert.deepEqual(scripts.map(s => s.src), ['https://betterstack.net/b.js?t=fictional-tag']);
-  assert.equal(window.betterstack.q[0][0], 'init');
-  visit();
-  assert.equal(scripts.length, 2);
-  settings.onclick();
-  assert.equal(reloads, 1);
-  visit();
-  assert.equal(scripts.length, 2);
-  choice = 'yes';
-  location.origin = 'http://localhost';
-  visit();
-  assert.equal(scripts.length, 2);
+  const window = { addEventListener: (name, handler) => { page[name] = handler; } };
+  const localStorage = {
+    getItem(name) { assert.equal(name, key); return page.choice; },
+    setItem(name, value) {
+      assert.equal(name, key);
+      if (page.blocked) throw new Error('Storage unavailable');
+      page.choice = value;
+    }
+  };
+  const location = { origin, pathname: '/BuildFinch/docs/', reload: () => page.reloads++ };
+  runInNewContext(code, { window, document, localStorage, location });
+  return page;
+}
+
+test('production analytics start once by default and the footer remembers opt-outs', () => {
+  const page = analyticsPage();
+  page.pageshow({ persisted: true });
+  assert.deepEqual(page.scripts, ['https://betterstack.net/b.js?t=fictional-tag']);
+  assert.equal(page.button.textContent, 'Turn off analytics');
+  page.button.onclick();
+  assert.equal(page.choice, 'no');
+  assert.equal(page.reloads, 1);
+  const returning = analyticsPage(page.choice);
+  assert.deepEqual(returning.scripts, []);
+  assert.equal(returning.button.textContent, 'Turn on analytics');
+  returning.button.onclick();
+  assert.equal(returning.choice, 'yes');
+  assert.equal(returning.scripts.length, 1);
+  assert.equal(analyticsPage('yes').scripts.length, 1);
+  assert.deepEqual(analyticsPage('yes', { origin: 'http://localhost' }).scripts, []);
+});
+
+test('other tabs and restored pages respect analytics changes', () => {
+  const page = analyticsPage('no');
+  page.choice = 'yes';
+  page.storage({ key: 'BuildFinch.analytics.v1' });
+  assert.equal(page.scripts.length, 1);
+  page.choice = 'no';
+  page.storage({ key: 'BuildFinch.analytics.v1' });
+  assert.equal(page.reloads, 1);
+  const restored = analyticsPage();
+  restored.choice = 'no';
+  restored.pageshow({ persisted: true });
+  assert.equal(restored.reloads, 1);
+});
+
+test('blocked storage prevents first use and failed changes show the actual state', () => {
+  const blocked = analyticsPage(null, { blocked: true });
+  assert.deepEqual(blocked.scripts, []);
+  assert.equal(blocked.status.hidden, false);
+  blocked.button.onclick();
+  assert.match(blocked.status.textContent, /still off/);
+  const page = analyticsPage();
+  page.blocked = true;
+  page.button.onclick();
+  assert.match(page.status.textContent, /still on/);
+  assert.equal(page.reloads, 0);
 });
 
 test('every guide has a sidebar entry, a Wiki page and working screenshot references', () => {

@@ -163,10 +163,7 @@ code { overflow-wrap: anywhere }
 }
 footer { border-top: 1px solid var(--line); color: var(--muted) }
 footer .wrap { padding-block: 36px; flex-wrap: wrap }
-.analytics-choice:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding-block: 1rem; border-bottom: 1px solid var(--line) }
-.analytics-choice p { flex: 1 1 24rem }
-.analytics-choice button { padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface) }
-.analytics-choice button:hover, footer button:hover { color: var(--mint) }
+footer button:hover { color: var(--mint) }
 @media (min-width: 801px) {
   .interactive { min-height: 460px; display: flex; flex-direction: column; justify-content: center }
   .interactive[hidden] { display: none }
